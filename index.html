@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>اپ برنامه‌ریزی بهداد — نسخه ۶.۴</title>
+  <title>Behdad Planner — v6.4.1</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -120,12 +120,22 @@
     }
     .header-brand-center {
       text-align: center;
-      font-size: 18px;
-      font-weight: 900;
-      color: var(--text-strong);
+      font-family: 'Outfit', 'Plus Jakarta Sans', 'Poppins', 'Montserrat', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 19px;
+      font-weight: 800;
       margin: 0;
       white-space: nowrap;
-      letter-spacing: -0.2px;
+      letter-spacing: 0.45px;
+      background: linear-gradient(135deg, #c4b5fd 0%, #67e8f9 55%, #5eead4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    html.light .header-brand-center {
+      background: linear-gradient(135deg, #5b21b6 0%, #0284c7 60%, #0d9488 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
     .header-right-slot { display: flex; justify-content: flex-start; align-items: center; gap: 6px; }
     .header-left-slot { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
@@ -1372,6 +1382,38 @@
       text-align: right;
     }
 
+
+    /* v6.4.1 SLEEK CUSTOM SVG ICONS FOR ACADEMY HUB CARDS */
+    .hub-svg-wrap {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inner);
+    }
+    .hub-svg-ic {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+    .hub-qbank .hub-svg-wrap { border-color: rgba(167, 139, 250, 0.45); background: rgba(139, 92, 246, 0.12); color: #c4b5fd; }
+    .hub-flash .hub-svg-wrap { border-color: rgba(45, 212, 191, 0.45); background: rgba(20, 184, 166, 0.12); color: #5eead4; }
+    .hub-guide .hub-svg-wrap { border-color: rgba(251, 191, 36, 0.45); background: rgba(245, 158, 11, 0.12); color: #fcd34d; }
+    html.dark .hub-qbank .hub-svg-ic { filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.55)); }
+    html.dark .hub-flash .hub-svg-ic { filter: drop-shadow(0 0 8px rgba(45, 212, 191, 0.55)); }
+    html.dark .hub-guide .hub-svg-ic { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)); }
+    html.light .hub-qbank .hub-svg-wrap { background: rgba(124, 58, 237, 0.08); color: #6d28d9; }
+    html.light .hub-flash .hub-svg-wrap { background: rgba(13, 148, 136, 0.08); color: #0f766e; }
+    html.light .hub-guide .hub-svg-wrap { background: rgba(217, 119, 6, 0.09); color: #b45309; }
+
   </style>
 </head>
 <body>
@@ -1387,7 +1429,7 @@
   <header class="top-header">
     <div class="top-header-v41">
       <div class="header-right-slot"><button type="button" id="settingsGearBtn" class="icon-action-btn" data-action="open-settings-modal" title="تنظیمات، ایمپورت و بکاپ">⚙️</button></div>
-      <h1 class="header-brand-center">اپ برنامه‌ریزی بهداد</h1>
+      <h1 class="header-brand-center" dir="ltr">Behdad Planner</h1>
       <div class="header-left-slot">
         <button type="button" id="themeToggleBtn" class="icon-action-btn" data-action="toggle-theme" title="تغییر تم شب/روز">☀️</button>
       </div>
@@ -4723,17 +4765,17 @@
         container.innerHTML =
           '<div class="hub-grid-3">' +
             '<button type="button" class="hub-big-card hub-qbank" data-action="enter-quiz-branch" data-mode="qbank">' +
-              '<span class="hub-big-ic">📝</span>' +
+              '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 9.5l1.7 1.7 3.3-3.4"/><path d="M8.5 15.5h7"/><path d="M15.5 9.5h.5"/></svg></span>' +
               '<span class="hub-big-title">آزمون‌های کیوبی</span>' +
               '<span class="hub-big-sub">' + toFaDigits(qDecks.length) + ' فصل • ' + toFaDigits(totalQ) + ' سؤال</span>' +
             '</button>' +
             '<button type="button" class="hub-big-card hub-flash" data-action="enter-quiz-branch" data-mode="flashcard">' +
-              '<span class="hub-big-ic">🗂️</span>' +
+              '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="12" rx="2.5"/><path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h9A2.5 2.5 0 0 1 21 5.5v8a2.5 2.5 0 0 1-2.5 2.5H17"/><path d="M8 12.5h4M10 10.5v4"/></svg></span>' +
               '<span class="hub-big-title">فلش‌کارت‌ها</span>' +
               '<span class="hub-big-sub">' + toFaDigits(fDecks.length) + ' بسته • ' + toFaDigits(totalFC) + ' کارت</span>' +
             '</button>' +
             '<button type="button" class="hub-big-card hub-guide" data-action="enter-quiz-branch" data-mode="guide">' +
-              '<span class="hub-big-ic">📖</span>' +
+              '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/><path d="M5.5 8h3M5.5 11.5h3M15.5 8h3M15.5 11.5h3"/></svg></span>' +
               '<span class="hub-big-title">جزوه‌ها</span>' +
               '<span class="hub-big-sub">' + toFaDigits(gList.length) + ' جزوه آماده مطالعه</span>' +
             '</button>' +
@@ -4841,7 +4883,22 @@
 
         var fr = document.getElementById('guideReaderFrame');
         if (fr) {
+          fr.onload = function () {
+            try {
+              var fw = fr.contentWindow, fd = fr.contentDocument;
+              var pingAct = function () {
+                if (state.activeTab === 'quiz' && state.quizView === 'active') {
+                  autoStudy.lastAct = Date.now();
+                }
+              };
+              ['scroll', 'touchstart', 'touchmove', 'click', 'wheel', 'keydown'].forEach(function (evN) {
+                if (fw) fw.addEventListener(evN, pingAct, { passive: true });
+                if (fd) fd.addEventListener(evN, pingAct, { passive: true });
+              });
+            } catch (e) {}
+          };
           fr.srcdoc = buildGuideThemedHtml(gd.html || '');
+          autoStudy.lastAct = Date.now();
         }
       }
 
@@ -5056,7 +5113,7 @@
 
         var roundActionBtn = isPendingReset
           ? '<span class="badge badge-master">✅ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">🔄 دور جدید</button>'
-          : '<button type="button" class="btn btn-emerald btn-sm" data-action="open-save-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">💾 ثبت دور</button>';
+          : '';
 
         container.innerHTML =
           '<div class="nav-crumb-bar">' +
@@ -5175,7 +5232,7 @@
 
         var roundActionBtn = isPendingReset
           ? '<span class="badge badge-master">✅ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">🔄 دور جدید</button>'
-          : '<button type="button" class="btn btn-emerald btn-sm" data-action="open-save-round" data-deck="' + escapeHtml(deck.id) + '">💾 ثبت دور</button>';
+          : '';
 
         container.innerHTML =
           '<div class="nav-crumb-bar">' +
@@ -5706,14 +5763,7 @@
             srBodyHtml +
           '</div>' +
 
-          '<div class="v6-drawer">' +
-            '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-history">' +
-              '<span>📜 تاریخچه دورها</span>' +
-              (state.roundHistory.length ? '<span class="badge badge-neutral">' + toFaDigits(state.roundHistory.length) + '</span>' : '') +
-              '<span class="v6-drawer-arrow">' + (v6Ui.historyOpen ? '▲' : '▾') + '</span>' +
-            '</button>' +
-            (v6Ui.historyOpen ? '<div class="v6-drawer-body fade-in">' + histHtml + '</div>' : '') +
-          '</div>';
+          '';
       }
 
       function renderAll() {
