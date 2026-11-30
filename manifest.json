@@ -1,15 +1,15 @@
 {
-  "name": "اپ برنامه‌ریزی بهداد",
-  "short_name": "برنامه‌ریزی",
-  "description": "اپلیکیشن آفلاین برنامه‌ریزی مطالعه پزشکی، آزمون کیوبی، فلش‌کارت، جزوه و ورزش",
-  "start_url": "./",
+  "name": "Behdad Planner",
+  "short_name": "Behdad Planner",
+  "description": "دستیار هوشمند مطالعه، آزمون، جزوه‌خوان و ورزش روزانه",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#06060d",
   "theme_color": "#06060d",
-  "lang": "fa",
   "dir": "rtl",
+  "lang": "fa",
   "icons": [
     {
       "src": "./icon-192.png",

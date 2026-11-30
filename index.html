@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.4.1</title>
+  <title>Behdad Planner — v6.5</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1414,6 +1414,204 @@
     html.light .hub-flash .hub-svg-wrap { background: rgba(13, 148, 136, 0.08); color: #0f766e; }
     html.light .hub-guide .hub-svg-wrap { background: rgba(217, 119, 6, 0.09); color: #b45309; }
 
+
+    /* =====================================================================
+       v6.5 DUOTONE GLASS SVG ICON SYSTEM + STREAMLINED STUDY HEADER
+       ===================================================================== */
+    .dt-ic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .dt-ic svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      display: block;
+    }
+    .dt-ic.sz-14 svg { width: 14px; height: 14px; }
+    .dt-ic.sz-16 svg { width: 16px; height: 16px; }
+    .dt-ic.sz-20 svg { width: 20px; height: 20px; }
+    .dt-ic.sz-24 svg { width: 24px; height: 24px; }
+    .dt-ic.sz-26 svg { width: 26px; height: 26px; }
+    .dt-ic .dt-fill { fill: currentColor; fill-opacity: 0.16; stroke: none; }
+
+    /* Duotone color accents with subtle dark-mode glow */
+    .ic-violet { color: #a78bfa; }
+    .ic-cyan { color: #38bdf8; }
+    .ic-emerald { color: #34d399; }
+    .ic-amber { color: #fbbf24; }
+    .ic-rose { color: #fb7185; }
+    .ic-neutral { color: var(--text-soft); }
+    html.light .ic-violet { color: #6d28d9; }
+    html.light .ic-cyan { color: #0284c7; }
+    html.light .ic-emerald { color: #059669; }
+    html.light .ic-amber { color: #d97706; }
+    html.light .ic-rose { color: #e11d48; }
+    html.dark .ic-violet svg { filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.45)); }
+    html.dark .ic-cyan svg { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45)); }
+    html.dark .ic-emerald svg { filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.45)); }
+    html.dark .ic-amber svg { filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.42)); }
+    html.dark .ic-rose svg { filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.42)); }
+
+    /* Upgrade Bottom Dock SVGs with Duotone fill on active */
+    .m-nav-btn .m-ic-fill { fill: transparent; transition: fill 0.16s ease; }
+    .m-nav-btn.active .m-ic-fill { fill: currentColor; fill-opacity: 0.18; }
+
+    /* Tile Icon Badge */
+    .v6-tile-ic-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-main);
+      margin-bottom: 2px;
+    }
+
+    /* Course Icon Badge */
+    .course-svg-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 2px;
+    }
+    .course-card.has-items .course-svg-badge {
+      border-color: rgba(167, 139, 250, 0.45);
+      background: rgba(139, 92, 246, 0.10);
+    }
+
+    /* v6.5 COMPACT STREAMLINED ACTIVE QUIZ / FLASHCARD BAR (Card 1 visible immediately!) */
+    .study-compact-bar {
+      position: sticky;
+      top: 56px;
+      z-index: 32;
+      background: var(--bg-sticky);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 9px 11px 8px 11px;
+      margin-bottom: 11px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+    }
+    .study-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      margin-bottom: 7px;
+    }
+    .study-top-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--text-strong);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+    }
+    .study-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .study-icon-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .study-overflow-menu {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      z-index: 45;
+      min-width: 175px;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--bg-sticky);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .study-overflow-menu .btn {
+      width: 100%;
+      justify-content: flex-start;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .study-prog-line {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 7px;
+    }
+    .study-prog-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-hover);
+      overflow: hidden;
+    }
+    .study-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .study-meta-inline {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-soft);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .filter-scroll-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 5px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .filter-scroll-row::-webkit-scrollbar { display: none; }
+    .filter-scroll-row .f-pill {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 10.8px;
+    }
+
+    body.focus-mode #tab-quiz .study-compact-bar { display: none !important; }
+
   </style>
 </head>
 <body>
@@ -1428,10 +1626,10 @@
   <!-- HEADER (Minimal Centered — Navigation is exclusively in the Bottom Dock) -->
   <header class="top-header">
     <div class="top-header-v41">
-      <div class="header-right-slot"><button type="button" id="settingsGearBtn" class="icon-action-btn" data-action="open-settings-modal" title="تنظیمات، ایمپورت و بکاپ">⚙️</button></div>
+      <div class="header-right-slot"><button type="button" id="settingsGearBtn" class="icon-action-btn" data-action="open-settings-modal" title="تنظیمات، ایمپورت و بکاپ"><span class="dt-ic ic-violet"><svg viewBox="0 0 24 24"><circle class="dt-fill" cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></button></div>
       <h1 class="header-brand-center" dir="ltr">Behdad Planner</h1>
       <div class="header-left-slot">
-        <button type="button" id="themeToggleBtn" class="icon-action-btn" data-action="toggle-theme" title="تغییر تم شب/روز">☀️</button>
+        <button type="button" id="themeToggleBtn" class="icon-action-btn" data-action="toggle-theme" title="تغییر تم شب/روز"></button>
       </div>
     </div>
   </header>
@@ -1447,23 +1645,23 @@
     <section id="tab-review" class="tab-pane is-hidden fade-in"></section>
   </main>
 
-  <!-- UNIVERSAL CENTERED BOTTOM DOCK (Minimalist SVG Line Icons) -->
+  <!-- UNIVERSAL CENTERED BOTTOM DOCK (Duotone Glass SVG Icons) -->
   <nav class="mobile-bottom-nav" id="mobileTabs">
     <button type="button" class="m-nav-btn active" data-action="switch-tab" data-tab="next">
-      <svg class="m-ic-svg" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/></svg>
+      <svg class="m-ic-svg" viewBox="0 0 24 24"><path class="m-ic-fill" d="M5 9.5L12 3.5l7 6V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9.5z"/><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/></svg>
       <span>امروز</span>
       <span id="mobileReviewBadge" class="m-dot is-hidden">۰</span>
     </button>
     <button type="button" class="m-nav-btn" data-action="switch-tab" data-tab="quiz">
-      <svg class="m-ic-svg" viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/></svg>
+      <svg class="m-ic-svg" viewBox="0 0 24 24"><path class="m-ic-fill" d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path class="m-ic-fill" d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/></svg>
       <span>آکادمی</span>
     </button>
     <button type="button" class="m-nav-btn" data-action="switch-tab" data-tab="calendar">
-      <svg class="m-ic-svg" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>
+      <svg class="m-ic-svg" viewBox="0 0 24 24"><rect class="m-ic-fill" x="3" y="10" width="18" height="11" rx="2"/><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>
       <span>تقویم</span>
     </button>
     <button type="button" class="m-nav-btn" data-action="switch-tab" data-tab="review">
-      <svg class="m-ic-svg" viewBox="0 0 24 24"><path d="M5 20V13"/><path d="M12 20V8"/><path d="M19 20V4"/></svg>
+      <svg class="m-ic-svg" viewBox="0 0 24 24"><rect class="m-ic-fill" x="3.5" y="13" width="3" height="7" rx="1"/><rect class="m-ic-fill" x="10.5" y="8" width="3" height="12" rx="1"/><rect class="m-ic-fill" x="17.5" y="4" width="3" height="16" rx="1"/><path d="M5 20V13"/><path d="M12 20V8"/><path d="M19 20V4"/></svg>
       <span>کارنامه</span>
     </button>
   </nav>
@@ -1738,14 +1936,15 @@
         <button type="button" class="btn btn-sm" data-action="settings-open-task">📌 کار مهم روزانه</button>
       </div>
 
-      <div class="settings-sec-lbl">📦 بسته محتوا (Vault) و پشتیبان‌گیری</div>
+      <div class="settings-sec-lbl">پشتیبان‌گیری و همگام‌سازی</div>
       <div id="settingsBackupHint" style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;"></div>
       <div class="eq-grid-2" style="margin-bottom:7px;">
-        <button type="button" class="btn btn-emerald btn-sm" data-action="export-backup">⬇️ دانلود بکاپ کامل</button>
-        <button type="button" class="btn btn-primary btn-sm" data-action="trigger-json-restore">⬆️ ایمپورت Vault / بکاپ</button>
+        <button type="button" class="btn btn-emerald btn-sm" data-action="export-light-backup">⚡ بکاپ سبک عملکرد (~۱۰KB)</button>
+        <button type="button" class="btn btn-sm" data-action="export-backup">📦 بکاپ کامل با محتوا</button>
       </div>
-      <div>
-        <button type="button" class="btn btn-sky btn-sm" style="width:100%;" data-action="copy-status-report">📋 کپی گزارش وضعیت برای جمینای</button>
+      <div class="eq-grid-2" style="margin-bottom:7px;">
+        <button type="button" class="btn btn-primary btn-sm" data-action="trigger-json-restore">⬆️ بازیابی بکاپ / Vault</button>
+        <button type="button" class="btn btn-sky btn-sm" data-action="copy-status-report">📋 گزارش برای جمینای</button>
       </div>
 
       <div class="modal-actions">
@@ -2431,13 +2630,36 @@
         focusMode: false,
         physOpen: false,
         reportOffset: 0,
-        pendingGateAction: null
+        pendingGateAction: null,
+        studyMenuOpen: false
       };
       function setFocusMode(on) {
         v6Ui.focusMode = Boolean(on);
         if (document.body) document.body.classList.toggle('focus-mode', v6Ui.focusMode);
       }
-      var autoStudy = { sec: 0, currentSessionSec: 0, sessionMins: 0, lastTick: Date.now(), lastAct: Date.now() };
+      // v6.5 Stepped Bucket-Style Focus Timer + ✨ Gemini 2-min Exception
+      // 0-14m: 15s touch buffer | 15-29m: 1m | 30-44m: 2m | 45-59m: 3m | 60m+: 4m max cumulative
+      var autoStudy = {
+        sec: 0,
+        currentSessionSec: 0,
+        sessionMins: 0,
+        lastTick: Date.now(),
+        lastAct: Date.now(),
+        awayStart: 0,
+        awayUsedSec: 0,
+        geminiPassUntil: 0
+      };
+      function getAllowedGraceSec(sessionSec) {
+        var m = Math.floor((sessionSec || 0) / 60);
+        if (m >= 60) return 240;
+        if (m >= 45) return 180;
+        if (m >= 30) return 120;
+        if (m >= 15) return 60;
+        return 15;
+      }
+      function grantGeminiGracePass() {
+        autoStudy.geminiPassUntil = Date.now() + 20000; // Valid if user leaves app within 20s of tapping ✨
+      }
       function isQuizStudyActive() {
         return state.activeTab === 'quiz' && state.quizView === 'active' && !document.hidden;
       }
@@ -2451,19 +2673,7 @@
         }
         return false;
       }
-      function tickAutoStudyNow(forceSavePartial) {
-        var now = Date.now();
-        var deltaSec = Math.floor((now - autoStudy.lastTick) / 1000);
-        autoStudy.lastTick = now;
-        var idleExceeded = (now - autoStudy.lastAct) > 180000 || deltaSec > 180;
-        if (idleExceeded) {
-          var prevSessMins = Math.floor(autoStudy.currentSessionSec / 60);
-          if (updateLongestSessionForToday(prevSessMins)) saveState();
-          autoStudy.currentSessionSec = 0;
-        } else if (deltaSec > 0) {
-          autoStudy.sec += deltaSec;
-          autoStudy.currentSessionSec += deltaSec;
-        }
+      function commitStudySecondsOnly(forceSavePartial) {
         var changed = false;
         if (autoStudy.sec >= 60) {
           var wholeM = Math.floor(autoStudy.sec / 60);
@@ -2483,6 +2693,53 @@
         if (forceSavePartial && curSessMins === 0 && autoStudy.currentSessionSec >= 20) curSessMins = 1;
         if (updateLongestSessionForToday(curSessMins)) changed = true;
         if (changed) saveState();
+      }
+      function handleAppHiddenPause() {
+        if (state.activeTab === 'quiz' && state.quizView === 'active') {
+          tickAutoStudyNow(false);
+          commitStudySecondsOnly(true);
+          autoStudy.awayStart = Date.now();
+        }
+      }
+      function handleAppVisibleResume() {
+        var now = Date.now();
+        if (autoStudy.awayStart > 0 && state.activeTab === 'quiz' && state.quizView === 'active') {
+          var awaySec = Math.max(0, Math.floor((now - autoStudy.awayStart) / 1000));
+          var usedGeminiPass = (autoStudy.geminiPassUntil >= autoStudy.awayStart) && (awaySec <= 120);
+          autoStudy.awayStart = 0;
+          autoStudy.geminiPassUntil = 0;
+          if (usedGeminiPass) {
+            // ✨ Gemini prompt lookup under 2 min: preserve continuous focus without adding away time
+          } else {
+            var allowed = getAllowedGraceSec(autoStudy.currentSessionSec);
+            autoStudy.awayUsedSec += awaySec;
+            if (autoStudy.awayUsedSec > allowed) {
+              var prevMins = Math.floor(autoStudy.currentSessionSec / 60);
+              if (updateLongestSessionForToday(prevMins)) saveState();
+              autoStudy.currentSessionSec = 0;
+              autoStudy.awayUsedSec = 0;
+            }
+          }
+        }
+        autoStudy.lastTick = now;
+        autoStudy.lastAct = now;
+        updateAutoStudyBadgeUI();
+      }
+      function tickAutoStudyNow(forceSavePartial) {
+        var now = Date.now();
+        var deltaSec = Math.floor((now - autoStudy.lastTick) / 1000);
+        autoStudy.lastTick = now;
+        var idleExceeded = (now - autoStudy.lastAct) > 180000 || deltaSec > 180;
+        if (idleExceeded) {
+          var prevSessMins = Math.floor(autoStudy.currentSessionSec / 60);
+          if (updateLongestSessionForToday(prevSessMins)) saveState();
+          autoStudy.currentSessionSec = 0;
+          autoStudy.awayUsedSec = 0;
+        } else if (deltaSec > 0) {
+          autoStudy.sec += deltaSec;
+          autoStudy.currentSessionSec += deltaSec;
+        }
+        commitStudySecondsOnly(forceSavePartial);
         updateAutoStudyBadgeUI();
       }
       function touchAutoStudy() {
@@ -2494,12 +2751,14 @@
         var b = document.getElementById('autoStudyLiveBadge');
         if (!b) return;
         var tMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
-        b.textContent = '⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins);
+        b.textContent = formatStudyShort(tMins);
       }
       function flushAutoStudyBuffer() {
         tickAutoStudyNow(true);
         autoStudy.sec = 0;
         autoStudy.currentSessionSec = 0;
+        autoStudy.awayUsedSec = 0;
+        autoStudy.awayStart = 0;
         autoStudy.lastTick = Date.now();
       }
       var showEmptyCourses = false;
@@ -2513,12 +2772,74 @@
         idbSaveState(state);
       }
 
+      /* =====================================================================
+         v6.5 UNIFIED DUOTONE GLASS SVG ICON REGISTRY
+         ===================================================================== */
+      var SVG_ICONS = {
+        sun: '<circle class="dt-fill" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        moon: '<path class="dt-fill" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+        clock: '<circle class="dt-fill" cx="12" cy="13" r="8"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 2v3"/>',
+        brain: '<path class="dt-fill" d="M9.5 4a3.5 3.5 0 0 0-3.2 4.9A3.5 3.5 0 0 0 5.5 15a3.5 3.5 0 0 0 4 4.8V4zm5 0a3.5 3.5 0 0 1 3.2 4.9A3.5 3.5 0 0 1 18.5 15a3.5 3.5 0 0 1-4 4.8V4z"/><path d="M9.5 4a3.5 3.5 0 0 0-3.2 4.9A3.5 3.5 0 0 0 5.5 15a3.5 3.5 0 0 0 4 4.8V4z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 4.9A3.5 3.5 0 0 1 18.5 15a3.5 3.5 0 0 1-4 4.8V4z"/><path d="M9.5 9.5H7.5M14.5 9.5h2M9.5 14H8M14.5 14H16"/>',
+        dumbbell: '<rect class="dt-fill" x="4" y="7" width="3" height="10" rx="1"/><rect class="dt-fill" x="17" y="7" width="3" height="10" rx="1"/><path d="M7 12h10M4 7h3v10H4zM17 7h3v10h-3zM2 9.5v5M22 9.5v5"/>',
+        bolt: '<polygon class="dt-fill" points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>',
+        list: '<rect class="dt-fill" x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h7M9 13h7M9 17h4M6 9h.01M6 13h.01M6 17h.01"/>',
+        lock: '<rect class="dt-fill" x="5" y="11" width="14" height="10" rx="2"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+        pin: '<path class="dt-fill" d="M12 2a5 5 0 0 1 5 5c0 3.5-5 10-5 10S7 10.5 7 7a5 5 0 0 1 5-5z"/><path d="M12 2a5 5 0 0 1 5 5c0 3.5-5 10-5 10S7 10.5 7 7a5 5 0 0 1 5-5z"/><circle cx="12" cy="7" r="1.5"/>',
+        target: '<circle class="dt-fill" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+        repeat: '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+        star: '<polygon class="dt-fill" points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+        starOutline: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+        spark: '<path class="dt-fill" d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>',
+        expand: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+        more: '<circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>',
+        trash: '<path class="dt-fill" d="M5 7h14l-1 13a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 7z"/><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+        notes: '<rect class="dt-fill" x="4" y="3" width="16" height="18" rx="2.5"/><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+        download: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        book: '<path class="dt-fill" d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path class="dt-fill" d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/>',
+        qbank: '<rect class="dt-fill" x="4" y="3" width="16" height="18" rx="3"/><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 9.5l1.7 1.7 3.3-3.4M8.5 15.5h7"/>',
+        cards: '<rect class="dt-fill" x="3" y="7" width="14" height="12" rx="2.5"/><rect x="3" y="7" width="14" height="12" rx="2.5"/><path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h9A2.5 2.5 0 0 1 21 5.5v8a2.5 2.5 0 0 1-2.5 2.5H17"/>',
+        // Medical Specialty Duotone Icons
+        c_urology: '<path class="dt-fill" d="M8 5c-2.8 0-4.5 2.5-4.5 6s1.7 6 4.5 6c1.5 0 2.3-1 2.3-2.5 0-1-.6-1.8-.6-3.5s.6-2.5.6-3.5C10.3 6 9.5 5 8 5zm8 0c2.8 0 4.5 2.5 4.5 6s-1.7 6-4.5 6c-1.5 0-2.3-1-2.3-2.5 0-1 .6-1.8.6-3.5s-.6-2.5-.6-3.5C13.7 6 14.5 5 16 5z"/><path d="M8 5c-2.8 0-4.5 2.5-4.5 6s1.7 6 4.5 6c1.5 0 2.3-1 2.3-2.5 0-1-.6-1.8-.6-3.5s.6-2.5.6-3.5C10.3 6 9.5 5 8 5z"/><path d="M16 5c2.8 0 4.5 2.5 4.5 6s-1.7 6-4.5 6c-1.5 0-2.3-1-2.3-2.5 0-1 .6-1.8.6-3.5s-.6-2.5-.6-3.5C13.7 6 14.5 5 16 5z"/><path d="M10.3 12v8M13.7 12v8"/>',
+        c_emergency: '<rect class="dt-fill" x="3" y="3" width="18" height="18" rx="4"/><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/>',
+        c_ortho: '<path class="dt-fill" d="M17.5 4.5a2 2 0 1 1 2 2 2 2 0 1 1-1.6 3.2L9.7 17.9a2 2 0 1 1-3.2 1.6 2 2 0 1 1-2-2 2 2 0 1 1 1.6-3.2l8.2-8.2a2 2 0 1 1 3.2-1.6z"/><path d="M17.5 4.5a2 2 0 1 1 2 2 2 2 0 1 1-1.6 3.2L9.7 17.9a2 2 0 1 1-3.2 1.6 2 2 0 1 1-2-2 2 2 0 1 1 1.6-3.2l8.2-8.2a2 2 0 1 1 3.2-1.6z"/>',
+        c_internal: '<path class="dt-fill" d="M12 20.5s-7-4.5-8.5-9.2C2.3 7.5 5.2 4 8.6 4c1.9 0 3.4 1.2 3.4 2.8C12 5.2 13.5 4 15.4 4c3.4 0 6.3 3.5 5.1 7.3-1.5 4.7-8.5 9.2-8.5 9.2z"/><path d="M12 20.5s-7-4.5-8.5-9.2C2.3 7.5 5.2 4 8.6 4c1.9 0 3.4 1.2 3.4 2.8C12 5.2 13.5 4 15.4 4c3.4 0 6.3 3.5 5.1 7.3-1.5 4.7-8.5 9.2-8.5 9.2z"/><path d="M6.5 11.5h2.5l1.5-2.5 2 5 1.5-2.5h3.5"/>',
+        c_surgery: '<path d="M4 20l5-5m0 0l8.5-8.5a2.1 2.1 0 0 1 3 3L12 18l-3-3z"/><path d="M14.5 6.5l3 3"/>',
+        c_pediatrics: '<circle class="dt-fill" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M9.5 14.5a3.5 3.5 0 0 0 5 0M12 4c1-1.5 2.5-1.5 3-1"/>',
+        c_obgyn: '<circle class="dt-fill" cx="12" cy="9" r="5"/><circle cx="12" cy="9" r="5"/><path d="M12 14v7M9 18h6"/>',
+        c_neurology: '<path class="dt-fill" d="M9.5 4a3.5 3.5 0 0 0-3.2 4.9A3.5 3.5 0 0 0 5.5 15a3.5 3.5 0 0 0 4 4.8V4zm5 0a3.5 3.5 0 0 1 3.2 4.9A3.5 3.5 0 0 1 18.5 15a3.5 3.5 0 0 1-4 4.8V4z"/><path d="M9.5 4a3.5 3.5 0 0 0-3.2 4.9A3.5 3.5 0 0 0 5.5 15a3.5 3.5 0 0 0 4 4.8V4z"/><path d="M14.5 4a3.5 3.5 0 0 1 3.2 4.9A3.5 3.5 0 0 1 18.5 15a3.5 3.5 0 0 1-4 4.8V4z"/>',
+        c_psychiatry: '<circle class="dt-fill" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2M8 16s1.5 1.5 4 1.5 4-1.5 4-1.5"/>',
+        c_ent: '<path class="dt-fill" d="M6 10a6 6 0 1 1 11.2 3c-.7 1.2-1.7 2-2.2 3.2-.5 1.1-.8 2.8-2.5 2.8A2.5 2.5 0 0 1 10 16.5"/><path d="M6 10a6 6 0 1 1 11.2 3c-.7 1.2-1.7 2-2.2 3.2-.5 1.1-.8 2.8-2.5 2.8A2.5 2.5 0 0 1 10 16.5"/><path d="M10 10a2.5 2.5 0 0 1 5 0c0 1.2-1 2-1.5 2.8"/>',
+        c_ophthalmology: '<path class="dt-fill" d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+        c_dermatology: '<path class="dt-fill" d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/><path d="M12 3l7 4v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V7l7-4z"/>',
+        c_infectious: '<circle class="dt-fill" cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.5 3.5M15.6 15.6l3.5 3.5M19.1 4.9l-3.5 3.5M8.4 15.6l-3.5 3.5"/>',
+        c_radiology: '<rect class="dt-fill" x="4" y="3" width="16" height="18" rx="2.5"/><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M12 7v10M8 10h8M8 14h8"/>',
+        c_social_med: '<path class="dt-fill" d="M4 19h16V5H4z"/><path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>',
+        c_forensic: '<path d="M12 3v18M5 7h14M6 7l-2.5 6h5L6 7zM18 7l-2.5 6h5L18 7zM8 21h8"/>'
+      };
+
+      function svgIcon(name, cls) {
+        var inner = SVG_ICONS[name] || SVG_ICONS.book;
+        return '<span class="dt-ic ' + (cls || '') + '"><svg viewBox="0 0 24 24">' + inner + '</svg></span>';
+      }
+
+      function courseSvg(courseId, szCls) {
+        var colorMap = {
+          urology: 'ic-cyan', emergency: 'ic-rose', ortho: 'ic-amber', internal: 'ic-violet',
+          surgery: 'ic-rose', pediatrics: 'ic-emerald', obgyn: 'ic-violet', neurology: 'ic-cyan',
+          psychiatry: 'ic-violet', ent: 'ic-amber', ophthalmology: 'ic-cyan', dermatology: 'ic-emerald',
+          infectious: 'ic-emerald', radiology: 'ic-cyan', social_med: 'ic-violet', forensic: 'ic-amber'
+        };
+        var cId = mapLegacyTrack(courseId);
+        return svgIcon('c_' + cId, (szCls || 'sz-20') + ' ' + (colorMap[cId] || 'ic-violet'));
+      }
+
       function applyTheme() {
         var root = document.documentElement;
         if (state.theme === 'light') { root.classList.remove('dark'); root.classList.add('light'); }
         else { root.classList.remove('light'); root.classList.add('dark'); }
         var btn = document.getElementById('themeToggleBtn');
-        if (btn) btn.textContent = state.theme === 'light' ? '🌙' : '☀️';
+        if (btn) btn.innerHTML = state.theme === 'light' ? svgIcon('moon', 'ic-violet') : svgIcon('sun', 'ic-amber');
       }
 
       function showToast(msg, type) {
@@ -4545,17 +4866,17 @@
 
           '<div class="v6-tiles-3">' +
             '<button type="button" class="v6-tile' + (studyQuickLogOpen ? ' active-tile' : '') + '" data-action="toggle-quick-study">' +
-              '<span class="v6-tile-ic">⏱️</span>' +
+              '<span class="v6-tile-ic-wrap">' + svgIcon('clock', 'sz-20 ic-cyan') + '</span>' +
               '<span class="v6-tile-val">' + formatStudyShort(todayMins) + '</span>' +
               '<span class="v6-tile-lbl">مطالعه امروز</span>' +
             '</button>' +
             '<button type="button" class="v6-tile" data-action="switch-tab" data-tab="review">' +
-              '<span class="v6-tile-ic">🧠</span>' +
+              '<span class="v6-tile-ic-wrap">' + svgIcon('brain', 'sz-20 ic-violet') + '</span>' +
               '<span class="v6-tile-val">' + formatStudyShort(longestToday) + '</span>' +
               '<span class="v6-tile-lbl">بیشترین تمرکز</span>' +
             '</button>' +
             '<button type="button" class="v6-tile' + (workoutTileDone ? ' done-tile' : (v6Ui.physOpen ? ' active-tile' : '')) + '" data-action="toggle-phys-drawer">' +
-              '<span class="v6-tile-ic">🏋️‍♂️</span>' +
+              '<span class="v6-tile-ic-wrap">' + svgIcon('dumbbell', 'sz-20 ic-emerald') + '</span>' +
               '<span class="v6-tile-val">' + workoutTileVal + '</span>' +
               '<span class="v6-tile-lbl">ورزش امروز</span>' +
             '</button>' +
@@ -4566,7 +4887,7 @@
 
           '<div class="v5-card">' +
             '<div class="v5-card-head" style="margin-bottom:10px;">' +
-              '<h2 class="v5-card-title">⚡ لقمه الان</h2>' +
+              '<h2 class="v5-card-title">' + svgIcon('bolt', 'ic-amber') + ' لقمه الان</h2>' +
               '<button type="button" class="v6-ctx-chip" data-action="toggle-v6-ctx">' +
                 locNames[state.context.location] + ' • ' + engNames[state.context.energy] + ' ' + (v6Ui.ctxOpen ? '▲' : '▾') +
               '</button>' +
@@ -4585,7 +4906,7 @@
 
           '<div class="v6-drawer">' +
             '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-agenda">' +
-              '<span>📋 برنامه و کارهای امروز</span>' +
+              '<span>' + svgIcon('list', 'sz-16 ic-cyan') + ' برنامه و کارهای امروز</span>' +
               (agendaCnt > 0 ? '<span class="badge badge-neutral">' + toFaDigits(agendaCnt) + '</span>' : '') +
               '<span class="v6-drawer-arrow">' + (v6Ui.agendaOpen ? '▲' : '▾') + '</span>' +
             '</button>' +
@@ -4677,8 +4998,8 @@
             '<div class="q-footer-clean">' +
               '<span class="q-exam-meta">' + escapeHtml(q.exam || '') + '</span>' +
               '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-                '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-star" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="نشان‌دار کردن">' + (isStar ? '★' : '☆') + '</button>' +
-                '<button type="button" class="btn btn-sky btn-spark-copy" data-action="ask-gemini-q" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="کپی متن تست و پرامپت">✨</button>' +
+                '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-star" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="نشان‌دار کردن">' + (isStar ? svgIcon('star', 'sz-16 ic-amber') : svgIcon('starOutline', 'sz-16')) + '</button>' +
+                '<button type="button" class="btn btn-sky btn-spark-copy" data-action="ask-gemini-q" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="کپی متن تست و پرامپت برای جمینای">' + svgIcon('spark', 'sz-16 ic-cyan') + '</button>' +
               '</div>' +
             '</div>' +
           '</article>'
@@ -4812,7 +5133,7 @@
         function buildCourseCard(cr, cnt) {
           return '<div class="course-card' + (cnt > 0 ? ' has-items' : '') + '">' +
             '<div class="course-card-main" data-action="open-course-chapters" data-course="' + cr.id + '">' +
-              '<span style="font-size:24px;line-height:1;">' + cr.icon + '</span>' +
+              '<span class="course-svg-badge">' + courseSvg(cr.id, 'sz-24') + '</span>' +
               '<div style="min-width:0;">' +
                 '<div style="font-size:14px;font-weight:900;color:var(--text-strong);">' + escapeHtml(cr.title) + '</div>' +
                 '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' +
@@ -5041,18 +5362,28 @@
 
         var cId = mapLegacyTrack(fDeck.course);
         var cInfo = getCourseInfo(cId);
-        var s = computeFlashDeckStats(fDeck), circ = 2 * Math.PI * 42;
-        var dashOff = (circ - (s.overallPercent / 100) * circ).toFixed(2);
+        var s = computeFlashDeckStats(fDeck);
         var stars = getFlashStarred(fDeck.id), prevWrong = getFlashLastWrong(fDeck.id);
         var ans = getFlashAnswers(fDeck.id);
         var isPendingReset = Boolean(state.flashPendingReset[fDeck.id]);
+        var unseenCnt = Math.max(0, s.total - s.answered);
+        var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
+        var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
 
-        var filterHtml =
-          '<button type="button" class="f-pill' + (state.flashFilter === 'all' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>' +
-          (prevWrong.length ? '<button type="button" class="f-pill' + (state.flashFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-fc-filter" data-filter="prev_wrong">🔁 غلط‌های دور قبل (' + toFaDigits(prevWrong.length) + ')</button>' : '') +
-          '<button type="button" class="f-pill' + (state.flashFilter === 'unseen' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="unseen">⬜ مرورنشده (' + toFaDigits(s.total - s.answered) + ')</button>' +
-          '<button type="button" class="f-pill' + (state.flashFilter === 'again' ? ' active-wrong' : '') + '" data-action="set-fc-filter" data-filter="again">❌ مرور دوباره (' + toFaDigits(s.again) + ')</button>' +
-          '<button type="button" class="f-pill' + (state.flashFilter === 'starred' ? ' active-star' : '') + '" data-action="set-fc-filter" data-filter="starred">★ ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
+        // Smart single-row filters (automatically hide zero-count filters unless currently active!)
+        var filterHtml = '<button type="button" class="f-pill' + (state.flashFilter === 'all' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
+        if (prevWrong.length || state.flashFilter === 'prev_wrong') {
+          filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-fc-filter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
+        }
+        if (unseenCnt > 0 || state.flashFilter === 'unseen') {
+          filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'unseen' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="unseen">مرورنشده (' + toFaDigits(unseenCnt) + ')</button>';
+        }
+        if (s.again > 0 || state.flashFilter === 'again') {
+          filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'again' ? ' active-wrong' : '') + '" data-action="set-fc-filter" data-filter="again">مرور دوباره (' + toFaDigits(s.again) + ')</button>';
+        }
+        if (stars.length > 0 || state.flashFilter === 'starred') {
+          filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'starred' ? ' active-star' : '') + '" data-action="set-fc-filter" data-filter="starred">ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
+        }
 
         var shownCards = [];
         for (var ci = 0; ci < fDeck.cards.length; ci++) {
@@ -5068,7 +5399,7 @@
         if (!shownCards.length) {
           cardsHtml = '<div class="card" style="text-align:center;padding:22px;"><div style="font-size:13px;color:var(--text-soft);margin-bottom:10px;">کارتی در این فیلتر نیست.</div>' +
             '<div class="action-row" style="justify-content:center;">' +
-              '<button type="button" class="btn btn-primary btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">➕ افزودن کارت</button>' +
+              '<button type="button" class="btn btn-primary btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">افزودن کارت</button>' +
               (state.flashFilter !== 'all' ? '<button type="button" class="btn btn-sm" data-action="set-fc-filter" data-filter="all">نمایش همه</button>' : '') +
             '</div></div>';
         } else {
@@ -5089,8 +5420,8 @@
                   '</div>' +
                   '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
                     (grade ? '<button type="button" class="btn btn-xs" data-action="reset-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="مرور مجدد">↺</button>' : '') +
-                    '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-fc-star" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' + (isStar ? '★' : '☆') + '</button>' +
-                    '<button type="button" class="btn btn-danger btn-xs" data-action="delete-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">🗑️</button>' +
+                    '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-fc-star" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' + (isStar ? svgIcon('star', 'sz-16 ic-amber') : svgIcon('starOutline', 'sz-16')) + '</button>' +
+                    '<button type="button" class="btn btn-danger btn-xs" style="width:32px;height:32px;padding:0;" data-action="delete-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="حذف کارت">' + svgIcon('trash', 'sz-14 ic-rose') + '</button>' +
                   '</div>' +
                 '</div>' +
                 '<div class="fc-face-front" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
@@ -5103,61 +5434,47 @@
                     '<div>' + escapeHtml(cd.back) + '</div>' +
                   '</div>' +
                   '<div class="fc-grade-row fade-in">' +
-                    '<button type="button" class="btn ' + (grade === 'known' ? 'btn-emerald' : '') + '" style="' + (grade !== 'known' ? 'border-color:rgba(16,185,129,0.55);color:#10b981;' : '') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="known">✅ بلد بودم</button>' +
-                    '<button type="button" class="btn ' + (grade === 'again' ? 'btn-danger' : '') + '" style="' + (grade !== 'again' ? 'border-color:rgba(244,63,94,0.55);color:#fb7185;' : '') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="again">❌ مرور دوباره</button>' +
+                    '<button type="button" class="btn ' + (grade === 'known' ? 'btn-emerald' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="known">✓ بلد بودم</button>' +
+                    '<button type="button" class="btn ' + (grade === 'again' ? 'btn-danger' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="again">✕ مرور دوباره</button>' +
                   '</div>'
                 ) : '') +
               '</article>';
           }
         }
 
-        var roundActionBtn = isPendingReset
-          ? '<span class="badge badge-master">✅ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">🔄 دور جدید</button>'
-          : '';
+        var overflowMenuHtml = v6Ui.studyMenuOpen ? (
+          '<div class="study-overflow-menu fade-in">' +
+            '<button type="button" class="btn btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('plus', 'sz-14 ic-violet') + ' افزودن کارت جدید</button>' +
+            (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
+            '<button type="button" class="btn btn-sm" data-action="export-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('download', 'sz-14 ic-emerald') + ' خروجی JSON بسته</button>' +
+            '<button type="button" class="btn btn-danger btn-sm" data-action="delete-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف بسته</button>' +
+          '</div>'
+        ) : '';
 
         container.innerHTML =
-          '<div class="nav-crumb-bar">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn btn-sm" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + cInfo.title + '</button>' +
-              '<span style="font-size:12px;color:var(--text-muted);">🗂️ فلش‌کارت</span>' +
-            '</div>' +
-            '<button type="button" class="btn btn-xs btn-amber" data-action="toggle-focus-mode">⛶ تمام‌صفحه</button>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="hero-flex">' +
-              '<div style="flex:1 1 220px;">' +
-                '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:6px;">' +
-                  '<span class="badge badge-violet">' + cInfo.icon + ' ' + cInfo.title + '</span>' +
-                  '<span class="badge badge-neutral">🃏 ' + toFaDigits(s.total) + ' کارت</span>' +
-                '</div>' +
-                '<h2 style="margin:0 0 8px 0;font-size:17.5px;font-weight:900;color:var(--text-strong);">' + escapeHtml(fDeck.title) + '</h2>' +
-                '<div class="action-row" style="margin-top:8px;">' +
-                  '<button type="button" class="btn btn-primary btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">➕ کارت جدید</button>' +
-                  roundActionBtn +
-                  '<button type="button" class="btn btn-sm" data-action="export-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">⬇️ خروجی</button>' +
-                  '<button type="button" class="btn btn-danger btn-sm" data-action="delete-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">🗑️</button>' +
-                '</div>' +
-              '</div>' +
-              '<div style="display:flex;flex-direction:column;align-items:center;margin:0 auto;">' +
-                '<div class="donut-wrap">' +
-                  '<svg class="donut-svg" viewBox="0 0 100 100">' +
-                    '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--border-main)" stroke-width="8"></circle>' +
-                    '<circle class="ring-transition" cx="50" cy="50" r="42" fill="none" stroke="#14b8a6" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOff + '"></circle>' +
-                  '</svg>' +
-                  '<div class="donut-center"><span style="font-size:19px;font-weight:900;color:var(--text-strong);">' + toFaDigits(s.overallPercent) + '٪</span><span style="font-size:9.5px;color:var(--text-muted);">تسلط</span></div>' +
-                '</div>' +
+          '<div class="study-compact-bar">' +
+            '<div class="study-top-row">' +
+              '<button type="button" class="btn btn-xs" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + escapeHtml(cInfo.title) + '</button>' +
+              '<div class="study-top-title" title="' + escapeHtml(fDeck.title) + '">' + escapeHtml(fDeck.shortTitle || fDeck.title) + '</div>' +
+              '<div class="study-top-actions">' +
+                '<button type="button" class="btn btn-amber study-icon-btn" data-action="toggle-focus-mode" title="تمام‌صفحه">' + svgIcon('expand', 'sz-16 ic-amber') + '</button>' +
+                '<button type="button" class="btn study-icon-btn" data-action="toggle-study-menu" title="امکانات بسته">' + svgIcon('more', 'sz-16') + '</button>' +
+                overflowMenuHtml +
               '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="sticky-quiz-bar">' +
-            '<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;"><span id="autoStudyLiveBadge" class="badge badge-master" style="font-size:10.5px;">⏱️ تایم مطالعه امروز: ' + formatStudyMinutes((state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0) + '</span><button type="button" class="btn btn-xs btn-amber" style="padding:3px 9px;min-height:auto;" data-action="toggle-focus-mode">⛶ تمام‌صفحه</button></div>' +
-            '<div class="stats-4">' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">مرورشده</div><div class="stat-mini-val" style="color:#38bdf8;">' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">بلد بودم</div><div class="stat-mini-val" style="color:#10b981;">' + toFaDigits(s.known) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">مرور دوباره</div><div class="stat-mini-val" style="color:#fb7185;">' + toFaDigits(s.again) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">دقت</div><div class="stat-mini-val" style="color:#2dd4bf;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '۰٪') + '</div></div>' +
+            '<div class="study-prog-line">' +
+              '<div class="study-prog-track"><div class="study-prog-fill fill-green" style="width:' + covPct + '%;"></div></div>' +
+              '<div class="study-meta-inline">' +
+                '<span>' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
+                '<span>•</span>' +
+                '<span style="color:#2dd4bf;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
+                '<span>•</span>' +
+                svgIcon('clock', 'sz-14 ic-cyan') +
+                '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
+              '</div>' +
             '</div>' +
-            '<div class="filter-row">' + filterHtml + '</div>' +
+            (isPendingReset ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">دور جدید</button></div>' : '') +
+            '<div class="filter-scroll-row">' + filterHtml + '</div>' +
           '</div>' +
           '<div>' + cardsHtml + '</div>';
       }
@@ -5177,27 +5494,31 @@
         var cId = mapLegacyTrack(deck.track);
         var cInfo = getCourseInfo(cId);
 
-        var s = computeDeckStats(deck), circ = 2 * Math.PI * 42;
-        var dashOff = (circ - (s.overallPercent / 100) * circ).toFixed(2);
+        var s = computeDeckStats(deck);
         var stars = getDeckStarred(deck.id), prevWrong = getDeckLastWrong(deck.id);
         var hyCount = 0;
         for (var hq = 0; hq < deck.questions.length; hq++) if (deck.questions[hq].highYield) hyCount++;
         var isPendingReset = Boolean(state.deckPendingReset[deck.id]);
-        var prioNum = getDeckPriorityIndex(deck.id);
+        var unansweredCnt = Math.max(0, s.total - s.answered);
+        var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
+        var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
 
+        // Smart single-row scrollable filters (hide zero-count filters unless active!)
         var filterHtml = '';
         var hasBite = state.activeBite && state.activeBite.deckId === deck.id;
-        if (hasBite) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">🎯 لقمه فعلی (' + toFaDigits(state.activeBite.qIds.length) + ')</button>';
+        if (hasBite) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">لقمه فعلی (' + toFaDigits(state.activeBite.qIds.length) + ')</button>';
         filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'all' ? ' active' : '') + '" data-action="set-qfilter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
-        if (prevWrong.length) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="prev_wrong">🔁 غلط‌های دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
-        filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'hy' ? ' active-hy' : '') + '" data-action="set-qfilter" data-filter="hy">⚡ (' + toFaDigits(hyCount) + ')</button>';
-        filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'unanswered' ? ' active' : '') + '" data-action="set-qfilter" data-filter="unanswered">⬜ بی‌پاسخ (' + toFaDigits(s.total - s.answered) + ')</button>';
-        filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="wrong">❌ اشتباهات (' + toFaDigits(s.wrong) + ')</button>';
-        filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'starred' ? ' active-star' : '') + '" data-action="set-qfilter" data-filter="starred">★ ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
+        if (prevWrong.length || state.quizFilter === 'prev_wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
+        if (hyCount > 0 || state.quizFilter === 'hy') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'hy' ? ' active-hy' : '') + '" data-action="set-qfilter" data-filter="hy">⚡ واجب (' + toFaDigits(hyCount) + ')</button>';
+        if (unansweredCnt > 0 || state.quizFilter === 'unanswered') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'unanswered' ? ' active' : '') + '" data-action="set-qfilter" data-filter="unanswered">بی‌پاسخ (' + toFaDigits(unansweredCnt) + ')</button>';
+        if (s.wrong > 0 || state.quizFilter === 'wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="wrong">اشتباهات (' + toFaDigits(s.wrong) + ')</button>';
+        if (stars.length > 0 || state.quizFilter === 'starred') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'starred' ? ' active-star' : '') + '" data-action="set-qfilter" data-filter="starred">ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
         for (var ci = 0; ci < deck.categories.length; ci++) {
           var c = deck.categories[ci], cCnt = 0;
           for (var qk = 0; qk < deck.questions.length; qk++) if (deck.questions[qk].category === c.id) cCnt++;
-          filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === c.id ? ' active' : '') + '" data-action="set-qfilter" data-filter="' + escapeHtml(c.id) + '">' + escapeHtml(c.icon + ' ' + c.title) + ' (' + toFaDigits(cCnt) + ')</button>';
+          if (cCnt > 0 || state.quizFilter === c.id) {
+            filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === c.id ? ' active' : '') + '" data-action="set-qfilter" data-filter="' + escapeHtml(c.id) + '">' + escapeHtml(c.title) + ' (' + toFaDigits(cCnt) + ')</button>';
+          }
         }
 
         var biteBannerHtml = '';
@@ -5213,10 +5534,10 @@
           var biteTotal = state.activeBite.qIds.length, biteFinished = doneB >= biteTotal && biteTotal > 0;
           biteBannerHtml =
             '<div class="bite-progress-banner fade-in">' +
-              '<div><div style="font-size:13px;font-weight:900;color:var(--text-strong);">🎯 ' + escapeHtml(state.activeBite.label) + '</div>' +
+              '<div><div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(state.activeBite.label) + '</div>' +
               '<div style="font-size:11.5px;color:var(--text-soft);">پیشرفت: ' + toFaDigits(doneB) + ' از ' + toFaDigits(biteTotal) + ' (درست: ' + toFaDigits(corrB) + ')</div></div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-                (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">🎉 لقمه تمام شد!</button>' : '') +
+                (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">✓ لقمه تمام شد!</button>' : '') +
                 '<button type="button" class="btn btn-sm" data-action="set-qfilter" data-filter="all">نمایش کل فصل</button>' +
               '</div>' +
             '</div>';
@@ -5230,53 +5551,38 @@
           for (var qi = 0; qi < filtered.length; qi++) qListHtml += buildQuestionCardHTML(deck, filtered[qi]);
         }
 
-        var roundActionBtn = isPendingReset
-          ? '<span class="badge badge-master">✅ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">🔄 دور جدید</button>'
-          : '';
+        var overflowMenuHtml = v6Ui.studyMenuOpen ? (
+          '<div class="study-overflow-menu fade-in">' +
+            '<button type="button" class="btn btn-amber btn-sm" data-action="open-tips" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('notes', 'sz-14 ic-amber') + ' نکات شب امتحان</button>' +
+            (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
+            (!deck.builtin ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف فصل</button>' : '') +
+          '</div>'
+        ) : '';
 
         container.innerHTML =
-          '<div class="nav-crumb-bar">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" class="btn btn-sm" data-action="quiz-go-chapters" data-course="' + cId + '">→ فصول ' + cInfo.title + '</button>' +
-              '<span style="font-size:12px;color:var(--text-muted);">📝 کیوبی</span>' +
-            '</div>' +
-            '<button type="button" class="btn btn-xs btn-amber" data-action="toggle-focus-mode">⛶ تمام‌صفحه</button>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="hero-flex">' +
-              '<div style="flex:1 1 220px;">' +
-                '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:6px;">' +
-                  '<span class="badge badge-violet">' + cInfo.icon + ' ' + cInfo.title + '</span>' +
-                  '<span class="badge badge-neutral">رتبه #' + toFaDigits(prioNum) + '</span>' +
-                  '<span class="badge badge-neutral">📝 ' + toFaDigits(s.total) + ' سؤال</span>' +
-                '</div>' +
-                '<h2 style="margin:0 0 11px 0;font-size:17.5px;font-weight:900;color:var(--text-strong);">' + escapeHtml(deck.title) + '</h2>' +
-                '<div class="action-row">' +
-                  '<button type="button" class="btn btn-amber btn-sm" data-action="open-tips" data-deck="' + escapeHtml(deck.id) + '">🗒️ نکات شب امتحان</button>' +
-                  roundActionBtn +
-                  (!deck.builtin ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">🗑️</button>' : '') +
-                '</div>' +
-              '</div>' +
-              '<div style="display:flex;flex-direction:column;align-items:center;margin:0 auto;">' +
-                '<div class="donut-wrap">' +
-                  '<svg class="donut-svg" viewBox="0 0 100 100">' +
-                    '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--border-main)" stroke-width="8"></circle>' +
-                    '<circle class="ring-transition" cx="50" cy="50" r="42" fill="none" stroke="#8b5cf6" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOff + '"></circle>' +
-                  '</svg>' +
-                  '<div class="donut-center"><span style="font-size:19px;font-weight:900;color:var(--text-strong);">' + toFaDigits(s.overallPercent) + '٪</span><span style="font-size:9.5px;color:var(--text-muted);">دور فعلی</span></div>' +
-                '</div>' +
+          '<div class="study-compact-bar">' +
+            '<div class="study-top-row">' +
+              '<button type="button" class="btn btn-xs" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + escapeHtml(cInfo.title) + '</button>' +
+              '<div class="study-top-title" title="' + escapeHtml(deck.title) + '">' + escapeHtml(deck.shortTitle || deck.title) + '</div>' +
+              '<div class="study-top-actions">' +
+                '<button type="button" class="btn btn-amber study-icon-btn" data-action="toggle-focus-mode" title="تمام‌صفحه">' + svgIcon('expand', 'sz-16 ic-amber') + '</button>' +
+                '<button type="button" class="btn study-icon-btn" data-action="toggle-study-menu" title="امکانات فصل">' + svgIcon('more', 'sz-16') + '</button>' +
+                overflowMenuHtml +
               '</div>' +
             '</div>' +
-          '</div>' +
-          '<div class="sticky-quiz-bar">' +
-            '<div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;"><span id="autoStudyLiveBadge" class="badge badge-master" style="font-size:10.5px;">⏱️ تایم مطالعه امروز: ' + formatStudyMinutes((state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0) + '</span><button type="button" class="btn btn-xs btn-amber" style="padding:3px 9px;min-height:auto;" data-action="toggle-focus-mode">⛶ تمام‌صفحه</button></div>' +
-            '<div class="stats-4">' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">پاسخ‌داده‌شده</div><div class="stat-mini-val" style="color:#38bdf8;">' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">درست</div><div class="stat-mini-val" style="color:#10b981;">' + toFaDigits(s.correct) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">غلط</div><div class="stat-mini-val" style="color:#fb7185;">' + toFaDigits(s.wrong) + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">دقت دور</div><div class="stat-mini-val" style="color:#a78bfa;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '۰٪') + '</div></div>' +
+            '<div class="study-prog-line">' +
+              '<div class="study-prog-track"><div class="study-prog-fill fill-violet" style="width:' + covPct + '%;"></div></div>' +
+              '<div class="study-meta-inline">' +
+                '<span>' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
+                '<span>•</span>' +
+                '<span style="color:#a78bfa;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
+                '<span>•</span>' +
+                svgIcon('clock', 'sz-14 ic-cyan') +
+                '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
+              '</div>' +
             '</div>' +
-            '<div class="filter-row">' + filterHtml + '</div>' +
+            (isPendingReset ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
+            '<div class="filter-scroll-row">' + filterHtml + '</div>' +
           '</div>' +
           biteBannerHtml +
           '<div id="quizFeed">' + qListHtml + '</div>';
@@ -6155,7 +6461,37 @@
             try {
               var parsed = JSON.parse(ev.target.result);
               if (!parsed || typeof parsed !== 'object') throw new Error('bad');
-              if (parsed.state) {
+              if (parsed.backupType === 'progress_only' && parsed.progress) {
+                var pr = parsed.progress;
+                var keysToMerge = [
+                  'theme', 'context', 'answersByDeck', 'starredByDeck', 'lastWrongByDeck',
+                  'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'studyMinutesByDayJ',
+                  'longestSessionByDayJ', 'workoutEquip', 'reportPeriod', 'subcatSR', 'dayPlans',
+                  'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
+                  'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
+                  'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
+                  'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
+                  'qSinceLastWorkoutGate', 'lastBackupJ'
+                ];
+                for (var ki = 0; ki < keysToMerge.length; ki++) {
+                  var kName = keysToMerge[ki];
+                  if (pr[kName] !== undefined) state[kName] = pr[kName];
+                }
+                if (pr.chapterProgress && typeof pr.chapterProgress === 'object') {
+                  for (var ci = 0; ci < state.chapters.length; ci++) {
+                    var cp = pr.chapterProgress[state.chapters[ci].id];
+                    if (cp) {
+                      state.chapters[ci].done = Boolean(cp.done);
+                      state.chapters[ci].doneDateJ = cp.doneDateJ || null;
+                      if (cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
+                      if (cp.note !== undefined) state.chapters[ci].note = cp.note;
+                    }
+                  }
+                }
+                saveState();
+                renderAll();
+                showToast('⚡ بکاپ سبک عملکرد بازیابی شد (محتوای فعلی اپ دست‌نخورده ماند)!', 'success');
+              } else if (parsed.state) {
                 state = migrateFromRaw(parsed.state);
                 if (Array.isArray(parsed.decks) || Array.isArray(parsed.guides)) mergeVaultPayload(parsed, true);
                 saveState();
@@ -6252,7 +6588,7 @@
         }
         if (act === 'quiz-go-home') { flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
         if (act === 'quiz-go-courses') { flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
-        if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { flushAutoStudyBuffer();
+        if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false;  flushAutoStudyBuffer();
           state.selectedQuizCourse = el.getAttribute('data-course') || state.selectedQuizCourse || 'urology';
           state.quizView = 'chapters';
           pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
@@ -6452,13 +6788,13 @@
           if (!gDk) return;
           for (var i = 0; i < gDk.questions.length; i++) {
             if (gDk.questions[i].id === gqId) {
-              sendPromptToGemini(buildQuestionGeminiPrompt(gDk, gDk.questions[i]), '✨ متن سؤال ' + toFaDigits(gqId) + ' و پرامپت کپی شد!');
+              grantGeminiGracePass(); sendPromptToGemini(buildQuestionGeminiPrompt(gDk, gDk.questions[i]), '✨ کپی شد! تا ۲ دقیقه برای بررسی در جمینای، تمرکز پیوسته‌ات حفظ می‌شود.');
               return;
             }
           }
           return;
         }
-        if (act === 'open-tips') { openTipsModal(el.getAttribute('data-deck'), 'hy'); return; }
+        if (act === 'open-tips') { v6Ui.studyMenuOpen = false; openTipsModal(el.getAttribute('data-deck'), 'hy'); return; }
         if (act === 'set-tips-mode') { openTipsModal(tipsModalState.deckId, el.getAttribute('data-mode')); return; }
 
         if (act === 'open-save-round') {
@@ -6528,7 +6864,7 @@
         if (act === 'set-fc-filter') { state.flashFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
         if (act === 'open-flash-deck-modal') { openFlashDeckModal(el.getAttribute('data-mode') || 'manual'); var fc = el.getAttribute('data-course'); if (fc) document.getElementById('fcDeckCourseSel').value = fc; return; }
         if (act === 'set-fc-create-mode') { setFcCreateMode(el.getAttribute('data-mode')); return; }
-        if (act === 'open-flash-card-modal') { openFlashCardModal(el.getAttribute('data-fdeck')); return; }
+        if (act === 'open-flash-card-modal') { v6Ui.studyMenuOpen = false; openFlashCardModal(el.getAttribute('data-fdeck')); return; }
         if (act === 'set-fc-add-mode') { setFcAddMode(el.getAttribute('data-mode')); return; }
         if (act === 'trigger-flash-import') { document.getElementById('flashImportInput').click(); return; }
 
@@ -6844,13 +7180,72 @@
         // TAB 4
         if (act === 'set-sr-filter') { state.srFilter = el.getAttribute('data-val'); saveState(); renderTabReview(); return; }
         if (act === 'del-round') { state.roundHistory.splice(Number(el.getAttribute('data-idx')), 1); saveState(); renderTabReview(); return; }
+        if (act === 'export-light-backup') {
+          state.lastBackupJ = getTodayJStr();
+          saveState();
+          var chProg = {};
+          for (var cpi = 0; cpi < (state.chapters || []).length; cpi++) {
+            var chx = state.chapters[cpi];
+            chProg[chx.id] = { done: Boolean(chx.done), doneDateJ: chx.doneDateJ || null, scheduledJ: chx.scheduledJ || '', note: chx.note || '' };
+          }
+          var lightPayload = {
+            backupType: 'progress_only',
+            version: '6.5',
+            app: 'BehdadPlanner_v6.5',
+            exportedAt: new Date().toISOString(),
+            exportedJ: getTodayJStr(),
+            progress: {
+              theme: state.theme,
+              context: state.context,
+              answersByDeck: state.answersByDeck,
+              starredByDeck: state.starredByDeck,
+              lastWrongByDeck: state.lastWrongByDeck,
+              everAnsweredByDeck: state.everAnsweredByDeck,
+              deckPendingReset: state.deckPendingReset,
+              dailyCountsJ: state.dailyCountsJ,
+              studyMinutesByDayJ: state.studyMinutesByDayJ,
+              longestSessionByDayJ: state.longestSessionByDayJ,
+              workoutEquip: state.workoutEquip,
+              reportPeriod: state.reportPeriod,
+              subcatSR: state.subcatSR,
+              dayPlans: state.dayPlans,
+              workouts: state.workouts,
+              workoutSkips: state.workoutSkips,
+              roundHistory: state.roundHistory,
+              exams: state.exams,
+              guideReadMap: state.guideReadMap,
+              flashAnswersByDeck: state.flashAnswersByDeck,
+              flashStarredByDeck: state.flashStarredByDeck,
+              lastWrongByFlashDeck: state.lastWrongByFlashDeck,
+              flashPendingReset: state.flashPendingReset,
+              flashSR: state.flashSR,
+              autoReviewQueue: state.autoReviewQueue,
+              dailyTasks: state.dailyTasks,
+              weeklyGoal: state.weeklyGoal,
+              weeklyWorkoutPlan: state.weeklyWorkoutPlan,
+              workoutBlocksDoneByDayJ: state.workoutBlocksDoneByDayJ,
+              rewardCreditsByWeekJ: state.rewardCreditsByWeekJ,
+              settings: state.settings,
+              pendingWorkoutGate: state.pendingWorkoutGate,
+              qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
+              lastBackupJ: state.lastBackupJ,
+              chapterProgress: chProg
+            }
+          };
+          var jsonStrLight = JSON.stringify(lightPayload);
+          var kbSize = Math.max(1, Math.round(jsonStrLight.length / 1024));
+          var okL = downloadBlob(jsonStrLight, 'Behdad_Progress_Light_' + getTodayJStr() + '.json', 'application/json');
+          if (state.activeTab === 'review') renderTabReview();
+          showToast(okL ? ('⚡ بکاپ سبک عملکرد (' + toFaDigits(kbSize) + ' کیلوبایت) دانلود شد!') : 'خطا در دانلود بکاپ.', okL ? 'success' : 'error'); return;
+        }
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.4', app: 'GhadameBadi_PreInternship_v6.4', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Vault_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.5', app: 'BehdadPlanner_v6.5', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
-          showToast(ok ? '⬇️ بکاپ JSON دانلود شد و تاریخ بکاپ ثبت گردید!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
+          showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
+        if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
         if (act === 'copy-status-report') { sendPromptToGemini(buildStatusReportPrompt(), '📋 گزارش وضعیت کپی شد! در جمینای Paste کن.'); return; }
         if (act === 'dismiss-storage-warn') { STORAGE_HEALTH.warningDismissed = true; renderTabNext(); return; }
@@ -7109,8 +7504,8 @@
           }, { passive: true });
         });
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden) flushAutoStudyBuffer();
-          else { autoStudy.lastTick = Date.now(); autoStudy.lastAct = Date.now(); }
+          if (document.hidden) handleAppHiddenPause();
+          else handleAppVisibleResume();
         });
         window.addEventListener('pagehide', function () { flushAutoStudyBuffer(); saveState(); });
         window.addEventListener('beforeunload', function () { flushAutoStudyBuffer(); saveState(); });
