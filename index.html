@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.5</title>
+  <title>Behdad Planner — v6.6</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1612,6 +1612,148 @@
 
     body.focus-mode #tab-quiz .study-compact-bar { display: none !important; }
 
+
+    /* =====================================================================
+       v6.6 SLEEK GLASSMORPHIC BUTTONS, BULK SELECT, ARCHIVE & UNIFIED AGENDA
+       ===================================================================== */
+    html.dark .btn, html.dark .btn-neutral {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025));
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      color: #eef2ff;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    html.dark .btn:hover, html.dark .btn-neutral:hover {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045));
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    html.dark .btn-primary {
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.22), rgba(56, 189, 248, 0.08));
+      border: 1.5px solid rgba(167, 139, 250, 0.65);
+      color: #f5f3ff;
+      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    }
+    html.dark .btn-primary:hover {
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.32), rgba(56, 189, 248, 0.14));
+      border-color: #c4b5fd;
+    }
+    html.dark .btn-emerald {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.20), rgba(45, 212, 191, 0.07));
+      border: 1.5px solid rgba(52, 211, 153, 0.62);
+      color: #d1fae5;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    html.dark .btn-emerald:hover {
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.30), rgba(45, 212, 191, 0.13));
+    }
+    html.dark .btn-amber {
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.20), rgba(251, 191, 36, 0.06));
+      border: 1.5px solid rgba(251, 191, 36, 0.60);
+      color: #fef3c7;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    html.dark .btn-amber:hover {
+      background: linear-gradient(155deg, rgba(245, 158, 11, 0.30), rgba(251, 191, 36, 0.12));
+    }
+    html.dark .btn-sky {
+      background: linear-gradient(155deg, rgba(56, 189, 248, 0.20), rgba(14, 165, 233, 0.06));
+      border: 1.5px solid rgba(56, 189, 248, 0.60);
+      color: #e0f2fe;
+      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    html.dark .btn-danger {
+      background: linear-gradient(155deg, rgba(244, 63, 94, 0.20), rgba(225, 29, 72, 0.06));
+      border: 1.5px solid rgba(251, 113, 133, 0.62);
+      color: #ffe4e6;
+      box-shadow: 0 4px 15px rgba(244, 63, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    html.light .btn, html.light .btn-neutral {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(148, 163, 184, 0.45);
+      color: #1e1b2e;
+      box-shadow: 0 3px 10px rgba(30, 27, 46, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    html.light .btn-primary {
+      background: rgba(124, 58, 237, 0.09);
+      border: 1.5px solid rgba(124, 58, 237, 0.55);
+      color: #5b21b6;
+    }
+    html.light .btn-emerald {
+      background: rgba(5, 150, 105, 0.09);
+      border: 1.5px solid rgba(5, 150, 105, 0.55);
+      color: #047857;
+    }
+    html.light .btn-amber {
+      background: rgba(217, 119, 6, 0.09);
+      border: 1.5px solid rgba(217, 119, 6, 0.55);
+      color: #b45309;
+    }
+    html.light .btn-danger {
+      background: rgba(225, 29, 72, 0.09);
+      border: 1.5px solid rgba(225, 29, 72, 0.55);
+      color: #be123c;
+    }
+
+    /* Bulk selection highlight */
+    .chapter-pick-card.bulk-selected {
+      border-color: rgba(251, 113, 133, 0.78) !important;
+      background: rgba(244, 63, 94, 0.11) !important;
+    }
+    .chapter-pick-card.is-archived-card {
+      opacity: 0.62;
+      border-style: dashed;
+    }
+    .bulk-bar-glass {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      border-radius: 15px;
+      background: rgba(244, 63, 94, 0.08);
+      border: 1.5px solid rgba(251, 113, 133, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .bulk-chk-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-inner);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      margin-left: 6px;
+      flex-shrink: 0;
+    }
+    .bulk-selected .bulk-chk-pill {
+      background: #e11d48;
+      border-color: #fb7185;
+    }
+    .agenda-sec-lbl {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--text-muted);
+      margin: 10px 0 6px 0;
+      text-align: center;
+      letter-spacing: 0.2px;
+    }
+    .cal-dismiss-btn {
+      font-size: 10.5px;
+      padding: 4px 8px;
+      opacity: 0.85;
+    }
+
   </style>
 </head>
 <body>
@@ -2002,6 +2144,30 @@
     </div>
   </div>
 
+  <!-- MODAL: SMART AUTO-SCHEDULE (چیدمان خودکار بدون تداخل) -->
+  <div id="autoScheduleModal" class="modal-overlay is-hidden">
+    <div class="modal-box fade-in">
+      <h3 style="margin:0 0 8px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚡ چیدمان خودکار برنامه مطالعه</h3>
+      <p style="margin:0 0 10px 0;font-size:12px;color:var(--text-muted);line-height:1.75;">
+        فقط فصل‌ها، جزوه‌ها و بسته‌های <strong>فعال (بایگانی‌نشده و ناتمام)</strong> را به ترتیب و بدون شلوغ کردن یک روز، روی تقویم پخش می‌کند.
+      </p>
+      <label class="field-lbl" for="asPaceSel">سرعت مطالعه روزانه</label>
+      <select id="asPaceSel" class="field-sel">
+        <option value="1">۱ مبحث / فصل جدید در روز (آرام و پایدار)</option>
+        <option value="2">۲ مبحث / فصل جدید در روز (فشرده نزدیک امتحان)</option>
+      </select>
+      <label class="field-lbl" for="asStartSel">شروع چیدمان از</label>
+      <select id="asStartSel" class="field-sel">
+        <option value="today">امروز</option>
+        <option value="tomorrow">فردا (برای خلوت ماندن امروز)</option>
+      </select>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="confirm-smart-auto-schedule">چیدمان خودکار روی تقویم ✓</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM SAVE ROUND -->
   <div id="saveRoundModal" class="modal-overlay is-hidden">
     <div class="modal-box fade-in">
@@ -2352,6 +2518,8 @@
           settings: { gateStudyWorkout: true },
           pendingWorkoutGate: false,
           qSinceLastWorkoutGate: 0,
+          archivedCourses: [],
+          archivedItems: {},
           ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '' }
         };
       }
@@ -2528,6 +2696,8 @@
           settings: (s.settings && typeof s.settings === 'object') ? { gateStudyWorkout: s.settings.gateStudyWorkout !== false } : { gateStudyWorkout: true },
           pendingWorkoutGate: Boolean(s.pendingWorkoutGate),
           qSinceLastWorkoutGate: Number(s.qSinceLastWorkoutGate) || 0,
+          archivedCourses: Array.isArray(s.archivedCourses) ? s.archivedCourses : [],
+          archivedItems: (s.archivedItems && typeof s.archivedItems === 'object') ? s.archivedItems : {},
           lastBackupJ: s.lastBackupJ || '',
           ui: (s.ui && typeof s.ui === 'object') ? { examsOpen: Boolean(s.ui.examsOpen), physOpen: false, srMapOpen: Boolean(s.ui.srMapOpen), ctxSubOpen: '' } : def.ui
         };
@@ -2631,7 +2801,11 @@
         physOpen: false,
         reportOffset: 0,
         pendingGateAction: null,
-        studyMenuOpen: false
+        studyMenuOpen: false,
+        showAllMwBlocks: false,
+        showArchivedCourses: false,
+        bulkMode: false,
+        bulkSelected: {}
       };
       function setFocusMode(on) {
         v6Ui.focusMode = Boolean(on);
@@ -2854,6 +3028,86 @@
       /* =====================================================================
          4. CORE HELPERS (COURSES, DECKS, SR ENGINE, AUTO-COMPLETE, STATS)
          ===================================================================== */
+      /* =====================================================================
+         v6.6 ARCHIVE / MUTE SYSTEM (COURSES & INDIVIDUAL ITEMS)
+         ===================================================================== */
+      function isCourseArchived(courseId) {
+        var cid = mapLegacyTrack(courseId);
+        return Array.isArray(state.archivedCourses) && state.archivedCourses.indexOf(cid) !== -1;
+      }
+
+      function isItemArchived(itemId, courseId) {
+        if (courseId && isCourseArchived(courseId)) return true;
+        return Boolean(itemId && state.archivedItems && state.archivedItems[itemId]);
+      }
+
+      function toggleCourseArchive(courseId) {
+        var cid = mapLegacyTrack(courseId);
+        if (!Array.isArray(state.archivedCourses)) state.archivedCourses = [];
+        var idx = state.archivedCourses.indexOf(cid);
+        if (idx === -1) {
+          state.archivedCourses.push(cid);
+          return true; // now archived
+        } else {
+          state.archivedCourses.splice(idx, 1);
+          return false; // now active
+        }
+      }
+
+      function toggleItemArchive(itemId) {
+        if (!itemId) return false;
+        if (!state.archivedItems || typeof state.archivedItems !== 'object') state.archivedItems = {};
+        if (state.archivedItems[itemId]) {
+          delete state.archivedItems[itemId];
+          return false;
+        }
+        state.archivedItems[itemId] = true;
+        return true;
+      }
+
+      function getCategoryPersianTitle(deck, catId) {
+        if (deck && Array.isArray(deck.categories)) {
+          for (var i = 0; i < deck.categories.length; i++) {
+            if (deck.categories[i].id === catId && deck.categories[i].title) {
+              return deck.categories[i].title;
+            }
+          }
+        }
+        return deck ? (deck.shortTitle || deck.title || 'مرور فصل') : 'مرور فصل';
+      }
+
+      function runSmartAutoSchedule(perDay, startMode) {
+        var today = getTodayJStr();
+        var startOff = (startMode === 'tomorrow') ? 1 : 0;
+        var pace = Math.max(1, Math.min(3, Number(perDay) || 1));
+
+        // Collect all active (non-archived, undone) chapters
+        var activeList = [];
+        for (var c = 0; c < state.chapters.length; c++) {
+          var ch = state.chapters[c];
+          if (!ch || ch.done) continue;
+          var itemKey = ch.deckId || ch.flashDeckId || ch.guideId || ch.id;
+          if (isItemArchived(itemKey, ch.course)) continue;
+          activeList.push(ch);
+        }
+        if (!activeList.length) return 0;
+
+        // Sort by nearest upcoming exam for that course, preserving chapter order
+        activeList.sort(function (a, b) {
+          var ea = getNearestExamDaysForCourse(a.course);
+          var eb = getNearestExamDaysForCourse(b.course);
+          if (ea !== eb) return ea - eb;
+          return 0;
+        });
+
+        for (var i = 0; i < activeList.length; i++) {
+          var dayOffset = startOff + Math.floor(i / pace);
+          activeList[i].scheduledJ = addDaysJ(today, dayOffset);
+          activeList[i].autoReviewJ = null;
+        }
+        return activeList.length;
+      }
+
       function getCourseInfo(courseId) {
         var cid = mapLegacyTrack(courseId);
         for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === cid) return COURSES[i];
@@ -3045,6 +3299,7 @@
         var rows = [], today = getTodayJStr(), fDecks = getAllFlashDecks();
         for (var i = 0; i < fDecks.length; i++) {
           var fd = fDecks[i];
+          if (isItemArchived(fd.id, fd.course)) continue;
           var live = computeFlashDeckStats(fd);
           var sr = state.flashSR[fd.id] || null;
           var effAcc = live.accuracy !== null ? live.accuracy : (sr ? sr.acc : null);
@@ -3296,6 +3551,7 @@
         var decks = getAllDecks();
         for (var i = 0; i < decks.length; i++) {
           var d = decks[i];
+          if (isItemArchived(d.id, d.track)) continue;
           for (var c = 0; c < d.categories.length; c++) {
             var cat = d.categories[c];
             var live = computeSubcatStats(d, cat.id);
@@ -3401,9 +3657,15 @@
         for (var i = 0; i < keys.length; i++) {
           var it = q[keys[i]];
           if (!it) continue;
-          // Validate item still exists
-          if (it.kind === 'q' && !getDeckById(it.deckId)) continue;
-          if (it.kind === 'fc' && !getFlashDeckById(it.deckId)) continue;
+          // Validate item still exists & is NOT archived
+          if (it.kind === 'q') {
+            var qDkCheck = getDeckById(it.deckId);
+            if (!qDkCheck || isItemArchived(qDkCheck.id, qDkCheck.track)) continue;
+          }
+          if (it.kind === 'fc') {
+            var fDkCheck = getFlashDeckById(it.deckId);
+            if (!fDkCheck || isItemArchived(fDkCheck.id, fDkCheck.course)) continue;
+          }
           allItems.push(it);
           if (!it.nextJ || diffDaysJ(today, it.nextJ) <= 0) dueItems.push(it);
         }
@@ -4030,7 +4292,7 @@
       }
 
       function anyModalOpen() {
-        var ids = ['settingsModal', 'dailyTaskModal', 'gateLockModal', 'weeklyGoalModal', 'fallbackCopyModal', 'tipsModal', 'addTopicModal', 'importHtmlModal', 'noteModal', 'saveRoundModal', 'examModal', 'flashDeckModal', 'flashCardModal', 'guideImportModal'];
+        var ids = ['settingsModal', 'dailyTaskModal', 'gateLockModal', 'weeklyGoalModal', 'fallbackCopyModal', 'tipsModal', 'addTopicModal', 'importHtmlModal', 'noteModal', 'saveRoundModal', 'examModal', 'flashDeckModal', 'flashCardModal', 'guideImportModal', 'autoScheduleModal'];
         for (var i = 0; i < ids.length; i++) {
           var el = document.getElementById(ids[i]);
           if (el && !el.classList.contains('is-hidden')) return true;
@@ -4147,6 +4409,7 @@
         for (var ci = 0; ci < state.chapters.length; ci++) {
           var ch = state.chapters[ci];
           if (!ch.deckId) continue;
+          if (isItemArchived(ch.deckId, ch.course)) continue;
           var dk = getDeckById(ch.deckId);
           if (dk) activeChapters.push({ ch: ch, deck: dk, idx: ci });
         }
@@ -4344,7 +4607,7 @@
             title: 'فصل کامل: ' + fullDk.shortTitle
           });
         }
-        var unreadGuides = getAllGuides().filter(function (g) { return !(state.guideReadMap && state.guideReadMap[g.id]); });
+        var unreadGuides = getAllGuides().filter(function (g) { return !isItemArchived(g.id, g.course) && !(state.guideReadMap && state.guideReadMap[g.id]); });
         for (var ugi = 0; ugi < unreadGuides.length; ugi++) {
           list.push({
             type: 'guide_bite',
@@ -4705,7 +4968,7 @@
           priorityTasksHtml = pRows;
         }
 
-        // Distributed Micro-Workout Drawer (opens BELOW Study Bite so study stays #1!)
+        // Single-Card Micro-Workout Drawer (1 Bite at a Time synced with Study, expandable if desired!)
         var physPanelHtml = '';
         if (v6Ui.physOpen) {
           var eqBar =
@@ -4723,26 +4986,48 @@
                 '<div style="font-size:12px;color:var(--text-muted);">ریکاوری بخشی از رشد عضله است؛ اگر دوست داشتی یک کشش ۲ دقیقه‌ای سبک بزن.</div>' +
               '</div>' +
               '<button type="button" class="btn btn-neutral btn-sm" style="width:100%;" data-action="log-micro-stretch">۲ دقیقه کشش سبک گردن و کتف</button>';
+          } else if (mw.nextIdx === -1) {
+            blocksHtml =
+              '<div class="bite-highlight" style="border-color:rgba(52,211,153,0.55);">' +
+                '<div style="font-size:14.5px;font-weight:900;color:#6ee7b7;margin-bottom:4px;">✓ هر ۴ بسته ورزشی امروز کامل شد!</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);">دمت گرم؛ سهمیه ورزشی امروزت ۱۰۰٪ پر شد.</div>' +
+              '</div>';
           } else {
+            var curBlk = mw.blocks[mw.nextIdx];
+            blocksHtml =
+              '<div class="mw-block-row">' +
+                '<span class="badge badge-neutral">لقمه ورزشی الان • بسته ' + toFaDigits(mw.nextIdx + 1) + ' از ' + toFaDigits(mw.total) + '</span>' +
+                '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);margin-top:2px;">' + escapeHtml(curBlk.title) + '</div>' +
+                '<div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(curBlk.desc) + '</div>' +
+                '<button type="button" class="btn btn-emerald btn-sm" style="min-width:150px;margin-top:3px;" data-action="toggle-mw-block" data-bidx="' + mw.nextIdx + '">✓ انجام شد (+۱۵د جایزه)</button>' +
+              '</div>';
+          }
+
+          var allBlocksHtml = '';
+          if (!mw.isRest && v6Ui.showAllMwBlocks) {
+            allBlocksHtml = '<div class="fade-in" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-main);">';
             for (var bi = 0; bi < mw.blocks.length; bi++) {
               var blk = mw.blocks[bi];
               var isBlkDone = mw.doneIdxs.indexOf(bi) !== -1;
-              blocksHtml +=
+              allBlocksHtml +=
                 '<div class="mw-block-row' + (isBlkDone ? ' done' : '') + '">' +
-                  '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">' + toFaDigits(bi + 1) + ') ' + escapeHtml(blk.title) + '</div>' +
-                  '<div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(blk.desc) + '</div>' +
-                  '<button type="button" class="btn btn-sm ' + (isBlkDone ? 'btn-emerald' : 'btn-neutral') + '" style="min-width:130px;" data-action="toggle-mw-block" data-bidx="' + bi + '">' +
+                  '<div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + toFaDigits(bi + 1) + ') ' + escapeHtml(blk.title) + '</div>' +
+                  '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(blk.desc) + '</div>' +
+                  '<button type="button" class="btn btn-xs ' + (isBlkDone ? 'btn-emerald' : 'btn-neutral') + '" style="min-width:110px;" data-action="toggle-mw-block" data-bidx="' + bi + '">' +
                     (isBlkDone ? '✓ انجام شد' : 'انجام شد') +
                   '</button>' +
                 '</div>';
             }
+            allBlocksHtml += '</div>';
           }
 
           physPanelHtml =
             '<div class="v6-drawer fade-in">' +
-              '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:10px;">' + mw.meta.icon + ' برنامه ورزشی امروز: ' + mw.meta.title + ' (تقسیم‌شده طی روز)</div>' +
+              '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:9px;">' + svgIcon('dumbbell', 'sz-16 ic-emerald') + ' ورزش امروز: ' + mw.meta.title + '</div>' +
               (!mw.isRest ? eqBar : '') +
               blocksHtml +
+              (!mw.isRest ? '<button type="button" class="btn btn-xs" style="margin-top:6px;opacity:0.85;" data-action="toggle-all-mw-blocks">' + (v6Ui.showAllMwBlocks ? '▲ بستن لیست کامل' : '▾ مشاهده کل ' + toFaDigits(mw.total) + ' بسته امروز') + '</button>' : '') +
+              allBlocksHtml +
             '</div>';
         }
 
@@ -5144,16 +5429,49 @@
           '</div>';
         }
 
-        var activeCourses = [], emptyCourses = [];
+        var activeCourses = [], emptyCourses = [], archivedCoursesList = [];
         for (var c = 0; c < COURSES.length; c++) {
           var cr = COURSES[c];
-          if ((countMap[cr.id] || 0) > 0) activeCourses.push(cr);
-          else emptyCourses.push(cr);
+          if (isCourseArchived(cr.id)) {
+            archivedCoursesList.push(cr);
+          } else if ((countMap[cr.id] || 0) > 0) {
+            activeCourses.push(cr);
+          } else {
+            emptyCourses.push(cr);
+          }
         }
 
         var activeHtml = activeCourses.length
           ? '<div class="course-grid">' + activeCourses.map(function (cr) { return buildCourseCard(cr, countMap[cr.id] || 0); }).join('') + '</div>'
-          : '<div class="v5-card" style="text-align:center;font-size:12.5px;color:var(--text-muted);">هنوز محتوایی در این بخش اضافه نشده؛ از دکمه بالا یا دروس زیر اضافه کن.</div>';
+          : '<div class="v5-card" style="text-align:center;font-size:12.5px;color:var(--text-muted);">درس فعالی با محتوا در این بخش نیست؛ از دکمه بالا یا دروس زیر اضافه کن.</div>';
+
+        var archivedHtml = '';
+        if (archivedCoursesList.length) {
+          archivedHtml =
+            '<div class="v6-drawer" style="margin-top:12px;">' +
+              '<button type="button" class="v6-drawer-btn" data-action="toggle-archived-courses">' +
+                '<span>📦 درس‌های بایگانی‌شده (امتحان‌داده)</span>' +
+                '<span class="badge badge-neutral">' + toFaDigits(archivedCoursesList.length) + '</span>' +
+                '<span class="v6-drawer-arrow">' + (v6Ui.showArchivedCourses ? '▲' : '▾') + '</span>' +
+              '</button>' +
+              (v6Ui.showArchivedCourses ? (
+                '<div class="v6-drawer-body fade-in">' +
+                  '<div class="course-grid">' +
+                    archivedCoursesList.map(function (acr) {
+                      return '<div class="course-card" style="opacity:0.82;">' +
+                        '<div class="course-card-main" data-action="open-course-chapters" data-course="' + acr.id + '">' +
+                          '<span class="course-svg-badge">' + courseSvg(acr.id, 'sz-24') + '</span>' +
+                          '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">' + escapeHtml(acr.title) + '</div>' +
+                          '<div style="font-size:11px;color:var(--text-muted);">خارج از مرور و پیشنهاد خودکار</div>' +
+                        '</div>' +
+                        '<button type="button" class="btn btn-emerald btn-xs" data-action="toggle-archive-course" data-course="' + acr.id + '">♻️ بازگردانی به مرور</button>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>' +
+                '</div>'
+              ) : '') +
+            '</div>';
+        }
 
         var emptyHtml = '';
         if (emptyCourses.length) {
@@ -5165,6 +5483,7 @@
             '</button>' +
             (showList ? '<div class="course-grid fade-in" style="margin-top:10px;">' + emptyCourses.map(function (cr) { return buildCourseCard(cr, 0); }).join('') + '</div>' : '');
         }
+        emptyHtml = archivedHtml + emptyHtml;
 
         container.innerHTML =
           '<div class="nav-crumb-bar">' +
@@ -5246,6 +5565,23 @@
         var isGD = state.quizMode === 'guide';
         var cid = state.selectedQuizCourse || 'urology';
         var cInf = getCourseInfo(cid);
+        var cArch = isCourseArchived(cid);
+
+        var archCourseBtn =
+          '<button type="button" class="btn btn-xs ' + (cArch ? 'btn-emerald' : 'btn-neutral') + '" data-action="toggle-archive-course" data-course="' + cid + '">' +
+            (cArch ? '♻️ بازگردانی درس' : '📦 بایگانی درس') +
+          '</button>';
+
+        var selKeys = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
+        var bulkBarHtml = '';
+        if (v6Ui.bulkMode && (isGD || isFC)) {
+          bulkBarHtml =
+            '<div class="bulk-bar-glass fade-in">' +
+              '<button type="button" class="btn btn-xs" data-action="bulk-select-all" data-kind="' + (isGD ? 'guide' : 'flashcard') + '" data-course="' + cid + '">انتخاب همه</button>' +
+              '<button type="button" class="btn btn-danger btn-xs" data-action="bulk-delete-selected" data-kind="' + (isGD ? 'guide' : 'flashcard') + '" ' + (selKeys.length ? '' : 'disabled') + '>🗑️ حذف انتخاب‌شده‌ها (' + toFaDigits(selKeys.length) + ')</button>' +
+              '<button type="button" class="btn btn-xs" data-action="toggle-bulk-mode">انصراف</button>' +
+            '</div>';
+        }
 
         var listHtml = '';
         if (isGD) {
@@ -5263,21 +5599,32 @@
             for (var gi = 0; gi < gList.length; gi++) {
               var gItem = gList[gi];
               var gDone = Boolean(state.guideReadMap && state.guideReadMap[gItem.id]);
+              var gArch = isItemArchived(gItem.id, null);
+              var isSelG = Boolean(v6Ui.bulkMode && v6Ui.bulkSelected[gItem.id]);
               listHtml +=
-                '<div class="chapter-pick-card" data-action="open-guide" data-gid="' + escapeHtml(gItem.id) + '">' +
-                  '<div style="font-size:14px;font-weight:900;color:var(--text-strong);">' + (gDone ? '✅ ' : '📖 ') + escapeHtml(gItem.title) + '</div>' +
-                  '<button type="button" class="btn btn-amber btn-xs">مطالعه ←</button>' +
+                '<div class="chapter-pick-card' + (isSelG ? ' bulk-selected' : '') + (gArch ? ' is-archived-card' : '') + '" data-action="' + (v6Ui.bulkMode ? 'bulk-toggle-item' : 'open-guide') + '" data-gid="' + escapeHtml(gItem.id) + '" data-bid="' + escapeHtml(gItem.id) + '">' +
+                  '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:900;color:var(--text-strong);">' +
+                    (v6Ui.bulkMode ? '<span class="bulk-chk-pill">' + (isSelG ? '✓' : '') + '</span>' : '') +
+                    '<span>' + (gDone ? '✅ ' : '📖 ') + escapeHtml(gItem.title) + '</span>' +
+                  '</div>' +
+                  (gArch ? '<span class="badge badge-neutral">بایگانی‌شده</span>' : '') +
+                  (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-amber btn-xs">مطالعه ←</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(gItem.id) + '">' + (gArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
                 '</div>';
             }
           }
           container.innerHTML =
             '<div class="nav-crumb-bar">' +
-              '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">' +
                 '<button type="button" class="btn btn-sm" data-action="quiz-go-courses">→ دروس</button>' +
-                '<strong style="font-size:14.5px;color:var(--text-strong);">' + cInf.icon + ' جزوه‌های ' + escapeHtml(cInf.title) + '</strong>' +
+                '<strong style="font-size:14.5px;color:var(--text-strong);">' + courseSvg(cid, 'sz-20') + ' جزوه‌های ' + escapeHtml(cInf.title) + '</strong>' +
               '</div>' +
-              '<button type="button" class="btn btn-amber btn-xs" data-action="open-guide-modal" data-mode="html" data-course="' + cid + '">➕ افزودن جزوه</button>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">' +
+                '<button type="button" class="btn btn-amber btn-xs" data-action="open-guide-modal" data-mode="html" data-course="' + cid + '">➕ افزودن جزوه</button>' +
+                (gList.length ? '<button type="button" class="btn btn-xs ' + (v6Ui.bulkMode ? 'btn-danger' : 'btn-neutral') + '" data-action="toggle-bulk-mode">☑️ انتخاب چندتایی</button>' : '') +
+                archCourseBtn +
+              '</div>' +
             '</div>' +
+            bulkBarHtml +
             listHtml;
           return;
         }
@@ -5300,14 +5647,20 @@
               var covPctF = fds.total > 0 ? Math.round((fds.answered / fds.total) * 100) : 0;
               var accValF = fds.accuracy !== null ? fds.accuracy : 0;
               var accColF = fds.accuracy === null ? '#64748b' : (accValF >= 80 ? '#10b981' : (accValF >= 55 ? '#f59e0b' : '#fb7185'));
+              var fArch = isItemArchived(fd.id, null);
+              var isSelF = Boolean(v6Ui.bulkMode && v6Ui.bulkSelected[fd.id]);
               listHtml +=
-                '<div class="chapter-pick-card" data-action="open-flash-deck" data-fdeck="' + escapeHtml(fd.id) + '">' +
-                  '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);">' + dot + ' ' + escapeHtml(fd.title) + '</div>' +
+                '<div class="chapter-pick-card' + (isSelF ? ' bulk-selected' : '') + (fArch ? ' is-archived-card' : '') + '" data-action="' + (v6Ui.bulkMode ? 'bulk-toggle-item' : 'open-flash-deck') + '" data-fdeck="' + escapeHtml(fd.id) + '" data-bid="' + escapeHtml(fd.id) + '">' +
+                  '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:900;color:var(--text-strong);">' +
+                    (v6Ui.bulkMode ? '<span class="bulk-chk-pill">' + (isSelF ? '✓' : '') + '</span>' : '') +
+                    '<span>' + dot + ' ' + escapeHtml(fd.title) + '</span>' +
+                  '</div>' +
+                  (fArch ? '<span class="badge badge-neutral">بایگانی‌شده</span>' : '') +
                   '<div class="mini-donuts-row">' +
                     buildMiniDonutHTML(covPctF, toFaDigits(fds.answered) + '/' + toFaDigits(fds.total), 'مرورشده', '#38bdf8') +
                     buildMiniDonutHTML(accValF, fds.accuracy !== null ? (toFaDigits(accValF) + '٪') : '—', 'دقت', accColF) +
                   '</div>' +
-                  '<span class="btn btn-emerald btn-xs">شروع ◀</span>' +
+                  (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-emerald btn-xs">شروع ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(fd.id) + '">' + (fArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
                 '</div>';
             }
           }
@@ -5327,14 +5680,16 @@
               var covPctQ = ds.total > 0 ? Math.round((ds.answered / ds.total) * 100) : 0;
               var accValQ = ds.accuracy !== null ? ds.accuracy : 0;
               var accColQ = ds.accuracy === null ? '#64748b' : (accValQ >= 80 ? '#10b981' : (accValQ >= 55 ? '#f59e0b' : '#fb7185'));
+              var qArch = isItemArchived(d.id, null);
               listHtml +=
-                '<div class="chapter-pick-card" data-action="open-qbank-deck" data-deck="' + escapeHtml(d.id) + '">' +
+                '<div class="chapter-pick-card' + (qArch ? ' is-archived-card' : '') + '" data-action="open-qbank-deck" data-deck="' + escapeHtml(d.id) + '">' +
                   '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);">' + dotQ + ' ' + escapeHtml(d.shortTitle) + '</div>' +
+                  (qArch ? '<span class="badge badge-neutral">بایگانی‌شده (خارج از مرور)</span>' : '') +
                   '<div class="mini-donuts-row">' +
                     buildMiniDonutHTML(covPctQ, toFaDigits(ds.answered) + '/' + toFaDigits(ds.total), 'حل‌شده', '#8b5cf6') +
                     buildMiniDonutHTML(accValQ, ds.accuracy !== null ? (toFaDigits(accValQ) + '٪') : '—', 'دقت', accColQ) +
                   '</div>' +
-                  '<span class="btn btn-primary btn-xs">شروع ◀</span>' +
+                  '<div style="display:flex;gap:6px;"><span class="btn btn-primary btn-xs">شروع ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(d.id) + '">' + (qArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' +
                 '</div>';
             }
           }
@@ -5342,16 +5697,19 @@
 
         container.innerHTML =
           '<div class="nav-crumb-bar">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">' +
               '<button type="button" class="btn btn-sm" data-action="quiz-go-courses">→ درس‌ها</button>' +
-              '<strong style="font-size:14.5px;color:var(--text-strong);">' + cInf.icon + ' ' + cInf.title + '</strong>' +
+              '<strong style="font-size:14.5px;color:var(--text-strong);">' + courseSvg(cid, 'sz-20') + ' ' + cInf.title + '</strong>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">' +
               (isFC
-                ? '<button type="button" class="btn btn-primary btn-xs" data-action="open-flash-deck-modal" data-mode="manual" data-course="' + cid + '">➕ بسته جدید</button>'
+                ? '<button type="button" class="btn btn-primary btn-xs" data-action="open-flash-deck-modal" data-mode="manual" data-course="' + cid + '">➕ بسته جدید</button>' +
+                  (fDecks.length ? '<button type="button" class="btn btn-xs ' + (v6Ui.bulkMode ? 'btn-danger' : 'btn-neutral') + '" data-action="toggle-bulk-mode">☑️ انتخاب چندتایی</button>' : '')
                 : '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal" data-course="' + cid + '">📥 فایل HTML</button>') +
+              archCourseBtn +
             '</div>' +
           '</div>' +
+          bulkBarHtml +
           listHtml;
       }
 
@@ -5590,44 +5948,68 @@
 
       /* ---------- TAB 3: CALENDAR (NO FIXED REVIEWS, NO SLEEP!) & REORDERABLE CHAPTERS ---------- */
       function getDayEvents(jStr) {
-        var ev = { exams: [], plans: [], chapters: [], srReviews: [], flashReviews: [], workouts: [] };
+        var ev = { exams: [], dailyTasks: [], plans: [], chapters: [], srDeckGroups: [], flashReviews: [], workouts: [] };
         var exAll = getSortedExams();
         for (var e = 0; e < exAll.length; e++) if (exAll[e].dateJ === jStr) ev.exams.push(exAll[e]);
+
+        // Daily time-aware tasks for this date
+        var dTasks = (state.dailyTasks || []).filter(function (t) { return t && t.dateJ === jStr; });
+        for (var dt = 0; dt < dTasks.length; dt++) ev.dailyTasks.push(dTasks[dt]);
+
         var pls = getDayPlanList(jStr);
-        for (var p = 0; p < pls.length; p++) ev.plans.push(pls[p]);
-        for (var c = 0; c < state.chapters.length; c++) {
-          if (state.chapters[c].scheduledJ === jStr) ev.chapters.push({ ch: state.chapters[c], isAutoRev: false });
-          if (state.chapters[c].autoReviewJ === jStr && !state.chapters[c].done) ev.chapters.push({ ch: state.chapters[c], isAutoRev: true });
+        var seenDeckIds = {};
+        for (var p = 0; p < pls.length; p++) {
+          if (pls[p].deckId && isItemArchived(pls[p].deckId, pls[p].course)) continue;
+          ev.plans.push(pls[p]);
+          if (pls[p].deckId) seenDeckIds[pls[p].deckId] = true;
         }
-        // ONLY performance-driven subcategory SR reviews!
-        var srKeys = Object.keys(state.subcatSR);
+        for (var c = 0; c < state.chapters.length; c++) {
+          var ch = state.chapters[c];
+          var itemKey = ch.deckId || ch.flashDeckId || ch.guideId || ch.id;
+          if (isItemArchived(itemKey, ch.course)) continue;
+          if (ch.scheduledJ === jStr && (!ch.deckId || !seenDeckIds[ch.deckId])) {
+            ev.chapters.push({ ch: ch, isAutoRev: false });
+          } else if (ch.autoReviewJ === jStr && !ch.done) {
+            ev.chapters.push({ ch: ch, isAutoRev: true });
+          }
+        }
+
+        // GROUP subcategory SR reviews by Deck with PERSIAN titles (no raw English IDs!)
+        var byDeck = {};
+        var srKeys = Object.keys(state.subcatSR || {});
         for (var k = 0; k < srKeys.length; k++) {
           var sr = state.subcatSR[srKeys[k]];
           if (sr && sr.nextReviewJ === jStr) {
             var dk = getDeckById(sr.deckId);
-            if (dk) {
-              var catName = sr.catId;
-              for (var cc = 0; cc < dk.categories.length; cc++) if (dk.categories[cc].id === sr.catId) catName = dk.categories[cc].title;
-              ev.srReviews.push({
-                title: catName,
-                deckTitle: dk.shortTitle,
-                deckId: sr.deckId,
-                catId: sr.catId,
-                acc: sr.acc,
-                wrongCount: Array.isArray(sr.wrongQIds) ? sr.wrongQIds.length : 0
-              });
+            if (!dk || isItemArchived(dk.id, dk.track)) continue;
+            var faCatName = getCategoryPersianTitle(dk, sr.catId);
+            if (!byDeck[dk.id]) {
+              byDeck[dk.id] = {
+                deckId: dk.id,
+                deckTitle: dk.shortTitle || dk.title,
+                courseTitle: getCourseInfo(dk.track).title,
+                catIds: [],
+                catTitles: [],
+                wrongCount: 0
+              };
             }
+            byDeck[dk.id].catIds.push(sr.catId);
+            if (byDeck[dk.id].catTitles.indexOf(faCatName) === -1) byDeck[dk.id].catTitles.push(faCatName);
+            byDeck[dk.id].wrongCount += Array.isArray(sr.wrongQIds) ? sr.wrongQIds.length : 0;
           }
         }
+        var dGroupKeys = Object.keys(byDeck);
+        for (var dg = 0; dg < dGroupKeys.length; dg++) ev.srDeckGroups.push(byDeck[dGroupKeys[dg]]);
+
         var fSrKeys = Object.keys(state.flashSR || {});
         for (var fk = 0; fk < fSrKeys.length; fk++) {
           var fsr = state.flashSR[fSrKeys[fk]];
           if (fsr && fsr.nextReviewJ === jStr) {
             var fdk = getFlashDeckById(fsr.fDeckId);
-            if (fdk) {
+            if (fdk && !isItemArchived(fdk.id, fdk.course)) {
               ev.flashReviews.push({
                 fDeckId: fdk.id,
-                title: fdk.shortTitle,
+                title: fdk.shortTitle || fdk.title,
                 acc: fsr.acc,
                 wrongCount: Array.isArray(fsr.wrongCardIds) ? fsr.wrongCardIds.length : 0
               });
@@ -5657,8 +6039,9 @@
           var cls = 'cal-cell' + (dStr === today ? ' today' : '') + (dStr === state.selectedDayJ ? ' selected' : '') + (ev.exams.length ? ' exam-day' : '');
           var icons = '';
           if (ev.exams.length) icons += '<span>🎯</span>';
+          if (ev.dailyTasks.length) icons += '<span>📌</span>';
           if (ev.plans.length || ev.chapters.some(function (x) { return !x.isAutoRev; })) icons += '<span>📘</span>';
-          if (ev.srReviews.length || ev.flashReviews.length || ev.chapters.some(function (x) { return x.isAutoRev; })) icons += '<span>🔁</span>';
+          if (ev.srDeckGroups.length || ev.flashReviews.length || ev.chapters.some(function (x) { return x.isAutoRev; })) icons += '<span>🔁</span>';
           if (ev.workouts.length) icons += '<span>🏋️‍♂️</span>';
           cellsHtml +=
             '<div class="' + cls + '" data-action="select-cal-day" data-date="' + dStr + '">' +
@@ -5667,107 +6050,97 @@
             '</div>';
         }
 
-        var selEv = getDayEvents(state.selectedDayJ), selItemsHtml = '';
-        for (var ei = 0; ei < selEv.exams.length; ei++) {
-          selItemsHtml += '<div class="agenda-item" style="border-color:rgba(244,63,94,0.5);"><strong>' + escapeHtml(selEv.exams[ei].title) + '</strong><span class="badge badge-weak">روز امتحان</span></div>';
-        }
-        for (var ri = 0; ri < selEv.srReviews.length; ri++) {
-          var rv = selEv.srReviews[ri];
-          selItemsHtml +=
-            '<div class="agenda-item">' +
-              '<div style="font-size:13px;font-weight:800;">مرور: ' + escapeHtml(rv.title) + '</div>' +
-              '<div class="' + (rv.wrongCount ? 'eq-grid-2' : '') + '" style="max-width:280px;width:100%;">' +
-                '<button type="button" class="btn btn-primary btn-xs" style="width:100%;" data-action="start-review-subcat" data-deck="' + escapeHtml(rv.deckId) + '" data-cat="' + escapeHtml(rv.catId) + '">شروع</button>' +
-                (rv.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="width:100%;" data-action="start-review-wrong" data-deck="' + escapeHtml(rv.deckId) + '" data-cat="' + escapeHtml(rv.catId) + '">غلط‌ها</button>' : '') +
-              '</div>' +
-            '</div>';
-        }
-        for (var fi = 0; fi < selEv.flashReviews.length; fi++) {
-          var frv = selEv.flashReviews[fi];
-          selItemsHtml +=
-            '<div class="agenda-item">' +
-              '<div style="font-size:13px;font-weight:800;">مرور فلش‌کارت: ' + escapeHtml(frv.title) + '</div>' +
-              '<div class="' + (frv.wrongCount ? 'eq-grid-2' : '') + '" style="max-width:280px;width:100%;">' +
-                '<button type="button" class="btn btn-emerald btn-xs" style="width:100%;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="0">مرور</button>' +
-                (frv.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="width:100%;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="1">غلط‌ها</button>' : '') +
-              '</div>' +
-            '</div>';
-        }
-        for (var pi = 0; pi < selEv.plans.length; pi++) {
-          var pl = selEv.plans[pi];
-          selItemsHtml +=
-            '<div class="agenda-item">' +
-              '<div style="font-size:13px;font-weight:800;">' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
-              '<div class="' + (pl.deckId ? 'eq-grid-2' : '') + '" style="max-width:240px;width:100%;">' +
-                (pl.deckId ? '<button type="button" class="btn btn-primary btn-xs" style="width:100%;" data-action="' + (pl.catId ? 'jump-subcat' : 'jump-deck') + '" data-deck="' + escapeHtml(pl.deckId) + '"' + (pl.catId ? ' data-cat="' + escapeHtml(pl.catId) + '"' : '') + '>شروع</button>' : '') +
-                '<button type="button" class="btn btn-danger btn-xs" style="width:100%;" data-action="del-day-plan" data-date="' + escapeHtml(state.selectedDayJ) + '" data-pid="' + escapeHtml(pl.id) + '">حذف</button>' +
-              '</div>' +
-            '</div>';
-        }
-        for (var ci = 0; ci < selEv.chapters.length; ci++) {
-          var entry = selEv.chapters[ci], sch = entry.ch;
-          var lblPref = entry.isAutoRev ? 'دوره خودکار پیش از امتحان: ' : 'مطالعه برنامه‌ریزی‌شده: ';
-          var startBtn = sch.deckId
-            ? '<button type="button" class="btn btn-primary btn-xs" style="max-width:160px;width:100%;" data-action="jump-deck" data-deck="' + escapeHtml(sch.deckId) + '">شروع</button>'
-            : (sch.flashDeckId ? '<button type="button" class="btn btn-emerald btn-xs" style="max-width:160px;width:100%;" data-action="start-flash-review" data-fdeck="' + escapeHtml(sch.flashDeckId) + '" data-onlywrong="0">شروع فلش‌کارت</button>'
-            : (sch.guideId ? '<button type="button" class="btn btn-amber btn-xs" style="max-width:160px;width:100%;" data-action="open-guide" data-gid="' + escapeHtml(sch.guideId) + '">📖 مطالعه جزوه</button>' : ''));
-          selItemsHtml +=
-            '<div class="agenda-item">' +
-              '<div style="font-size:13px;font-weight:800;">' + lblPref + escapeHtml(sch.title) + '</div>' +
-              startBtn +
-            '</div>';
-        }
-        if (selEv.workouts.length) {
-          selItemsHtml += '<div class="agenda-item"><div style="font-size:12.5px;font-weight:800;">جلسه ورزش ثبت شده</div></div>';
-        }
-        if (!selItemsHtml) selItemsHtml = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;">رویدادی در این روز ثبت نشده است.</div>';
+        var selEv = getDayEvents(state.selectedDayJ);
+        var selItemsHtml = '';
 
-        var usedCourses = {};
-        for (var uc = 0; uc < state.chapters.length; uc++) usedCourses[state.chapters[uc].course] = (usedCourses[state.chapters[uc].course] || 0) + 1;
-        var coursePillsHtml = '<button type="button" class="f-pill' + (state.chapterCourseFilter === 'all' ? ' active' : '') + '" data-action="set-ch-course" data-course="all">همه</button>';
-        for (var cr = 0; cr < COURSES.length; cr++) {
-          var cObj = COURSES[cr];
-          if (usedCourses[cObj.id]) {
-            coursePillsHtml += '<button type="button" class="f-pill' + (state.chapterCourseFilter === cObj.id ? ' active' : '') + '" data-action="set-ch-course" data-course="' + cObj.id + '">' + cObj.title + '</button>';
+        // 1) Exams
+        for (var ei = 0; ei < selEv.exams.length; ei++) {
+          selItemsHtml += '<div class="agenda-item" style="border-color:rgba(244,63,94,0.5);"><strong>🎯 ' + escapeHtml(selEv.exams[ei].title) + '</strong><span class="badge badge-weak">روز امتحان</span></div>';
+        }
+
+        // 2) Time-Aware Daily Tasks
+        if (selEv.dailyTasks.length) {
+          selItemsHtml += '<div class="agenda-sec-lbl">کارهای زمان‌دار</div>';
+          for (var dti = 0; dti < selEv.dailyTasks.length; dti++) {
+            var dtk = selEv.dailyTasks[dti];
+            selItemsHtml +=
+              '<div class="agenda-item">' +
+                '<div style="font-size:13px;font-weight:800;' + (dtk.done ? 'text-decoration:line-through;opacity:0.65;' : '') + '">' + (dtk.priority === 'urgent_lock' ? '🔒 ' : '📌 ') + escapeHtml(dtk.title) + ' — ساعت ' + toFaDigits(dtk.timeStr) + '</div>' +
+                '<div class="eq-grid-2" style="max-width:240px;width:100%;">' +
+                  '<button type="button" class="btn btn-xs ' + (dtk.done ? 'btn-emerald' : 'btn-neutral') + '" data-action="toggle-daily-task" data-tid="' + escapeHtml(dtk.id) + '">' + (dtk.done ? '✓ انجام شد' : 'انجام شد') + '</button>' +
+                  '<button type="button" class="btn btn-danger btn-xs" data-action="del-daily-task" data-tid="' + escapeHtml(dtk.id) + '">حذف</button>' +
+                '</div>' +
+              '</div>';
           }
         }
 
-        var chRowsHtml = '';
-        for (var idx = 0; idx < state.chapters.length; idx++) {
-          var chItem = state.chapters[idx];
-          if (state.chapterCourseFilter !== 'all' && chItem.course !== state.chapterCourseFilter) continue;
-          var cInf = getCourseInfo(chItem.course);
-          var isFlash = Boolean(chItem.flashDeckId);
-          var isGuide = Boolean(chItem.guideId);
-          var openBtn = chItem.deckId
-            ? '<button type="button" class="btn btn-primary btn-xs" data-action="jump-deck" data-deck="' + escapeHtml(chItem.deckId) + '">شروع</button>'
-            : (isFlash ? '<button type="button" class="btn btn-emerald btn-xs" data-action="start-flash-review" data-fdeck="' + escapeHtml(chItem.flashDeckId) + '" data-onlywrong="0">شروع</button>'
-            : (isGuide ? '<button type="button" class="btn btn-amber btn-xs" data-action="open-guide" data-gid="' + escapeHtml(chItem.guideId) + '">📖 مطالعه</button>' : ''));
-
-          var menuOpen = (v6Ui.openChapterMenuId === chItem.id);
-          chRowsHtml +=
-            '<div class="chapter-row' + (chItem.done ? ' done' : '') + '">' +
-              '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">' + escapeHtml(chItem.title) + '</div>' +
-              '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:11px;color:var(--text-muted);">' +
-                '<span class="badge badge-neutral">' + cInf.title + '</span>' +
-                (isFlash ? '<span class="badge badge-master">فلش‌کارت</span>' : '') + (isGuide ? '<span class="badge badge-review">📖 جزوه</span>' : '') +
-                (chItem.done ? '<span class="badge badge-master">تکمیل شد</span>' : '<span class="badge badge-neutral">مطالعه: ' + formatJPretty(chItem.scheduledJ) + '</span>') +
-                (!chItem.done && chItem.autoReviewJ ? '<span class="badge badge-review">دوره: ' + formatJPretty(chItem.autoReviewJ) + '</span>' : '') +
-              '</div>' +
-              '<div class="eq-grid-2" style="max-width:240px;margin:0 auto;">' +
-                (openBtn || '<button type="button" class="btn btn-xs" data-action="toggle-manual-done" data-chid="' + escapeHtml(chItem.id) + '">' + (chItem.done ? '✓ انجام شد' : 'تیک انجام') + '</button>') +
-                '<button type="button" class="btn btn-xs" data-action="toggle-ch-menu" data-chid="' + escapeHtml(chItem.id) + '">' + (menuOpen ? 'بستن ▲' : '••• تنظیمات') + '</button>' +
-              '</div>' +
-              (menuOpen ? (
-                '<div class="ch-btn-row fade-in" style="margin-top:6px;">' +
-                  '<button type="button" class="btn btn-xs" data-action="move-ch" data-idx="' + idx + '" data-dir="top" ' + (idx === 0 ? 'disabled' : '') + '>اول</button>' +
-                  '<button type="button" class="btn btn-xs" data-action="move-ch" data-idx="' + idx + '" data-dir="up" ' + (idx === 0 ? 'disabled' : '') + '>▲</button>' +
-                  '<button type="button" class="btn btn-xs" data-action="move-ch" data-idx="' + idx + '" data-dir="down" ' + (idx === state.chapters.length - 1 ? 'disabled' : '') + '>▼</button>' +
-                  (chItem.custom ? '<button type="button" class="btn btn-danger btn-xs" data-action="delete-chapter" data-chid="' + escapeHtml(chItem.id) + '">حذف</button>' : '') +
-                '</div>'
-              ) : '') +
-            '</div>';
+        // 3) Grouped Reviews (Persian titles, 1 card per chapter!)
+        if (selEv.srDeckGroups.length || selEv.flashReviews.length) {
+          selItemsHtml += '<div class="agenda-sec-lbl">مرورهای سررسید این روز</div>';
+          for (var ri = 0; ri < selEv.srDeckGroups.length; ri++) {
+            var grp = selEv.srDeckGroups[ri];
+            var subSummary = grp.catTitles.length === 1 ? grp.catTitles[0] : (toFaDigits(grp.catTitles.length) + ' زیرمبحث: ' + grp.catTitles.slice(0, 2).join('، ') + (grp.catTitles.length > 2 ? '…' : ''));
+            selItemsHtml +=
+              '<div class="agenda-item">' +
+                '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 ' + escapeHtml(grp.deckTitle) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(grp.courseTitle) + ' • ' + escapeHtml(subSummary) + '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:340px;">' +
+                  '<button type="button" class="btn btn-primary btn-xs" style="flex:1;min-width:90px;" data-action="start-review-subcat" data-deck="' + escapeHtml(grp.deckId) + '" data-cat="' + escapeHtml(grp.catIds[0]) + '">شروع مرور</button>' +
+                  (grp.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="flex:1;min-width:80px;" data-action="start-review-wrong" data-deck="' + escapeHtml(grp.deckId) + '" data-cat="' + escapeHtml(grp.catIds[0]) + '">غلط‌ها (' + toFaDigits(grp.wrongCount) + ')</button>' : '') +
+                  '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="dismiss-deck-review" data-deck="' + escapeHtml(grp.deckId) + '" title="خروج از صف مرور">× کنار گذاشتن</button>' +
+                '</div>' +
+              '</div>';
+          }
+          for (var fi = 0; fi < selEv.flashReviews.length; fi++) {
+            var frv = selEv.flashReviews[fi];
+            selItemsHtml +=
+              '<div class="agenda-item">' +
+                '<div style="font-size:13px;font-weight:800;">🔁 فلش‌کارت: ' + escapeHtml(frv.title) + '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:340px;">' +
+                  '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="0">مرور</button>' +
+                  (frv.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="1">غلط‌ها</button>' : '') +
+                  '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="toggle-archive-item" data-iid="' + escapeHtml(frv.fDeckId) + '">× کنار گذاشتن</button>' +
+                '</div>' +
+              '</div>';
+          }
         }
+
+        // 4) Planned Study Items (Unified, Deduplicated)
+        if (selEv.plans.length || selEv.chapters.length) {
+          selItemsHtml += '<div class="agenda-sec-lbl">برنامه مطالعه این روز</div>';
+          for (var pi = 0; pi < selEv.plans.length; pi++) {
+            var pl = selEv.plans[pi];
+            selItemsHtml +=
+              '<div class="agenda-item">' +
+                '<div style="font-size:13px;font-weight:800;">📘 ' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
+                '<div class="' + (pl.deckId ? 'eq-grid-2' : '') + '" style="max-width:240px;width:100%;">' +
+                  (pl.deckId ? '<button type="button" class="btn btn-primary btn-xs" style="width:100%;" data-action="' + (pl.catId ? 'jump-subcat' : 'jump-deck') + '" data-deck="' + escapeHtml(pl.deckId) + '"' + (pl.catId ? ' data-cat="' + escapeHtml(pl.catId) + '"' : '') + '>شروع</button>' : '') +
+                  '<button type="button" class="btn btn-danger btn-xs" style="width:100%;" data-action="del-day-plan" data-date="' + escapeHtml(state.selectedDayJ) + '" data-pid="' + escapeHtml(pl.id) + '">حذف</button>' +
+                '</div>' +
+              '</div>';
+          }
+          for (var ci = 0; ci < selEv.chapters.length; ci++) {
+            var entry = selEv.chapters[ci], sch = entry.ch;
+            var itemKeyC = sch.deckId || sch.flashDeckId || sch.guideId || sch.id;
+            var startBtn = sch.deckId
+              ? '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="jump-deck" data-deck="' + escapeHtml(sch.deckId) + '">شروع</button>'
+              : (sch.flashDeckId ? '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(sch.flashDeckId) + '" data-onlywrong="0">شروع فلش‌کارت</button>'
+              : (sch.guideId ? '<button type="button" class="btn btn-amber btn-xs" style="flex:1;" data-action="open-guide" data-gid="' + escapeHtml(sch.guideId) + '">مطالعه جزوه</button>' : ''));
+            selItemsHtml +=
+              '<div class="agenda-item">' +
+                '<div style="font-size:13px;font-weight:800;">' + (entry.isAutoRev ? '🔁 ' : '📘 ') + escapeHtml(sch.title) + '</div>' +
+                '<div style="display:flex;gap:6px;max-width:280px;width:100%;justify-content:center;">' +
+                  startBtn +
+                  '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="toggle-archive-item" data-iid="' + escapeHtml(itemKeyC) + '">× کنار گذاشتن</button>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+
+        if (selEv.workouts.length) {
+          selItemsHtml += '<div class="agenda-item" style="border-color:rgba(52,211,153,0.45);"><div style="font-size:12.5px;font-weight:800;color:#6ee7b7;">✓ ورزش این روز ثبت شده</div></div>';
+        }
+        if (!selItemsHtml) selItemsHtml = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">رویدادی در این روز ثبت نشده است.</div>';
 
         container.innerHTML =
           buildExamCountdownCardHTML() +
@@ -5784,31 +6157,13 @@
             '<div class="cal-days">' + cellsHtml + '</div>' +
             '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-main);text-align:center;">' +
               '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:9px;">' + formatJFull(state.selectedDayJ) + '</div>' +
-              '<div class="eq-grid-2" style="max-width:340px;margin:0 auto 12px auto;">' +
-                '<button type="button" class="btn btn-amber btn-xs" data-action="open-exam-modal" data-date="' + escapeHtml(state.selectedDayJ) + '">🎯 ثبت امتحان</button>' +
-                '<button type="button" class="btn btn-primary btn-xs" data-action="open-add-topic" data-date="' + escapeHtml(state.selectedDayJ) + '">➕ افزودن مبحث</button>' +
+              '<div class="eq-grid-3" style="max-width:440px;margin:0 auto 12px auto;">' +
+                '<button type="button" class="btn btn-amber btn-xs" data-action="open-auto-schedule-modal">⚡ چیدمان خودکار</button>' +
+                '<button type="button" class="btn btn-primary btn-xs" data-action="open-add-topic" data-date="' + escapeHtml(state.selectedDayJ) + '">➕ مبحث</button>' +
+                '<button type="button" class="btn btn-neutral btn-xs" data-action="open-daily-task-modal" data-date="' + escapeHtml(state.selectedDayJ) + '">📌 کار مهم</button>' +
               '</div>' +
               selItemsHtml +
             '</div>' +
-          '</div>' +
-
-          '<div class="v6-drawer">' +
-            '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-chapters">' +
-              '<span>📚 صف اولویت فصول و جزوه‌ها</span>' +
-              '<span class="badge badge-neutral">' + toFaDigits(state.chapters.length) + '</span>' +
-              '<span class="v6-drawer-arrow">' + (v6Ui.chaptersOpen ? '▲' : '▾') + '</span>' +
-            '</button>' +
-            (v6Ui.chaptersOpen ? (
-              '<div class="v6-drawer-body fade-in">' +
-                '<div class="eq-grid-3" style="max-width:440px;margin:0 auto 10px auto;">' +
-                  '<button type="button" class="btn btn-amber btn-xs" data-action="run-auto-schedule">چیدمان خودکار</button>' +
-                  '<button type="button" class="btn btn-primary btn-xs" data-action="open-add-topic" data-date="' + today + '">مبحث جدید</button>' +
-                  '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal">فایل HTML</button>' +
-                '</div>' +
-                '<div class="filter-row" style="justify-content:center;margin-bottom:10px;">' + coursePillsHtml + '</div>' +
-                chRowsHtml +
-              '</div>'
-            ) : '') +
           '</div>';
       }
 
@@ -6471,7 +6826,7 @@
                   'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
                   'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
                   'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
-                  'qSinceLastWorkoutGate', 'lastBackupJ'
+                  'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'lastBackupJ'
                 ];
                 for (var ki = 0; ki < keysToMerge.length; ki++) {
                   var kName = keysToMerge[ki];
@@ -6586,8 +6941,8 @@
           state.quizView = 'courses';
           pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
         }
-        if (act === 'quiz-go-home') { flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
-        if (act === 'quiz-go-courses') { flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
+        if (act === 'quiz-go-home') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
+        if (act === 'quiz-go-courses') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
         if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false;  flushAutoStudyBuffer();
           state.selectedQuizCourse = el.getAttribute('data-course') || state.selectedQuizCourse || 'urology';
           state.quizView = 'chapters';
@@ -7228,6 +7583,8 @@
               settings: state.settings,
               pendingWorkoutGate: state.pendingWorkoutGate,
               qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
+              archivedCourses: state.archivedCourses || [],
+              archivedItems: state.archivedItems || {},
               lastBackupJ: state.lastBackupJ,
               chapterProgress: chProg
             }
@@ -7244,6 +7601,88 @@
           var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.5', app: 'BehdadPlanner_v6.5', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
+        }
+        if (act === 'toggle-all-mw-blocks') { v6Ui.showAllMwBlocks = !v6Ui.showAllMwBlocks; renderTabNext(); return; }
+        if (act === 'toggle-archived-courses') { v6Ui.showArchivedCourses = !v6Ui.showArchivedCourses; renderTabQuiz(); return; }
+        if (act === 'toggle-archive-course') {
+          var aCid = el.getAttribute('data-course');
+          var nowArch = toggleCourseArchive(aCid);
+          saveState(); renderAll();
+          showToast(nowArch ? '📦 درس بایگانی شد (از مرور و پیشنهاد خودکار خارج شد).' : '♻️ درس به لیست فعال و مرور برگشت!', 'success');
+          return;
+        }
+        if (act === 'toggle-archive-item') {
+          var aIid = el.getAttribute('data-iid');
+          var itemArch = toggleItemArchive(aIid);
+          saveState(); renderAll();
+          showToast(itemArch ? '📦 از لیست مرور و پیشنهاد خودکار کنار گذاشته شد.' : '♻️ به لیست مرور برگشت!', 'info');
+          return;
+        }
+        if (act === 'dismiss-deck-review') {
+          var dmDeckId = el.getAttribute('data-deck');
+          toggleItemArchive(dmDeckId);
+          saveState(); renderAll();
+          showToast('📦 این فصل از صف مرور کنار گذاشته شد (در آکادمی قابل بازگردانی است).', 'info');
+          return;
+        }
+        if (act === 'toggle-bulk-mode') {
+          v6Ui.bulkMode = !v6Ui.bulkMode;
+          v6Ui.bulkSelected = {};
+          renderTabQuiz(); return;
+        }
+        if (act === 'bulk-toggle-item') {
+          var bId = el.getAttribute('data-bid');
+          if (!v6Ui.bulkSelected) v6Ui.bulkSelected = {};
+          v6Ui.bulkSelected[bId] = !v6Ui.bulkSelected[bId];
+          renderTabQuiz(); return;
+        }
+        if (act === 'bulk-select-all') {
+          var bKind = el.getAttribute('data-kind'), bCourse = el.getAttribute('data-course');
+          var itemsToSel = (bKind === 'guide')
+            ? getAllGuides().filter(function (g) { return mapLegacyTrack(g.course) === bCourse; }).map(function (g) { return g.id; })
+            : getAllFlashDecks().filter(function (f) { return mapLegacyTrack(f.course) === bCourse; }).map(function (f) { return f.id; });
+          var allAlready = itemsToSel.length > 0 && itemsToSel.every(function (id) { return v6Ui.bulkSelected[id]; });
+          v6Ui.bulkSelected = {};
+          if (!allAlready) for (var bs = 0; bs < itemsToSel.length; bs++) v6Ui.bulkSelected[itemsToSel[bs]] = true;
+          renderTabQuiz(); return;
+        }
+        if (act === 'bulk-delete-selected') {
+          var dKind = el.getAttribute('data-kind');
+          var delIds = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
+          if (!delIds.length) return;
+          if (!confirm('آیا ' + toFaDigits(delIds.length) + ' مورد انتخاب‌شده به‌طور کامل حذف شوند؟')) return;
+          var delMap = {};
+          for (var di = 0; di < delIds.length; di++) delMap[delIds[di]] = true;
+          if (dKind === 'guide') {
+            state.studyGuides = (state.studyGuides || []).filter(function (g) { return !delMap[g.id]; });
+            state.chapters = (state.chapters || []).filter(function (ch) { return !ch.guideId || !delMap[ch.guideId]; });
+          } else {
+            state.flashDecks = (state.flashDecks || []).filter(function (f) { return !delMap[f.id]; });
+            state.chapters = (state.chapters || []).filter(function (ch) { return !ch.flashDeckId || !delMap[ch.flashDeckId]; });
+            for (var fi2 = 0; fi2 < delIds.length; fi2++) {
+              delete state.flashAnswersByDeck[delIds[fi2]];
+              delete state.flashStarredByDeck[delIds[fi2]];
+              delete state.lastWrongByFlashDeck[delIds[fi2]];
+              delete state.flashSR[delIds[fi2]];
+            }
+          }
+          v6Ui.bulkMode = false;
+          v6Ui.bulkSelected = {};
+          saveState(); renderAll();
+          showToast('🗑️ ' + toFaDigits(delIds.length) + ' مورد با موفقیت حذف شد.', 'info');
+          return;
+        }
+        if (act === 'open-auto-schedule-modal') {
+          document.getElementById('autoScheduleModal').classList.remove('is-hidden');
+          return;
+        }
+        if (act === 'confirm-smart-auto-schedule') {
+          var paceVal = document.getElementById('asPaceSel').value || '1';
+          var startVal = document.getElementById('asStartSel').value || 'today';
+          var cntSch = runSmartAutoSchedule(paceVal, startVal);
+          saveState(); closeAllModals(); renderAll();
+          showToast(cntSch > 0 ? ('⚡ ' + toFaDigits(cntSch) + ' مبحث فعال بدون تداخل روی تقویم چیده شد!') : 'همه مباحث فعال تکمیل یا بایگانی شده‌اند.', cntSch > 0 ? 'success' : 'info');
+          return;
         }
         if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
