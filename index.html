@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.6.1</title>
+  <title>Behdad Planner — v6.7</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1617,12 +1617,10 @@
        v6.6 SLEEK GLASSMORPHIC BUTTONS, BULK SELECT, ARCHIVE & UNIFIED AGENDA
        ===================================================================== */
     html.dark .btn, html.dark .btn-neutral {
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.025));
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.028));
+      border: 1.5px solid rgba(255, 255, 255, 0.17);
       color: #eef2ff;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
     html.dark .btn:hover, html.dark .btn-neutral:hover {
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045));
@@ -1670,12 +1668,10 @@
       box-shadow: 0 4px 15px rgba(244, 63, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
     html.light .btn, html.light .btn-neutral {
-      background: rgba(255, 255, 255, 0.82);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(148, 163, 184, 0.45);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(248, 246, 241, 0.88));
+      border: 1.5px solid rgba(148, 163, 184, 0.48);
       color: #1e1b2e;
-      box-shadow: 0 3px 10px rgba(30, 27, 46, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      box-shadow: 0 3px 10px rgba(30, 27, 46, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
     html.light .btn-primary {
       background: rgba(124, 58, 237, 0.09);
@@ -1752,6 +1748,83 @@
       font-size: 10.5px;
       padding: 4px 8px;
       opacity: 0.85;
+    }
+
+
+    /* =====================================================================
+       v6.7 WEEKLY STUDY BASKET & EXAM PACE GAUGE STYLES
+       ===================================================================== */
+    .pace-gauge-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-hover);
+      overflow: hidden;
+      margin: 6px 0 4px 0;
+    }
+    .pace-gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(270deg, #8b5cf6, #2dd4bf);
+      transition: width 0.35s ease;
+    }
+    .pace-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-strong);
+      color: var(--text-soft);
+    }
+    .basket-item-row {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-main);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .basket-item-row.done {
+      border-color: rgba(52, 211, 153, 0.55);
+      opacity: 0.78;
+    }
+    .basket-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      margin: 8px 0 10px 0;
+      padding: 8px;
+      border-radius: 13px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-main);
+      text-align: right;
+    }
+    .basket-pick-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12.2px;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .basket-pick-item:hover { background: var(--bg-hover); }
+    .basket-pick-item.picked {
+      background: rgba(139, 92, 246, 0.13);
+      border-color: rgba(167, 139, 250, 0.5);
     }
 
   </style>
@@ -2144,26 +2217,29 @@
     </div>
   </div>
 
-  <!-- MODAL: SMART AUTO-SCHEDULE (چیدمان خودکار بدون تداخل) -->
-  <div id="autoScheduleModal" class="modal-overlay is-hidden">
-    <div class="modal-box fade-in">
-      <h3 style="margin:0 0 8px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚡ چیدمان خودکار برنامه مطالعه</h3>
-      <p style="margin:0 0 10px 0;font-size:12px;color:var(--text-muted);line-height:1.75;">
-        فقط فصل‌ها، جزوه‌ها و بسته‌های <strong>فعال (بایگانی‌نشده و ناتمام)</strong> را به ترتیب و بدون شلوغ کردن یک روز، روی تقویم پخش می‌کند.
+  <!-- MODAL: WEEKLY STUDY BASKET EDITOR (ویرایش سبد مطالعه این هفته) -->
+  <div id="weeklyBasketModal" class="modal-overlay is-hidden">
+    <div class="modal-box fade-in" style="max-width:560px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border-main);margin-bottom:8px;">
+        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🧺 ویرایش سبد مطالعه این هفته</h3>
+        <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
+      </div>
+      <p style="margin:0 0 8px 0;font-size:11.5px;color:var(--text-muted);line-height:1.7;">
+        فصل‌ها، جزوه‌ها یا بسته‌هایی که این هفته می‌خواهی بخوانی تیک بزن (هر زمان طی هفته قابل تغییر است و بدون قفل روی روز خاص، اولویت اول «لقمه الان» می‌شوند):
       </p>
-      <label class="field-lbl" for="asPaceSel">سرعت مطالعه روزانه</label>
-      <select id="asPaceSel" class="field-sel">
-        <option value="1">۱ مبحث / فصل جدید در روز (آرام و پایدار)</option>
-        <option value="2">۲ مبحث / فصل جدید در روز (فشرده نزدیک امتحان)</option>
-      </select>
-      <label class="field-lbl" for="asStartSel">شروع چیدمان از</label>
-      <select id="asStartSel" class="field-sel">
-        <option value="today">امروز</option>
-        <option value="tomorrow">فردا (برای خلوت ماندن امروز)</option>
-      </select>
+      <label class="field-lbl" for="wbCourseFilterSel">فیلتر بر اساس درس فعال</label>
+      <select id="wbCourseFilterSel" class="field-sel"></select>
+
+      <div id="wbPickerList" class="basket-picker-list"></div>
+
+      <label class="field-lbl" for="wbManualInp">یا افزودن سریع مورد دستی به سبد (اختیاری)</label>
+      <div style="display:flex;gap:6px;">
+        <input id="wbManualInp" type="text" class="field-inp" placeholder="مثلاً: مرور خلاصه‌های دست‌نویس ارولوژی" />
+        <button type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;" data-action="add-manual-basket-item">➕ افزودن</button>
+      </div>
+
       <div class="modal-actions">
-        <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
-        <button type="button" class="btn btn-primary btn-sm" data-action="confirm-smart-auto-schedule">چیدمان خودکار روی تقویم ✓</button>
+        <button type="button" class="btn btn-emerald btn-sm" data-action="close-modals">تأیید و بستن ✓</button>
       </div>
     </div>
   </div>
@@ -2262,12 +2338,20 @@
 
       function pad2(n) { return n < 10 ? '0' + n : String(n); }
       function jToStr(jy, jm, jd) { return jy + '-' + pad2(jm) + '-' + pad2(jd); }
+      function toEnDigits(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); })
+          .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); });
+      }
       function parseJStr(str) {
         if (!str || typeof str !== 'string') return null;
-        var p = str.trim().split('-');
+        var clean = toEnDigits(str).trim().replace(/[\/\.]/g, '-');
+        var p = clean.split('-');
         if (p.length !== 3) return null;
         var jy = parseInt(p[0], 10), jm = parseInt(p[1], 10), jd = parseInt(p[2], 10);
-        if (isNaN(jy) || isNaN(jm) || isNaN(jd) || jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
+        if (isNaN(jy) || isNaN(jm) || isNaN(jd) || jy < 1300 || jy > 1500 || jm < 1 || jm > 12) return null;
+        var maxD = jalaliMonthLength(jy, jm);
+        if (jd < 1 || jd > maxD) return null;
         return { jy: jy, jm: jm, jd: jd };
       }
 
@@ -2338,76 +2422,6 @@
         { id: 3, title: 'ماه ۴ تا ۶: حجم تدریجی طبیعی', min: 45, max: 120, desc: 'شکل‌گیری طبیعی سرشانه، پشت و پا با وزن بدن و دمبل' },
         { id: 4, title: 'ماه ۷ تا ۱۲: اندام ورزشی متناسب', min: 120, max: 300, desc: 'تفکیک ملایم، قدرت کاربردی و پوسچر ورزشی پایدار' }
       ];
-
-      // Resistance Band (با کش ورزشی) & Bodyweight (با وزن بدن) Bank — tailored by equipment, location, energy & time of day
-      var EXERCISES_V43 = {
-        dumbbell: {
-          hospital: [
-            { id: 'dh1', name: 'اصلاح پوسچر و بازکردن کتف (بدون وزنه در بخش)', desc: 'در بیمارستان بدون دمبل: چانه به عقب (Chin Tuck) + نزدیک کردن کتف‌ها ۵ ثانیه. ۳ ست × ۱۰ تکرار.' }
-          ],
-          lying_low: [
-            { id: 'dl1', name: 'پرس سینه روی زمین با دمبل (Floor Press)', desc: 'روی زمین دراز بکشید، زانوها خم، دمبل‌ها را کنترل‌شده بالا ببرید (بدون نیاز به میز). ۳ ست × ۱۲ تکرار.' },
-            { id: 'dl2', name: 'پل باسن با دمبل روی لگن (Glute Bridge)', desc: 'روی زمین دراز بکشید و یک دمبل سبک روی لگن نگه دارید، باسن را بالا بیاورید و ۲ ثانیه مکث کنید. ۳ ست × ۱۵ تکرار.' }
-          ],
-          desk_medium: [
-            { id: 'dm1', name: 'نشر جانب دمبل + جلوبازو چکشی', desc: '۱۲ تکرار نشر جانب با دمبل کنترل‌شده + ۱۲ تکرار جلوبازو چکشی. بدون فشار به ستون فقرات. ۳ ست.' },
-            { id: 'dm2', name: 'قایقی تک‌دست با دمبل (تکیه روی صندلی) + اسکوات گابلت', desc: 'دست آزاد روی صندلی برای محافظت از کمر؛ ۱۲ تکرار قایقی هر دست + ۱۲ اسکوات گابلت. ۳ ست.' },
-            { id: 'dm3', name: 'کیک‌بک پشت‌بازو با دمبل + شراگ شانه', desc: '۱۲ تکرار پشت‌بازو کیک‌بک با کمر صاف + ۱۵ تکرار شراگ کنترل‌شده با دمبل. ۳ ست.' }
-          ],
-          desk_high: [
-            { id: 'dhi1', name: 'سیرکوئیت دمبل ایمن (گابلت اسکوات + پرس روی زمین + قایقی)', desc: '۱۲ گابلت اسکوات + ۱۲ پرس سینه روی زمین با دمبل + ۱۲ قایقی تک‌دست هر سمت. ۳ راند با ۶۰ ثانیه استراحت.' },
-            { id: 'dhi2', name: 'لانج معکوس با دمبل + نشر جانب + جلوبازو', desc: '۱۰ لانج به عقب هر پا + ۱۲ نشر جانب + ۱۲ جلوبازو ایستاده. ۳ ست پرانرژی.' }
-          ],
-          night: [
-            { id: 'dn1', name: 'رول شانه آرام بدون وزنه + کشش کودک', desc: 'شب‌هنگام بدون وزنه: ۱۰ چرخش آرام شانه به عقب + ۱ دقیقه کشش کودک برای آرام‌سازی پیش از خواب.' }
-          ]
-        },
-        band: {
-          hospital: [
-            { id: 'bh1', name: 'کشش بازکننده کتف با کش (Band Pull-Apart)', desc: 'کش را جلوی سینه با دست‌های صاف به طرفین باز کنید و کتف‌ها را به هم نزدیک کنید. ۳ ست × ۱۲ تکرار.' },
-            { id: 'bh2', name: 'چرخش خارجی شانه با کش (External Rotation)', desc: 'آرنج کنار پهلو با زاویه ۹۰ درجه، کش را به آرامی به سمت بیرون بکشید. ۳ ست × ۱۲ تکرار هر دست.' }
-          ],
-          lying_low: [
-            { id: 'bl1', name: 'کشش همسترینگ و لگن با کش خوابیده', desc: 'روی زمین دراز بکشید، کش را کف پا بیندازید و پا را صاف بالا بیاورید. ۳ ست × ۳۰ ثانیه هر پا.' },
-            { id: 'bl2', name: 'باز کردن سینه و پشت با کش نشسته (Seated Band Row)', desc: 'کش را دور کف پا بیندازید، کمر صاف و آرنج‌ها را به سمت عقب بکشید. ۳ ست × ۱۲ تکرار آرام.' }
-          ],
-          desk_medium: [
-            { id: 'bm1', name: 'قایقی کش (Row) + پرس سینه افقی با کش', desc: '۱۲ تکرار کشش قایقی با کش + ۱۲ تکرار پرس سینه افقی با کش پشت کتف (بدون فشار به کمر و شانه). ۳ ست کنترل‌شده.' },
-            { id: 'bm2', name: 'فیس‌پول با کش (Band Face Pull) + اسکوات با کش', desc: '۱۵ تکرار فیس‌پول برای اصلاح پوسچر و سرشانه خلفی + ۱۲ تکرار اسکوات با کش. ۳ ست.' },
-            { id: 'bm3', name: 'جلوبازو کش + پشت‌بازو کیک‌بک با کش', desc: '۱۲ تکرار جلوبازو با کش زیر پا + ۱۲ تکرار پشت‌بازو کیک‌بک (آرنج کنار بدن، بدون فشار بالای سر). ۳ ست.' }
-          ],
-          desk_high: [
-            { id: 'bhi1', name: 'سیرکوئیت تمام‌بدن با کش (اسکوات + قایقی + پرس سینه کش)', desc: 'بدون توقف: ۱۵ اسکوات با کش + ۱۵ قایقی کش + ۱۲ پرس سینه با کش پشت کتف. ۳ راند با ۶۰ ثانیه استراحت.' },
-            { id: 'bhi2', name: 'پل باسن با کش + لانج معکوس + فیس‌پول', desc: '۱۵ تکرار پل باسن با کش + ۱۰ لانج معکوس هر پا + ۱۵ فیس‌پول برای اصلاح پوسچر (کاملاً ایمن برای کمر). ۳ ست.' }
-          ],
-          night: [
-            { id: 'bn1', name: 'کشش ملایم شانه و کتف با کش (آرام‌سازی شبانه)', desc: 'پاس‌آور بسیار آهسته با کش بالای سر + کشش آرام پشت پا با کش. بدون فشار و با تنفس عمیق.' }
-          ]
-        },
-        bodyweight: {
-          hospital: [
-            { id: 'wh1', name: 'اصلاح پوسچر ایستاده (Chin Tuck + فشار کتف)', desc: 'چانه را ۵ ثانیه به عقب بکشید و کتف‌ها را به هم نزدیک و به پایین فشار دهید. ۳ ست × ۱۰ تکرار.' },
-            { id: 'wh2', name: 'پمپ ساق پا و کشش قفسه سینه در چهارچوب در', desc: '۲۰ بار بالا آمدن روی پنجه پا + ۳۰ ثانیه کشش قفسه سینه با دست‌ها روی چهارچوب در.' }
-          ],
-          lying_low: [
-            { id: 'wl1', name: 'سگ پرنده (Bird-Dog — ضدقوز و کمر)', desc: 'در حالت چهار دست و پا، دست راست و پای چپ را همزمان صاف کرده و ۳ ثانیه نگه دارید. ۳ ست × ۱۰ تکرار.' },
-            { id: 'wl2', name: 'فرشته دیوار (Wall Angels) + پل باسن', desc: 'پشت به دیوار دست‌ها را به شکل W تا Y بالا و پایین ببرید (۱۲ تکرار) + ۱۵ تکرار پل باسن روی زمین.' },
-            { id: 'wl3', name: 'حرکت Y-W-T خوابیده روی شکم', desc: 'روی شکم دراز بکشید و دست‌ها را به شکل حروف Y، W و T با شست رو به بالا بلند کنید. ۳ ست × ۸ دور.' }
-          ],
-          desk_medium: [
-            { id: 'wm1', name: 'شنا سوئدی + اسکوات وزن بدن', desc: '۱۰ تا ۱۲ تکرار شنا سوئدی تمیز + ۱۵ تکرار اسکوات کنترل‌شده. ۳ ست.' },
-            { id: 'wm2', name: 'پلانک ساعد + لانج معکوس', desc: '۴۰ ثانیه پلانک با شکم منقبض + ۱۰ لانج به عقب برای هر پا. ۳ ست.' },
-            { id: 'wm3', name: 'دیپ پشت‌بازو روی صندلی + سوپرمن کمر', desc: '۱۲ تکرار دیپ پشت‌بازو + ۱۲ تکرار حرکت سوپرمن برای تقویت فیله کمر. ۳ ست.' }
-          ],
-          desk_high: [
-            { id: 'whi1', name: 'سیرکوئیت ۳ راند (اسکوات + شنا + پلانک)', desc: '۱۵ اسکوات + ۱۲ شنا سوئدی + ۴۵ ثانیه پلانک؛ ۶۰ ثانیه استراحت. ۳ راند.' },
-            { id: 'whi2', name: 'شنا الماسی + اسکوات پرشی کنترل‌شده + کرانچ دوچرخه', desc: '۱۰ شنا + ۱۲ اسکوات + ۲۰ کرانچ دوچرخه. ۳ ست پرانرژی.' }
-          ],
-          night: [
-            { id: 'wn1', name: 'کشش گربه-گاو (Cat-Cow) + کشش کودک', desc: '۱۰ تکرار گربه-گاو بسیار آرام + ۱ دقیقه کشش کودک برای رهاسازی کمر و شانه‌ها پیش از خواب.' }
-          ]
-        }
-      };
 
       var BUILTIN_GUIDES = [];
 
@@ -2520,6 +2534,8 @@
           qSinceLastWorkoutGate: 0,
           archivedCourses: [],
           archivedItems: {},
+          weeklyBasket: [],
+          dailyStatsByDayJ: {},
           ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '' }
         };
       }
@@ -2698,6 +2714,8 @@
           qSinceLastWorkoutGate: Number(s.qSinceLastWorkoutGate) || 0,
           archivedCourses: Array.isArray(s.archivedCourses) ? s.archivedCourses : [],
           archivedItems: (s.archivedItems && typeof s.archivedItems === 'object') ? s.archivedItems : {},
+          weeklyBasket: Array.isArray(s.weeklyBasket) ? s.weeklyBasket : [],
+          dailyStatsByDayJ: (s.dailyStatsByDayJ && typeof s.dailyStatsByDayJ === 'object') ? s.dailyStatsByDayJ : {},
           lastBackupJ: s.lastBackupJ || '',
           ui: (s.ui && typeof s.ui === 'object') ? { examsOpen: Boolean(s.ui.examsOpen), physOpen: false, srMapOpen: Boolean(s.ui.srMapOpen), ctxSubOpen: '' } : def.ui
         };
@@ -2714,59 +2732,105 @@
         window.localStorage.removeItem(__tKey);
       } catch (e) { STORAGE_HEALTH.lsOk = false; }
 
+      var CONTENT_IDB_KEY = 'behdad_heavy_content_v1';
+      var _needsLegacyContentSplit = false;
+
       function idbOpen(cb) {
         try {
           if (!window.indexedDB) { cb(null); return; }
-          var req = window.indexedDB.open('GhadameBadiOfflineDB', 1);
+          var req = window.indexedDB.open('GhadameBadiOfflineDB', 2);
           req.onupgradeneeded = function (ev) {
             var db = ev.target.result;
             if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+            if (!db.objectStoreNames.contains('content')) db.createObjectStore('content');
           };
           req.onsuccess = function (ev) { STORAGE_HEALTH.idbReady = true; cb(ev.target.result); };
           req.onerror = function () { cb(null); };
         } catch (e) { cb(null); }
       }
-      function idbSaveState(stObj) {
+      function buildLightStateCopy(stObj) {
+        var copy = {};
+        var keys = Object.keys(stObj || {});
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          if (k === 'customDecks' || k === 'studyGuides' || k === 'flashDecks') copy[k] = [];
+          else copy[k] = stObj[k];
+        }
+        return copy;
+      }
+      function idbSaveLightState(lightJson) {
         idbOpen(function (db) {
           if (!db) return;
           try {
             var tx = db.transaction('kv', 'readwrite');
-            tx.objectStore('kv').put(JSON.stringify(stObj), STORAGE_KEY);
+            tx.objectStore('kv').put(lightJson, STORAGE_KEY);
           } catch (e) {}
         });
       }
-      function idbLoadState(cb) {
+      function idbSaveHeavyContent(stObj) {
         idbOpen(function (db) {
-          if (!db) { cb(null); return; }
+          if (!db) return;
           try {
-            var tx = db.transaction('kv', 'readonly');
-            var req = tx.objectStore('kv').get(STORAGE_KEY);
-            req.onsuccess = function () {
-              if (req.result) {
-                try { cb(JSON.parse(req.result)); return; } catch (e) {}
-              }
-              cb(null);
+            var payload = {
+              customDecks: Array.isArray(stObj.customDecks) ? stObj.customDecks : [],
+              studyGuides: Array.isArray(stObj.studyGuides) ? stObj.studyGuides : [],
+              flashDecks: Array.isArray(stObj.flashDecks) ? stObj.flashDecks : []
             };
-            req.onerror = function () { cb(null); };
-          } catch (e) { cb(null); }
+            var tx = db.transaction('content', 'readwrite');
+            tx.objectStore('content').put(payload, CONTENT_IDB_KEY);
+          } catch (e) {}
+        });
+      }
+      function idbLoadAll(cb) {
+        idbOpen(function (db) {
+          if (!db) { cb(null, null); return; }
+          var lightRes = null, contentRes = null, doneCnt = 0;
+          function finish() {
+            doneCnt++;
+            if (doneCnt >= 2) cb(lightRes, contentRes);
+          }
+          try {
+            var tx1 = db.transaction('kv', 'readonly');
+            var r1 = tx1.objectStore('kv').get(STORAGE_KEY);
+            r1.onsuccess = function () {
+              if (r1.result) {
+                try { lightRes = (typeof r1.result === 'string') ? JSON.parse(r1.result) : r1.result; } catch (e) {}
+              }
+              finish();
+            };
+            r1.onerror = finish;
+          } catch (e) { finish(); }
+          try {
+            if (db.objectStoreNames.contains('content')) {
+              var tx2 = db.transaction('content', 'readonly');
+              var r2 = tx2.objectStore('content').get(CONTENT_IDB_KEY);
+              r2.onsuccess = function () {
+                if (r2.result && typeof r2.result === 'object') contentRes = r2.result;
+                finish();
+              };
+              r2.onerror = finish;
+            } else { finish(); }
+          } catch (e) { finish(); }
         });
       }
 
       function loadState() {
         try {
           var raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) return migrateFromRaw(JSON.parse(raw));
-          var rawV3 = window.localStorage.getItem(V3_STORAGE_KEY);
-          if (rawV3) return migrateFromRaw(JSON.parse(rawV3));
-          var rawV2 = window.localStorage.getItem(V2_STORAGE_KEY);
-          if (rawV2) return migrateFromRaw(JSON.parse(rawV2));
-        } catch (e) {}
-        try {
-          if (window.name && window.name.indexOf('GB_STATE:') === 0) {
-            return migrateFromRaw(JSON.parse(window.name.slice(9)));
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if ((parsed.customDecks && parsed.customDecks.length) || (parsed.studyGuides && parsed.studyGuides.length) || (parsed.flashDecks && parsed.flashDecks.length)) {
+              _needsLegacyContentSplit = true;
+            }
+            return migrateFromRaw(parsed);
           }
+          var rawV3 = window.localStorage.getItem(V3_STORAGE_KEY);
+          if (rawV3) { _needsLegacyContentSplit = true; return migrateFromRaw(JSON.parse(rawV3)); }
+          var rawV2 = window.localStorage.getItem(V2_STORAGE_KEY);
+          if (rawV2) { _needsLegacyContentSplit = true; return migrateFromRaw(JSON.parse(rawV2)); }
         } catch (e) {}
         if (EMBEDDED_STATE && typeof EMBEDDED_STATE === 'object') {
+          _needsLegacyContentSplit = true;
           return migrateFromRaw(EMBEDDED_STATE);
         }
         return createDefaultState();
@@ -2903,7 +2967,8 @@
         var now = Date.now();
         var deltaSec = Math.floor((now - autoStudy.lastTick) / 1000);
         autoStudy.lastTick = now;
-        var idleExceeded = (now - autoStudy.lastAct) > 180000 || deltaSec > 180;
+        var idleMsLimit = (state.quizMode === 'guide') ? 360000 : 180000;
+        var idleExceeded = (now - autoStudy.lastAct) > idleMsLimit || deltaSec > (idleMsLimit / 1000);
         if (idleExceeded) {
           var prevSessMins = Math.floor(autoStudy.currentSessionSec / 60);
           if (updateLongestSessionForToday(prevSessMins)) saveState();
@@ -2925,7 +2990,11 @@
         var b = document.getElementById('autoStudyLiveBadge');
         if (!b) return;
         var tMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
-        b.textContent = formatStudyShort(tMins);
+        if (b.getAttribute('data-full-label') === '1') {
+          b.textContent = '⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins);
+        } else {
+          b.textContent = formatStudyShort(tMins);
+        }
       }
       function flushAutoStudyBuffer() {
         tickAutoStudyNow(true);
@@ -2938,12 +3007,15 @@
       var showEmptyCourses = false;
       var studyQuickLogOpen = false;
 
-      function saveState() {
-        var jsonStr = '';
-        try { jsonStr = JSON.stringify(state); } catch (e) { return; }
-        try { window.localStorage.setItem(STORAGE_KEY, jsonStr); } catch (e) {}
-        try { window.name = 'GB_STATE:' + jsonStr; } catch (e) {}
-        idbSaveState(state);
+      function saveState(alsoSaveContent) {
+        var lightJson = '';
+        try { lightJson = JSON.stringify(buildLightStateCopy(state)); } catch (e) { return; }
+        try { window.localStorage.setItem(STORAGE_KEY, lightJson); } catch (e) {}
+        idbSaveLightState(lightJson);
+        if (alsoSaveContent) idbSaveHeavyContent(state);
+      }
+      function saveContentState() {
+        saveState(true);
       }
 
       /* =====================================================================
@@ -3108,6 +3180,188 @@
         return activeList.length;
       }
 
+      /* =====================================================================
+         v6.7 ACCURATE DAILY ANSWER TRACKER + WEEKLY BASKET + EXAM PACE GAUGE
+         ===================================================================== */
+      function recordDailyAnswerStat(itemKey, isCorrect) {
+        var td = getTodayJStr();
+        if (!state.dailyStatsByDayJ || typeof state.dailyStatsByDayJ !== 'object') state.dailyStatsByDayJ = {};
+        if (!state.dailyStatsByDayJ[td]) state.dailyStatsByDayJ[td] = { answered: 0, correct: 0, items: {} };
+        var dObj = state.dailyStatsByDayJ[td];
+        if (!dObj.items || typeof dObj.items !== 'object') dObj.items = {};
+        var newVal = isCorrect ? 1 : 0;
+        if (dObj.items[itemKey] === undefined) {
+          dObj.items[itemKey] = newVal;
+          dObj.answered = (dObj.answered || 0) + 1;
+          if (isCorrect) dObj.correct = (dObj.correct || 0) + 1;
+          state.dailyCountsJ[td] = (state.dailyCountsJ[td] || 0) + 1;
+          return true; // first time counted today
+        } else {
+          var prevVal = dObj.items[itemKey];
+          if (prevVal !== newVal) {
+            dObj.items[itemKey] = newVal;
+            dObj.correct = Math.max(0, (dObj.correct || 0) + (newVal - prevVal));
+          }
+          return false; // already counted today (do not inflate!)
+        }
+      }
+
+      function getBasketItemLiveStatus(item) {
+        if (!item) return { exists: false, done: false, archived: false };
+        if (item.kind === 'manual') return { exists: true, done: Boolean(item.done), archived: false, subtitle: 'کار دستی' };
+        if (item.kind === 'deck') {
+          var dk = getDeckById(item.refId);
+          if (!dk) return { exists: false, done: false, archived: false };
+          var ds = computeDeckStats(dk);
+          var ch = getChapterByDeckId(dk.id);
+          return {
+            exists: true,
+            done: Boolean(item.done || (ch && ch.done) || (ds.total > 0 && ds.answered >= ds.total)),
+            archived: isItemArchived(dk.id, dk.track),
+            subtitle: getCourseInfo(dk.track).title + ' • ' + toFaDigits(ds.answered) + '/' + toFaDigits(ds.total) + ' تست'
+          };
+        }
+        if (item.kind === 'flashcard') {
+          var fd = getFlashDeckById(item.refId);
+          if (!fd) return { exists: false, done: false, archived: false };
+          var fds = computeFlashDeckStats(fd);
+          return {
+            exists: true,
+            done: Boolean(item.done || (fds.total > 0 && fds.answered >= fds.total)),
+            archived: isItemArchived(fd.id, fd.course),
+            subtitle: getCourseInfo(fd.course).title + ' • ' + toFaDigits(fds.answered) + '/' + toFaDigits(fds.total) + ' کارت'
+          };
+        }
+        if (item.kind === 'guide') {
+          var gd = getGuideById(item.refId);
+          if (!gd) return { exists: false, done: false, archived: false };
+          var gDone = Boolean(state.guideReadMap && state.guideReadMap[gd.id]);
+          return {
+            exists: true,
+            done: Boolean(item.done || gDone),
+            archived: isItemArchived(gd.id, gd.course),
+            subtitle: getCourseInfo(gd.course).title + ' • جزوه'
+          };
+        }
+        return { exists: false, done: false, archived: false };
+      }
+
+      function computeExamPaceStats(ex) {
+        var today = getTodayJStr();
+        var daysLeft = diffDaysJ(today, ex.dateJ);
+        var total = 0, done = 0;
+
+        var decks = getAllDecks();
+        for (var i = 0; i < decks.length; i++) {
+          var d = decks[i];
+          if (isItemArchived(d.id, d.track) || !examMatchesCourse(ex, d.track)) continue;
+          total++;
+          var ch = getChapterByDeckId(d.id);
+          var ds = computeDeckStats(d);
+          if ((ch && ch.done) || (ds.total > 0 && ds.answered >= ds.total)) done++;
+        }
+        var guides = getAllGuides();
+        for (var g = 0; g < guides.length; g++) {
+          var gd = guides[g];
+          if (isItemArchived(gd.id, gd.course) || !examMatchesCourse(ex, gd.course)) continue;
+          total++;
+          if (state.guideReadMap && state.guideReadMap[gd.id]) done++;
+        }
+        var fDecks = getAllFlashDecks();
+        for (var f = 0; f < fDecks.length; f++) {
+          var fd = fDecks[f];
+          if (isItemArchived(fd.id, fd.course) || !examMatchesCourse(ex, fd.course)) continue;
+          total++;
+          var fds = computeFlashDeckStats(fd);
+          if (fds.total > 0 && fds.answered >= fds.total) done++;
+        }
+        var rem = Math.max(0, total - done);
+        var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        var paceStr = '';
+        if (total === 0) paceStr = 'محتوای فعال ندارد';
+        else if (rem === 0) paceStr = '✓ همه مباحث خوانده شده';
+        else if (daysLeft <= 0) paceStr = toFaDigits(rem) + ' مبحث مانده';
+        else {
+          var perDay = Math.round((rem / Math.max(1, daysLeft)) * 10) / 10;
+          paceStr = 'سرعت لازم: ' + toFaDigits(perDay) + ' مبحث/روز';
+        }
+        return { daysLeft: daysLeft, total: total, done: done, remaining: rem, pct: pct, paceStr: paceStr };
+      }
+
+      function populateWeeklyBasketModal() {
+        var sel = document.getElementById('wbCourseFilterSel');
+        var listBox = document.getElementById('wbPickerList');
+        if (!sel || !listBox) return;
+        var curVal = sel.value || 'all';
+        var opts = '<option value="all">همه دروس فعال</option>';
+        for (var c = 0; c < COURSES.length; c++) {
+          if (isCourseArchived(COURSES[c].id)) continue;
+          opts += '<option value="' + COURSES[c].id + '">' + escapeHtml(COURSES[c].title) + '</option>';
+        }
+        sel.innerHTML = opts;
+        sel.value = curVal;
+        renderWeeklyBasketPickerList();
+      }
+
+      function renderWeeklyBasketPickerList() {
+        var sel = document.getElementById('wbCourseFilterSel');
+        var listBox = document.getElementById('wbPickerList');
+        if (!sel || !listBox) return;
+        var filterC = sel.value || 'all';
+        var inBasketMap = {};
+        for (var b = 0; b < (state.weeklyBasket || []).length; b++) {
+          var bi = state.weeklyBasket[b];
+          if (bi.kind !== 'manual') inBasketMap[bi.kind + '::' + bi.refId] = true;
+        }
+        var rowsHtml = '';
+        var decks = getAllDecks();
+        for (var i = 0; i < decks.length; i++) {
+          var d = decks[i], cid = mapLegacyTrack(d.track);
+          if (isItemArchived(d.id, cid)) continue;
+          if (filterC !== 'all' && cid !== filterC) continue;
+          var key = 'deck::' + d.id, picked = Boolean(inBasketMap[key]);
+          rowsHtml +=
+            '<div class="basket-pick-item' + (picked ? ' picked' : '') + '" data-action="toggle-basket-ref" data-kind="deck" data-refid="' + escapeHtml(d.id) + '" data-course="' + cid + '">' +
+              '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
+                '<span class="bulk-chk-pill" style="margin:0;' + (picked ? 'background:#7c3aed;border-color:#a78bfa;' : '') + '">' + (picked ? '✓' : '') + '</span>' +
+                '<span style="font-weight:800;color:var(--text-strong);">' + escapeHtml(d.shortTitle || d.title) + '</span>' +
+              '</div>' +
+              '<span class="badge badge-violet">کیوبی</span>' +
+            '</div>';
+        }
+        var guides = getAllGuides();
+        for (var g = 0; g < guides.length; g++) {
+          var gd = guides[g], gcid = mapLegacyTrack(gd.course);
+          if (isItemArchived(gd.id, gcid)) continue;
+          if (filterC !== 'all' && gcid !== filterC) continue;
+          var gKey = 'guide::' + gd.id, gPicked = Boolean(inBasketMap[gKey]);
+          rowsHtml +=
+            '<div class="basket-pick-item' + (gPicked ? ' picked' : '') + '" data-action="toggle-basket-ref" data-kind="guide" data-refid="' + escapeHtml(gd.id) + '" data-course="' + gcid + '">' +
+              '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
+                '<span class="bulk-chk-pill" style="margin:0;' + (gPicked ? 'background:#d97706;border-color:#fbbf24;' : '') + '">' + (gPicked ? '✓' : '') + '</span>' +
+                '<span style="font-weight:800;color:var(--text-strong);">' + escapeHtml(gd.shortTitle || gd.title) + '</span>' +
+              '</div>' +
+              '<span class="badge badge-review">جزوه</span>' +
+            '</div>';
+        }
+        var fDecks = getAllFlashDecks();
+        for (var f = 0; f < fDecks.length; f++) {
+          var fd = fDecks[f], fcid = mapLegacyTrack(fd.course);
+          if (isItemArchived(fd.id, fcid)) continue;
+          if (filterC !== 'all' && fcid !== filterC) continue;
+          var fKey = 'flashcard::' + fd.id, fPicked = Boolean(inBasketMap[fKey]);
+          rowsHtml +=
+            '<div class="basket-pick-item' + (fPicked ? ' picked' : '') + '" data-action="toggle-basket-ref" data-kind="flashcard" data-refid="' + escapeHtml(fd.id) + '" data-course="' + fcid + '">' +
+              '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
+                '<span class="bulk-chk-pill" style="margin:0;' + (fPicked ? 'background:#059669;border-color:#34d399;' : '') + '">' + (fPicked ? '✓' : '') + '</span>' +
+                '<span style="font-weight:800;color:var(--text-strong);">' + escapeHtml(fd.shortTitle || fd.title) + '</span>' +
+              '</div>' +
+              '<span class="badge badge-master">فلش‌کارت</span>' +
+            '</div>';
+        }
+        listBox.innerHTML = rowsHtml || '<div style="text-align:center;padding:16px;font-size:12px;color:var(--text-muted);">محتوای فعالی در این درس یافت نشد.</div>';
+      }
+
       function getCourseInfo(courseId) {
         var cid = mapLegacyTrack(courseId);
         for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === cid) return COURSES[i];
@@ -3180,7 +3434,7 @@
         });
         state.activeGuideId = newId;
         state.selectedQuizCourse = courseId;
-        saveState();
+        saveState(true);
         return { ok: true, guide: newGuide, courseTitle: cInf.title };
       }
 
@@ -4113,7 +4367,7 @@
         }
         if (!state.activeDeckId && state.customDecks.length) state.activeDeckId = state.customDecks[0].id;
         if (addedD || addedG || addedF) {
-          saveState();
+          saveState(true);
           renderAll();
           if (!silent) showToast('📦 بسته محتوا بارگذاری شد (' + toFaDigits(addedD) + ' فصل آزمون، ' + toFaDigits(addedG) + ' جزوه).', 'success');
           return true;
@@ -4147,35 +4401,28 @@
 
       // LIFETIME PERSISTENT STATS (never drops to 0 when round is saved!)
       function computeLifetimeStats() {
-        var histTotal = 0, histCorrect = 0, todayTotal = 0;
+        var totalAnswered = 0, totalCorrect = 0;
         var today = getTodayJStr();
+        var dMap = state.dailyStatsByDayJ || {};
+        var coveredDates = {};
+        var dKeys = Object.keys(dMap);
+        for (var k = 0; k < dKeys.length; k++) {
+          var dsDay = dMap[dKeys[k]];
+          if (dsDay && dsDay.answered > 0) {
+            totalAnswered += dsDay.answered;
+            totalCorrect += (dsDay.correct || 0);
+            coveredDates[dKeys[k]] = true;
+          }
+        }
         for (var i = 0; i < state.roundHistory.length; i++) {
           var h = state.roundHistory[i];
-          var cnt = (h.correct || 0) + (h.wrong || 0);
-          histTotal += cnt;
-          histCorrect += (h.correct || 0);
-          if (h.dateJ === today) todayTotal += cnt;
+          if (h && !coveredDates[h.dateJ]) {
+            totalAnswered += (h.correct || 0) + (h.wrong || 0);
+            totalCorrect += (h.correct || 0);
+          }
         }
-        // Add LIVE answers from QBank & Flashcard decks that are NOT already committed
-        var liveTotal = 0, liveCorrect = 0;
-        var decks = getAllDecks();
-        for (var d = 0; d < decks.length; d++) {
-          if (state.deckPendingReset[decks[d].id]) continue;
-          var ds = computeDeckStats(decks[d]);
-          liveTotal += ds.answered;
-          liveCorrect += ds.correct;
-        }
-        var fDecksL = getAllFlashDecks();
-        for (var fd = 0; fd < fDecksL.length; fd++) {
-          if (state.flashPendingReset[fDecksL[fd].id]) continue;
-          var fds = computeFlashDeckStats(fDecksL[fd]);
-          liveTotal += fds.answered;
-          liveCorrect += fds.known;
-        }
-        var totalAnswered = histTotal + liveTotal;
-        var totalCorrect = histCorrect + liveCorrect;
         var accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
-        var todayCount = Math.max(todayTotal + liveTotal, state.dailyCountsJ[today] || 0);
+        var todayCount = (dMap[today] && dMap[today].answered) ? dMap[today].answered : (state.dailyCountsJ[today] || 0);
         return { totalAnswered: totalAnswered, totalCorrect: totalCorrect, accuracy: accuracy, todayCount: todayCount };
       }
 
@@ -4312,7 +4559,7 @@
           state.activeTab = 'next'; saveState(); renderAll(); pushNavHistory(); return;
         }
         if (state.activeTab !== 'next') { state.activeTab = 'next'; saveState(); renderAll(); pushNavHistory(); return; }
-        pushNavHistory();
+        // Already on home tab with no modal/menu open: allow natural browser/PWA exit!
       }
 
       function getStudyStreakStats() {
@@ -4404,8 +4651,35 @@
         var eng = state.context.energy;     // 'low' | 'medium' | 'high'
         var loc = state.context.location;   // 'hospital' | 'lying' | 'desk'
 
+        // PRIORITY #1: Active undone items from User's Weekly Study Basket (سبد این هفته)
+        var basket = Array.isArray(state.weeklyBasket) ? state.weeklyBasket : [];
+        var basketQCount = (loc === 'hospital' || eng === 'low') ? 7 : (eng === 'high' ? 999 : 12);
+        for (var bkI = 0; bkI < basket.length; bkI++) {
+          var bItem = basket[bkI];
+          var bSt = getBasketItemLiveStatus(bItem);
+          if (!bSt.exists || bSt.done || bSt.archived) continue;
+          if (bItem.kind === 'deck') {
+            var bDk = getDeckById(bItem.refId);
+            if (bDk) {
+              var bAns = state.deckPendingReset[bDk.id] ? {} : getDeckAnswers(bDk.id);
+              var bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined && (eng !== 'low' || q.highYield); });
+              if (!bPool.length) bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined; });
+              if (!bPool.length) bPool = bDk.questions.slice();
+              var bIds = bPool.slice(0, basketQCount).map(function (q) { return q.id; });
+              list.push({ type: 'chapter_bite', deck: bDk, qIds: bIds, title: '🧺 سبد هفته: ' + bDk.shortTitle + (bIds.length < bDk.questions.length ? (' (' + toFaDigits(bIds.length) + ' تست)') : '') });
+            }
+          } else if (bItem.kind === 'flashcard') {
+            var bFd = getFlashDeckById(bItem.refId);
+            if (bFd) list.push({ type: 'flash_bite', fDeck: bFd, title: '🧺 سبد هفته (فلش‌کارت): ' + bFd.shortTitle });
+          } else if (bItem.kind === 'guide') {
+            var bGd = getGuideById(bItem.refId);
+            if (bGd) list.push({ type: 'guide_bite', guide: bGd, title: '🧺 سبد هفته (جزوه): ' + bGd.shortTitle });
+          }
+        }
+
         var srRows = getAllSubcatReviewRows();
         var fRows = getAllFlashReviewRows();
+        var activeUnreadGuides = getAllGuides().filter(function (g) { return !isItemArchived(g.id, g.course) && !(state.guideReadMap && state.guideReadMap[g.id]); });
 
         var activeChapters = [];
         for (var ci = 0; ci < state.chapters.length; ci++) {
@@ -4453,6 +4727,9 @@
               qIds: hIds,
               title: toFaDigits(hIds.length) + ' تست — ' + hd.shortTitle
             });
+          }
+          for (var hf = 0; hf < Math.min(2, fRows.length); hf++) {
+            list.push({ type: 'flash_bite', fDeck: fRows[hf].fDeck, title: 'فلش‌کارت سریع: ' + fRows[hf].fDeck.shortTitle });
           }
           return list;
         }
@@ -4525,6 +4802,12 @@
               });
             }
           }
+          for (var lf = 0; lf < Math.min(2, fRows.length); lf++) {
+            list.push({ type: 'flash_bite', fDeck: fRows[lf].fDeck, title: 'مرور سبک فلش‌کارت: ' + fRows[lf].fDeck.shortTitle });
+          }
+          for (var lg = 0; lg < Math.min(2, activeUnreadGuides.length); lg++) {
+            list.push({ type: 'guide_bite', guide: activeUnreadGuides[lg], title: '📖 مطالعه جزوه: ' + activeUnreadGuides[lg].shortTitle });
+          }
           return list;
         }
 
@@ -4583,6 +4866,12 @@
               });
             }
           }
+          for (var mg = 0; mg < Math.min(2, activeUnreadGuides.length); mg++) {
+            list.push({ type: 'guide_bite', guide: activeUnreadGuides[mg], title: '📖 مطالعه جزوه: ' + activeUnreadGuides[mg].shortTitle });
+          }
+          for (var mf2 = 0; mf2 < Math.min(2, fRows.length); mf2++) {
+            list.push({ type: 'flash_bite', fDeck: fRows[mf2].fDeck, title: 'مرور فلش‌کارت: ' + fRows[mf2].fDeck.shortTitle });
+          }
           return list;
         }
 
@@ -4635,17 +4924,6 @@
           }
         }
         return list;
-      }
-
-      function getCurrentExerciseList() {
-        var eq = (state.workoutEquip === 'band' || state.workoutEquip === 'dumbbell') ? state.workoutEquip : 'bodyweight';
-        var bank = EXERCISES_V43[eq];
-        var h = (new Date()).getHours();
-        if (h >= 22 || h < 6) return bank.night;
-        if (state.context.location === 'hospital') return bank.hospital;
-        if (state.context.location === 'lying' || state.context.energy === 'low') return bank.lying_low;
-        if (state.context.energy === 'high') return bank.desk_high;
-        return bank.desk_medium;
       }
 
       /* =====================================================================
@@ -4744,6 +5022,64 @@
       /* =====================================================================
          7. OFFLINE HTML QUIZ IMPORTER (BY IRANIAN EXTERNSHIP COURSE)
          ===================================================================== */
+      function safeParseJsArrayLiteral(src) {
+        try {
+          var out = '', i = 0, n = src.length;
+          while (i < n) {
+            var ch = src.charAt(i), nxt = src.charAt(i + 1);
+            // Strip line comments outside strings
+            if (ch === '/' && nxt === '/') {
+              while (i < n && src.charAt(i) !== '\n') i++;
+              continue;
+            }
+            // Strip block comments outside strings
+            if (ch === '/' && nxt === '*') {
+              i += 2;
+              while (i < n && !(src.charAt(i) === '*' && src.charAt(i + 1) === '/')) i++;
+              i += 2;
+              continue;
+            }
+            // Convert single-quoted or double-quoted strings cleanly to valid JSON double-quoted strings
+            if (ch === '"' || ch === "'") {
+              var q = ch;
+              out += '"';
+              i++;
+              while (i < n) {
+                var c2 = src.charAt(i);
+                if (c2 === '\\') {
+                  var escC = src.charAt(i + 1);
+                  if (escC === "'") out += "'";
+                  else if (escC === 'n' || escC === 'r' || escC === 't' || escC === '"' || escC === '\\' || escC === '/' || escC === 'b' || escC === 'f' || escC === 'u') {
+                    out += '\\' + escC;
+                  } else {
+                    out += escC;
+                  }
+                  i += 2;
+                  continue;
+                }
+                if (c2 === q) { i++; break; }
+                if (c2 === '"') out += '\\"';
+                else if (c2 === '\n') out += '\\n';
+                else if (c2 === '\r') out += '';
+                else out += c2;
+                i++;
+              }
+              out += '"';
+              continue;
+            }
+            out += ch;
+            i++;
+          }
+          // Quote unquoted JS object keys: { key: -> { "key":
+          out = out.replace(/([{,]\s*)([A-Za-z_$][A-Za-z0-9_$]*)\s*:/g, '$1"$2":');
+          // Strip trailing commas before ] or }
+          out = out.replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(out);
+        } catch (err) {
+          return null;
+        }
+      }
+
       function extractBalancedArrayJS(text, varName) {
         var re = new RegExp('(?:var|let|const)\\s+' + varName + '\\s*=\\s*\\[');
         var m = re.exec(text);
@@ -4763,7 +5099,7 @@
               if (depth === 0) {
                 var slice = text.slice(start, i + 1);
                 try { return JSON.parse(slice); }
-                catch (e) { try { return (new Function('return ' + slice))(); } catch (e2) { return null; } }
+                catch (e) { return safeParseJsArrayLiteral(slice); }
               }
             }
           }
@@ -4828,11 +5164,10 @@
           note: '',
           custom: true
         });
-        autoScheduleForExams();
         state.activeDeckId = deckId;
         state.quizFilter = 'all';
         state.activeBite = null;
-        saveState();
+        saveState(true);
         return { ok: true, deck: newDeck, courseTitle: cInfo.title };
       }
 
@@ -4846,11 +5181,18 @@
         for (var e = 0; e < examsList.length; e++) {
           if (diffDaysJ(today, examsList[e].dateJ) >= 0) { nextEx = examsList[e]; break; }
         }
-        var nextTxt = 'ثبت تاریخ امتحان';
+        var nextTxt = 'ثبت تاریخ امتحان', nextPaceLine = '';
         if (nextEx) {
           var nextDiff = diffDaysJ(today, nextEx.dateJ);
+          var np = computeExamPaceStats(nextEx);
           nextTxt = nextDiff > 0 ? ('🎯 ' + toFaDigits(nextDiff) + ' روز مانده تا ' + (nextEx.shortName || nextEx.title))
             : (nextDiff === 0 ? '🎯 امروز روز ' + (nextEx.shortName || nextEx.title) : (nextEx.shortName || nextEx.title));
+          if (np.total > 0) {
+            nextPaceLine = '<div style="margin-top:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">' +
+              '<span class="pace-meta-pill">' + toFaDigits(np.done) + '/' + toFaDigits(np.total) + ' مبحث (' + toFaDigits(np.pct) + '٪)</span>' +
+              '<span class="pace-meta-pill" style="color:#67e8f9;">' + escapeHtml(np.paceStr) + '</span>' +
+            '</div>';
+          }
         }
 
         var cardsHtml = '';
@@ -4858,14 +5200,18 @@
           cardsHtml = '<div class="fade-in" style="margin-top:10px;">';
           cardsHtml += '<div class="cd-grid">';
           for (var k = 0; k < examsList.length; k++) {
-            var ex = examsList[k], diff = diffDaysJ(today, ex.dateJ);
+            var ex = examsList[k], diff = diffDaysJ(today, ex.dateJ), ps = computeExamPaceStats(ex);
             var numStr = diff > 0 ? toFaDigits(diff) : (diff === 0 ? 'امروز' : 'گذشته');
             var unitStr = diff > 0 ? 'روز مانده' : (diff === 0 ? 'روز امتحان' : toFaDigits(Math.abs(diff)) + ' روز پیش');
             cardsHtml +=
-              '<div class="exam-cd-card ' + (ex.cls || 'exam-cd-teal') + '" style="flex-direction:column;text-align:center;gap:6px;padding:11px;">' +
+              '<div class="exam-cd-card ' + (ex.cls || 'exam-cd-teal') + '" style="flex-direction:column;text-align:center;gap:5px;padding:11px;">' +
                 '<div class="exam-cd-name">' + escapeHtml(ex.title) + '</div>' +
                 '<div class="exam-cd-date">' + formatJPretty(ex.dateJ) + '</div>' +
-                '<div style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;">' +
+                (ps.total > 0 ? (
+                  '<div class="pace-gauge-bar"><div class="pace-gauge-fill" style="width:' + ps.pct + '%;"></div></div>' +
+                  '<div style="font-size:10.8px;font-weight:800;color:var(--text-soft);">' + toFaDigits(ps.done) + ' از ' + toFaDigits(ps.total) + ' مبحث • ' + escapeHtml(ps.paceStr) + '</div>'
+                ) : '') +
+                '<div style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:3px;">' +
                   '<div class="exam-cd-days"><div class="exam-cd-num">' + numStr + '</div><div class="exam-cd-unit">' + unitStr + '</div></div>' +
                   '<button type="button" class="btn btn-danger btn-xs" data-action="delete-exam" data-exid="' + escapeHtml(ex.id) + '">حذف</button>' +
                 '</div>' +
@@ -4881,7 +5227,8 @@
         return '<div class="v5-card" style="padding:12px 14px;">' +
           '<button type="button" class="cd-toggle-bar-v43" style="border:none;background:transparent;padding:2px;" data-action="toggle-exams-drawer">' +
             '<span>' + escapeHtml(nextTxt) + '</span>' +
-            '<span class="cd-arrow-v43">' + (state.ui.examsOpen ? '▲ بستن روزشمار' : '▾ مشاهده همه امتحانات') + '</span>' +
+            nextPaceLine +
+            '<span class="cd-arrow-v43" style="margin-top:3px;">' + (state.ui.examsOpen ? '▲ بستن سرعت‌سنج امتحانات' : '▾ سرعت‌سنج همه امتحانات') + '</span>' +
           '</button>' +
           cardsHtml +
         '</div>';
@@ -4890,18 +5237,12 @@
       function renderHeaderAndCountdowns() {
         applyTheme();
         var urgentCnt = countUrgentReviews();
-        var dBadge = document.getElementById('desktopReviewBadge');
         var mBadge = document.getElementById('mobileReviewBadge');
         if (urgentCnt > 0) {
-          if (dBadge) { dBadge.textContent = toFaDigits(urgentCnt); dBadge.classList.remove('is-hidden'); }
           if (mBadge) { mBadge.textContent = toFaDigits(urgentCnt); mBadge.classList.remove('is-hidden'); }
         } else {
-          if (dBadge) dBadge.classList.add('is-hidden');
           if (mBadge) mBadge.classList.add('is-hidden');
         }
-
-        var dTabs = document.querySelectorAll('#desktopTabs .nav-tab');
-        for (var i = 0; i < dTabs.length; i++) dTabs[i].classList.toggle('active', dTabs[i].getAttribute('data-tab') === state.activeTab);
         var mTabs = document.querySelectorAll('#mobileTabs .m-nav-btn');
         for (var j = 0; j < mTabs.length; j++) mTabs[j].classList.toggle('active', mTabs[j].getAttribute('data-tab') === state.activeTab);
 
@@ -4915,7 +5256,6 @@
         }
       }
 
-      function fmtTimer(sec) { return toFaDigits(pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60)); }
 
       /* ---------- TAB 1: MINIMAL NEXT STEP DASHBOARD ---------- */
       function renderTabNext() {
@@ -5259,6 +5599,28 @@
         return res;
       }
 
+      function updateSingleQuestionInDOM(deck, qId) {
+        var f = state.quizFilter;
+        // If current filter removes/adds cards dynamically upon click, do full tab refresh
+        if (f === 'unanswered' || f === 'wrong' || f === 'starred' || f === 'bite') {
+          renderTabQuiz();
+          return;
+        }
+        var cardEl = document.getElementById('qcard-' + deck.id + '-' + qId);
+        var qObj = null;
+        for (var i = 0; i < deck.questions.length; i++) if (deck.questions[i].id === qId) { qObj = deck.questions[i]; break; }
+        if (!cardEl || !qObj) { renderTabQuiz(); return; }
+        cardEl.outerHTML = buildQuestionCardHTML(deck, qObj);
+        var s = computeDeckStats(deck);
+        var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
+        var fillEl = document.getElementById('studyCovBarFill');
+        var ansEl = document.getElementById('studyAnsTxt');
+        var accEl = document.getElementById('studyAccTxt');
+        if (fillEl) fillEl.style.width = covPct + '%';
+        if (ansEl) ansEl.textContent = toFaDigits(s.answered) + '/' + toFaDigits(s.total);
+        if (accEl) accEl.textContent = s.accuracy !== null ? (toFaDigits(s.accuracy) + '٪') : '—';
+      }
+
       function buildQuestionCardHTML(deck, q) {
         var ans = getDeckAnswers(deck.id), stars = getDeckStarred(deck.id);
         var userChoice = ans[q.id], isAns = userChoice !== undefined, isStar = stars.indexOf(q.id) !== -1;
@@ -5534,7 +5896,7 @@
           '<div class="guide-reader-bar">' +
             '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
               '<button type="button" class="btn btn-sm" data-action="quiz-go-chapters">→ بازگشت</button>' +
-              '<span id="autoStudyLiveBadge" class="badge badge-master" style="font-size:10.5px;">⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins) + '</span>' +
+              '<span id="autoStudyLiveBadge" data-full-label="1" class="badge badge-master" style="font-size:10.5px;">⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins) + '</span>' +
             '</div>' +
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
               '<button type="button" class="btn btn-xs' + (isDone ? ' btn-emerald' : ' btn-primary') + '" data-action="toggle-guide-done" data-gid="' + escapeHtml(gd.id) + '">' + (isDone ? '✓ خوانده شد' : 'علامت‌گذاری خواندم') + '</button>' +
@@ -5543,7 +5905,7 @@
               (!gd.builtin ? '<button type="button" class="btn btn-xs btn-danger" data-action="delete-guide" data-gid="' + escapeHtml(gd.id) + '">🗑️ حذف</button>' : '') +
             '</div>' +
           '</div>' +
-          '<iframe id="guideReaderFrame" class="guide-reader-frame" title="' + escapeHtml(gd.title) + '"></iframe>';
+          '<iframe id="guideReaderFrame" class="guide-reader-frame" sandbox="allow-same-origin allow-modals" title="' + escapeHtml(gd.title) + '"></iframe>';
 
         var fr = document.getElementById('guideReaderFrame');
         if (fr) {
@@ -5953,11 +6315,11 @@
               '</div>' +
             '</div>' +
             '<div class="study-prog-line">' +
-              '<div class="study-prog-track"><div class="study-prog-fill fill-violet" style="width:' + covPct + '%;"></div></div>' +
+              '<div class="study-prog-track"><div id="studyCovBarFill" class="study-prog-fill fill-violet" style="width:' + covPct + '%;"></div></div>' +
               '<div class="study-meta-inline">' +
-                '<span>' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
+                '<span id="studyAnsTxt">' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
                 '<span>•</span>' +
-                '<span style="color:#a78bfa;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
+                '<span id="studyAccTxt" style="color:#a78bfa;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
                 '<span>•</span>' +
                 svgIcon('clock', 'sz-14 ic-cyan') +
                 '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
@@ -5972,33 +6334,20 @@
 
       /* ---------- TAB 3: CALENDAR (NO FIXED REVIEWS, NO SLEEP!) & REORDERABLE CHAPTERS ---------- */
       function getDayEvents(jStr) {
-        var ev = { exams: [], dailyTasks: [], plans: [], chapters: [], srDeckGroups: [], flashReviews: [], workouts: [] };
+        var ev = { exams: [], dailyTasks: [], plans: [], srDeckGroups: [], flashReviews: [], workouts: [], studyMins: 0 };
         var exAll = getSortedExams();
         for (var e = 0; e < exAll.length; e++) if (exAll[e].dateJ === jStr) ev.exams.push(exAll[e]);
 
-        // Daily time-aware tasks for this date
         var dTasks = (state.dailyTasks || []).filter(function (t) { return t && t.dateJ === jStr; });
         for (var dt = 0; dt < dTasks.length; dt++) ev.dailyTasks.push(dTasks[dt]);
 
         var pls = getDayPlanList(jStr);
-        var seenDeckIds = {};
         for (var p = 0; p < pls.length; p++) {
           if (pls[p].deckId && isItemArchived(pls[p].deckId, pls[p].course)) continue;
           ev.plans.push(pls[p]);
-          if (pls[p].deckId) seenDeckIds[pls[p].deckId] = true;
-        }
-        for (var c = 0; c < state.chapters.length; c++) {
-          var ch = state.chapters[c];
-          var itemKey = ch.deckId || ch.flashDeckId || ch.guideId || ch.id;
-          if (isItemArchived(itemKey, ch.course)) continue;
-          if (ch.scheduledJ === jStr && (!ch.deckId || !seenDeckIds[ch.deckId])) {
-            ev.chapters.push({ ch: ch, isAutoRev: false });
-          } else if (ch.autoReviewJ === jStr && !ch.done) {
-            ev.chapters.push({ ch: ch, isAutoRev: true });
-          }
         }
 
-        // GROUP subcategory SR reviews by Deck with PERSIAN titles (no raw English IDs!)
+        // Grouped subcategory SR reviews with PERSIAN titles
         var byDeck = {};
         var srKeys = Object.keys(state.subcatSR || {});
         for (var k = 0; k < srKeys.length; k++) {
@@ -6041,7 +6390,61 @@
           }
         }
         for (var w = 0; w < state.workouts.length; w++) if (state.workouts[w].dateJ === jStr) ev.workouts.push(state.workouts[w]);
+        ev.studyMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[jStr]) || 0;
         return ev;
+      }
+
+      function buildWeeklyBasketCardHTML() {
+        var basket = Array.isArray(state.weeklyBasket) ? state.weeklyBasket : [];
+        var validItems = [], doneCount = 0;
+        for (var i = 0; i < basket.length; i++) {
+          var it = basket[i];
+          var st = getBasketItemLiveStatus(it);
+          if (!st.exists || st.archived) continue;
+          if (st.done) doneCount++;
+          validItems.push({ item: it, st: st, origIdx: i });
+        }
+
+        var rowsHtml = '';
+        if (!validItems.length) {
+          rowsHtml = '<div style="font-size:12px;color:var(--text-muted);padding:10px 6px;">سبد این هفته خالی است؛ ۳ تا ۵ فصل یا جزوه برای این هفته انتخاب کن تا بدون استرسِ تاریخِ ثابت، در اولویت «لقمه الان» قرار بگیرند.</div>';
+        } else {
+          for (var j = 0; j < validItems.length; j++) {
+            var entry = validItems[j], b = entry.item, st = entry.st;
+            var startBtn = '';
+            if (b.kind === 'deck') {
+              startBtn = '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="jump-deck" data-deck="' + escapeHtml(b.refId) + '">شروع</button>';
+            } else if (b.kind === 'flashcard') {
+              startBtn = '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(b.refId) + '" data-onlywrong="0">مرور</button>';
+            } else if (b.kind === 'guide') {
+              startBtn = '<button type="button" class="btn btn-amber btn-xs" style="flex:1;" data-action="open-guide" data-gid="' + escapeHtml(b.refId) + '">مطالعه</button>';
+            }
+            rowsHtml +=
+              '<div class="basket-item-row' + (st.done ? ' done' : '') + '">' +
+                '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);' + (st.done ? 'text-decoration:line-through;' : '') + '">' + escapeHtml(b.title) + '</div>' +
+                '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(st.subtitle || '') + '</div>' +
+                '<div style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:340px;">' +
+                  startBtn +
+                  '<button type="button" class="btn btn-xs ' + (st.done ? 'btn-emerald' : 'btn-neutral') + '" data-action="toggle-basket-done" data-bid="' + escapeHtml(b.id) + '">' + (st.done ? '✓ انجام شد' : 'تیک') + '</button>' +
+                  (j > 0 ? '<button type="button" class="btn btn-xs" data-action="move-basket-top" data-bid="' + escapeHtml(b.id) + '" title="اولویت اول">▲</button>' : '') +
+                  '<button type="button" class="btn btn-danger btn-xs" data-action="remove-basket-item" data-bid="' + escapeHtml(b.id) + '" title="حذف از سبد">×</button>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+
+        return (
+          '<div class="v5-card">' +
+            '<div class="v5-card-head" style="margin-bottom:10px;">' +
+              '<h2 class="v5-card-title">🧺 سبد مطالعه این هفته ' + (validItems.length ? '<span class="badge badge-violet">' + toFaDigits(doneCount) + '/' + toFaDigits(validItems.length) + '</span>' : '') + '</h2>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">' +
+                '<button type="button" class="btn btn-primary btn-xs" data-action="open-weekly-basket-modal">✏️ ویرایش / افزودن به سبد</button>' +
+                (doneCount > 0 ? '<button type="button" class="btn btn-xs" data-action="clear-done-basket">پاکسازی تکمیل‌شده‌ها</button>' : '') +
+              '</div>' +
+            '</div>' +
+            rowsHtml +
+          '</div>'
+        );
       }
 
       function renderTabCalendar() {
@@ -6049,9 +6452,14 @@
         var today = getTodayJStr(), jy = state.calYear, jm = state.calMonth;
         var daysInMonth = jalaliMonthLength(jy, jm), firstWd = getWeekdayJ(jy, jm, 1);
 
-        var monthQuickBtns = [
-          { y: 1405, m: 9, lbl: 'آذر ۰۵' }, { y: 1405, m: 10, lbl: 'دی ۰۵' }, { y: 1405, m: 11, lbl: 'بهمن ۰۵' }
-        ].map(function (mb) {
+        // Dynamic 3 quick month buttons based on current Jalali date (Bug 2.4!)
+        var tObj = getTodayJObj(), quickMonths = [];
+        for (var qm = 0; qm < 3; qm++) {
+          var totalM = (tObj.jy * 12 + (tObj.jm - 1)) + qm;
+          var qy = Math.floor(totalM / 12), qmm = (totalM % 12) + 1;
+          quickMonths.push({ y: qy, m: qmm, lbl: JALALI_MONTHS[qmm - 1] + ' ' + toFaDigits(String(qy).slice(-2)) });
+        }
+        var monthQuickBtns = quickMonths.map(function (mb) {
           return '<button type="button" class="btn btn-xs' + (jy === mb.y && jm === mb.m ? ' btn-primary' : '') + '" data-action="set-cal-month" data-y="' + mb.y + '" data-m="' + mb.m + '">' + mb.lbl + '</button>';
         }).join('');
 
@@ -6064,9 +6472,10 @@
           var icons = '';
           if (ev.exams.length) icons += '<span>🎯</span>';
           if (ev.dailyTasks.length) icons += '<span>📌</span>';
-          if (ev.plans.length || ev.chapters.some(function (x) { return !x.isAutoRev; })) icons += '<span>📘</span>';
-          if (ev.srDeckGroups.length || ev.flashReviews.length || ev.chapters.some(function (x) { return x.isAutoRev; })) icons += '<span>🔁</span>';
+          if (ev.plans.length) icons += '<span>📘</span>';
+          if (ev.srDeckGroups.length || ev.flashReviews.length) icons += '<span>🔁</span>';
           if (ev.workouts.length) icons += '<span>🏋️‍♂️</span>';
+          else if (ev.studyMins > 0 && diffDaysJ(today, dStr) < 0) icons += '<span>✓</span>';
           cellsHtml +=
             '<div class="' + cls + '" data-action="select-cal-day" data-date="' + dStr + '">' +
               '<div class="cal-day-num" style="justify-content:center;"><span>' + toFaDigits(day) + '</span></div>' +
@@ -6098,7 +6507,7 @@
           }
         }
 
-        // 3) Grouped Reviews (Persian titles, 1 card per chapter!)
+        // 3) Grouped Reviews (Persian titles, 1 card per chapter)
         if (selEv.srDeckGroups.length || selEv.flashReviews.length) {
           selItemsHtml += '<div class="agenda-sec-lbl">مرورهای سررسید این روز</div>';
           for (var ri = 0; ri < selEv.srDeckGroups.length; ri++) {
@@ -6129,9 +6538,9 @@
           }
         }
 
-        // 4) Planned Study Items (Unified, Deduplicated)
-        if (selEv.plans.length || selEv.chapters.length) {
-          selItemsHtml += '<div class="agenda-sec-lbl">برنامه مطالعه این روز</div>';
+        // 4) Explicitly added day plans (Manual user choices only!)
+        if (selEv.plans.length) {
+          selItemsHtml += '<div class="agenda-sec-lbl">مباحث ثبت‌شده برای این روز</div>';
           for (var pi = 0; pi < selEv.plans.length; pi++) {
             var pl = selEv.plans[pi];
             selItemsHtml +=
@@ -6143,31 +6552,24 @@
                 '</div>' +
               '</div>';
           }
-          for (var ci = 0; ci < selEv.chapters.length; ci++) {
-            var entry = selEv.chapters[ci], sch = entry.ch;
-            var itemKeyC = sch.deckId || sch.flashDeckId || sch.guideId || sch.id;
-            var startBtn = sch.deckId
-              ? '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="jump-deck" data-deck="' + escapeHtml(sch.deckId) + '">شروع</button>'
-              : (sch.flashDeckId ? '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(sch.flashDeckId) + '" data-onlywrong="0">شروع فلش‌کارت</button>'
-              : (sch.guideId ? '<button type="button" class="btn btn-amber btn-xs" style="flex:1;" data-action="open-guide" data-gid="' + escapeHtml(sch.guideId) + '">مطالعه جزوه</button>' : ''));
-            selItemsHtml +=
-              '<div class="agenda-item">' +
-                '<div style="font-size:13px;font-weight:800;">' + (entry.isAutoRev ? '🔁 ' : '📘 ') + escapeHtml(sch.title) + '</div>' +
-                '<div style="display:flex;gap:6px;max-width:280px;width:100%;justify-content:center;">' +
-                  startBtn +
-                  '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="toggle-archive-item" data-iid="' + escapeHtml(itemKeyC) + '">× کنار گذاشتن</button>' +
-                '</div>' +
-              '</div>';
-          }
         }
 
-        if (selEv.workouts.length) {
-          selItemsHtml += '<div class="agenda-item" style="border-color:rgba(52,211,153,0.45);"><div style="font-size:12.5px;font-weight:800;color:#6ee7b7;">✓ ورزش این روز ثبت شده</div></div>';
+        // 5) Logged Performance Summary for that day
+        if (selEv.studyMins > 0 || selEv.workouts.length) {
+          selItemsHtml +=
+            '<div class="agenda-item" style="border-color:rgba(52,211,153,0.42);">' +
+              '<div style="font-size:12.5px;font-weight:800;color:#6ee7b7;">' +
+                (selEv.studyMins > 0 ? ('⏱️ مطالعه ثبت‌شده: ' + formatStudyMinutes(selEv.studyMins)) : '') +
+                (selEv.studyMins > 0 && selEv.workouts.length ? ' • ' : '') +
+                (selEv.workouts.length ? '✓ ورزش ثبت‌شده' : '') +
+              '</div>' +
+            '</div>';
         }
         if (!selItemsHtml) selItemsHtml = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">رویدادی در این روز ثبت نشده است.</div>';
 
         container.innerHTML =
           buildExamCountdownCardHTML() +
+          buildWeeklyBasketCardHTML() +
           '<div class="card center-card">' +
             '<div class="card-head">' +
               '<h2 class="card-title">' + JALALI_MONTHS[jm - 1] + ' ' + toFaDigits(jy) + '</h2>' +
@@ -6182,9 +6584,9 @@
             '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border-main);text-align:center;">' +
               '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:9px;">' + formatJFull(state.selectedDayJ) + '</div>' +
               '<div class="eq-grid-3" style="max-width:440px;margin:0 auto 12px auto;">' +
-                '<button type="button" class="btn btn-amber btn-xs" data-action="open-auto-schedule-modal">⚡ چیدمان خودکار</button>' +
-                '<button type="button" class="btn btn-primary btn-xs" data-action="open-add-topic" data-date="' + escapeHtml(state.selectedDayJ) + '">➕ مبحث</button>' +
                 '<button type="button" class="btn btn-neutral btn-xs" data-action="open-daily-task-modal" data-date="' + escapeHtml(state.selectedDayJ) + '">📌 کار مهم</button>' +
+                '<button type="button" class="btn btn-primary btn-xs" data-action="open-add-topic" data-date="' + escapeHtml(state.selectedDayJ) + '">➕ مبحث روز</button>' +
+                '<button type="button" class="btn btn-amber btn-xs" data-action="open-exam-modal" data-date="' + escapeHtml(state.selectedDayJ) + '">🎯 امتحان</button>' +
               '</div>' +
               selItemsHtml +
             '</div>' +
@@ -6231,27 +6633,22 @@
         var periodAvgFocus = focusActiveDays > 0 ? Math.round(focusSum / focusActiveDays) : 0;
 
         var periodAnswered = 0, periodCorrect = 0;
-        for (var rh = 0; rh < state.roundHistory.length; rh++) {
-          var h = state.roundHistory[rh];
-          if (h && dateSet[h.dateJ]) {
-            periodAnswered += (h.correct || 0) + (h.wrong || 0);
-            periodCorrect += (h.correct || 0);
+        var dStatsMap = state.dailyStatsByDayJ || {};
+        var countedDates = {};
+        for (var dsi = 0; dsi < dates.length; dsi++) {
+          var dsKey = dates[dsi];
+          var dEntry = dStatsMap[dsKey];
+          if (dEntry && dEntry.answered > 0) {
+            periodAnswered += dEntry.answered;
+            periodCorrect += (dEntry.correct || 0);
+            countedDates[dsKey] = true;
           }
         }
-        if (dateSet[today]) {
-          var decksAll = getAllDecks();
-          for (var d = 0; d < decksAll.length; d++) {
-            if (state.deckPendingReset[decksAll[d].id]) continue;
-            var ds = computeDeckStats(decksAll[d]);
-            periodAnswered += ds.answered;
-            periodCorrect += ds.correct;
-          }
-          var fDecksAll = getAllFlashDecks();
-          for (var fd = 0; fd < fDecksAll.length; fd++) {
-            if (state.flashPendingReset[fDecksAll[fd].id]) continue;
-            var fds = computeFlashDeckStats(fDecksAll[fd]);
-            periodAnswered += fds.answered;
-            periodCorrect += fds.known;
+        for (var rh = 0; rh < state.roundHistory.length; rh++) {
+          var h = state.roundHistory[rh];
+          if (h && dateSet[h.dateJ] && !countedDates[h.dateJ]) {
+            periodAnswered += (h.correct || 0) + (h.wrong || 0);
+            periodCorrect += (h.correct || 0);
           }
         }
         var periodAcc = periodAnswered > 0 ? Math.round((periodCorrect / periodAnswered) * 100) : 0;
@@ -6721,6 +7118,7 @@
 
         document.getElementById('pickerCourseSel').addEventListener('change', populatePickerDecks);
         document.getElementById('pickerDeckSel').addEventListener('change', populatePickerSubcats);
+        document.getElementById('wbCourseFilterSel').addEventListener('change', renderWeeklyBasketPickerList);
 
         // Toggle whole-deck checkbox vs individual subcat checkboxes
         document.getElementById('pickerSubcatBox').addEventListener('change', function (e) {
@@ -6802,12 +7200,11 @@
             if (imported) {
               state.flashDecks.push(imported);
               state.chapters.push({ id: 'ch_fc_' + imported.id, deckId: null, flashDeckId: imported.id, title: imported.shortTitle, course: imported.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(imported.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-              autoScheduleForExams();
-              state.activeFlashDeckId = imported.id;
+                    state.activeFlashDeckId = imported.id;
               state.quizMode = 'flashcard';
               state.flashFilter = 'all';
               state.activeTab = 'quiz';
-              saveState(); renderAll();
+              saveState(true); renderAll();
               showToast('🗂️ بسته فلش‌کارت «' + imported.shortTitle + '» (' + toFaDigits(imported.cards.length) + ' کارت) اضافه شد!', 'success');
             } else {
               showToast('❌ فرمت فایل فلش‌کارت معتبر نیست (JSON یا خطوط «پرسش | پاسخ»).', 'error');
@@ -6863,7 +7260,7 @@
                   'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
                   'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
                   'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
-                  'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'lastBackupJ'
+                  'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'weeklyBasket', 'dailyStatsByDayJ', 'lastBackupJ'
                 ];
                 for (var ki = 0; ki < keysToMerge.length; ki++) {
                   var kName = keysToMerge[ki];
@@ -6886,7 +7283,7 @@
               } else if (parsed.state) {
                 state = migrateFromRaw(parsed.state);
                 if (Array.isArray(parsed.decks) || Array.isArray(parsed.guides)) mergeVaultPayload(parsed, true);
-                saveState();
+                saveState(true);
                 renderAll();
                 showToast('⬆️ بکاپ کامل با موفقیت بازیابی شد!', 'success');
               } else if (Array.isArray(parsed.decks) || Array.isArray(parsed.guides) || Array.isArray(parsed.flashDecks)) {
@@ -6993,13 +7390,6 @@
           })) return;
           return;
         }
-        if (act === '__unused_open_qb') {
-          state.quizMode = 'qbank';
-          state.activeDeckId = el.getAttribute('data-deck');
-          state.quizFilter = 'all';
-          state.quizView = 'active';
-          pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
-        }
         if (act === 'open-flash-deck') {
           var _fdkId = el.getAttribute('data-fdeck');
           if (!checkConditionalGate(function () {
@@ -7078,15 +7468,13 @@
         if (act === 'start-review-subcat') {
           var rDeck = getDeckById(el.getAttribute('data-deck')), rCat = el.getAttribute('data-cat');
           if (!rDeck) return;
-          prepareFreshForReview(rDeck, rCat, false);
-          state.quizMode = 'qbank';
-          state.activeDeckId = rDeck.id;
-          state.quizFilter = rCat;
-          state.activeBite = null;
-          state.quizView = 'active';
-          state.selectedQuizCourse = mapLegacyTrack(rDeck.track);
-          state.activeTab = 'quiz';
-          saveState(); renderAll(); window.scrollTo(0, 0); return;
+          checkConditionalGate(function () {
+            prepareFreshForReview(rDeck, rCat, false);
+            state.quizMode = 'qbank'; state.activeDeckId = rDeck.id; state.quizFilter = rCat; state.activeBite = null;
+            state.quizView = 'active'; state.selectedQuizCourse = mapLegacyTrack(rDeck.track); state.activeTab = 'quiz';
+            pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+          });
+          return;
         }
         if (act === 'start-review-wrong') {
           var wDeck = getDeckById(el.getAttribute('data-deck')), wCat = el.getAttribute('data-cat');
@@ -7094,17 +7482,15 @@
           var srKey = wDeck.id + '::' + wCat, sr = state.subcatSR[srKey];
           var wIds = (sr && Array.isArray(sr.wrongQIds) && sr.wrongQIds.length) ? sr.wrongQIds.slice() : getDeckLastWrong(wDeck.id);
           if (!wIds.length) { showToast('سؤال غلطی برای این زیرمبحث ثبت نشده است.', 'info'); return; }
-          prepareFreshForReview(wDeck, wCat, true);
-          var catTitle = wCat;
-          for (var ci = 0; ci < wDeck.categories.length; ci++) if (wDeck.categories[ci].id === wCat) catTitle = wDeck.categories[ci].title;
-          state.quizMode = 'qbank';
-          state.activeDeckId = wDeck.id;
-          state.activeBite = { deckId: wDeck.id, qIds: wIds, label: 'مرور غلط‌های: ' + catTitle, reason: 'فقط سؤالات غلط دور قبل' };
-          state.quizFilter = 'bite';
-          state.quizView = 'active';
-          state.selectedQuizCourse = mapLegacyTrack(wDeck.track);
-          state.activeTab = 'quiz';
-          saveState(); renderAll(); window.scrollTo(0, 0); return;
+          checkConditionalGate(function () {
+            prepareFreshForReview(wDeck, wCat, true);
+            var catTitle = getCategoryPersianTitle(wDeck, wCat);
+            state.quizMode = 'qbank'; state.activeDeckId = wDeck.id;
+            state.activeBite = { deckId: wDeck.id, qIds: wIds, label: 'مرور غلط‌های: ' + catTitle, reason: 'فقط سؤالات غلط دور قبل' };
+            state.quizFilter = 'bite'; state.quizView = 'active'; state.selectedQuizCourse = mapLegacyTrack(wDeck.track); state.activeTab = 'quiz';
+            pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+          });
+          return;
         }
 
         // TAB 2: QUIZ & HTML IMPORT
@@ -7134,27 +7520,29 @@
           if (ans[qId] !== undefined) return;
           ans[qId] = optIdx;
 
-          // Record persistent lifetime coverage + daily count
           if (!state.everAnsweredByDeck[dId]) state.everAnsweredByDeck[dId] = {};
           state.everAnsweredByDeck[dId][qId] = true;
-          var todayStr = getTodayJStr();
-          state.dailyCountsJ[todayStr] = (state.dailyCountsJ[todayStr] || 0) + 1;
-          state.qSinceLastWorkoutGate = (state.qSinceLastWorkoutGate || 0) + 1;
-          var mwChk = getTodayMicroWorkoutState();
-          if (state.settings && state.settings.gateStudyWorkout && !mwChk.isRest && mwChk.nextIdx !== -1 && state.qSinceLastWorkoutGate >= 10) {
-            state.pendingWorkoutGate = true;
-            state.qSinceLastWorkoutGate = 0;
-          }
-          touchAutoStudy();
 
-          // Update subcategory live SR + Automatic Due Review Queue
+          var isCorrQ = false;
           for (var qi = 0; qi < dk.questions.length; qi++) {
             if (dk.questions[qi].id === qId) {
-              recordAutoReviewOutcome('q', dk.id, qId, optIdx === dk.questions[qi].correct);
+              isCorrQ = (optIdx === dk.questions[qi].correct);
+              recordAutoReviewOutcome('q', dk.id, qId, isCorrQ);
               updateSubcatSRFor(dk, dk.questions[qi].category, false);
               break;
             }
           }
+
+          var isFreshToday = recordDailyAnswerStat('q::' + dId + '::' + qId, isCorrQ);
+          if (isFreshToday) {
+            state.qSinceLastWorkoutGate = (state.qSinceLastWorkoutGate || 0) + 1;
+            var mwChk = getTodayMicroWorkoutState();
+            if (state.settings && state.settings.gateStudyWorkout && !mwChk.isRest && mwChk.nextIdx !== -1 && state.qSinceLastWorkoutGate >= 10) {
+              state.pendingWorkoutGate = true;
+              state.qSinceLastWorkoutGate = 0;
+            }
+          }
+          touchAutoStudy();
 
           // AUTO-COMPLETE when all questions of this deck are answered!
           var stNow = computeDeckStats(dk);
@@ -7167,20 +7555,30 @@
 
           saveState();
           renderHeaderAndCountdowns();
-          renderTabQuiz();
+          updateSingleQuestionInDOM(dk, qId);
           return;
         }
 
         if (act === 'reset-q') {
           var rdId = el.getAttribute('data-deck'), rqId = Number(el.getAttribute('data-qid'));
+          var rDk = getDeckById(rdId);
           delete getDeckAnswers(rdId)[rqId];
-          saveState(); renderHeaderAndCountdowns(); renderTabQuiz(); return;
+          state.deckPendingReset[rdId] = false;
+          saveState();
+          renderHeaderAndCountdowns();
+          if (rDk) updateSingleQuestionInDOM(rDk, rqId);
+          else renderTabQuiz();
+          return;
         }
         if (act === 'toggle-star') {
           var sdId = el.getAttribute('data-deck'), sqId = Number(el.getAttribute('data-qid'));
+          var sDk = getDeckById(sdId);
           var stArr = getDeckStarred(sdId), pos = stArr.indexOf(sqId);
           if (pos > -1) stArr.splice(pos, 1); else stArr.push(sqId);
-          saveState(); renderTabQuiz(); return;
+          saveState();
+          if (sDk) updateSingleQuestionInDOM(sDk, sqId);
+          else renderTabQuiz();
+          return;
         }
         if (act === 'ask-gemini-q') {
           var gDk = getDeckById(el.getAttribute('data-deck')), gqId = Number(el.getAttribute('data-qid'));
@@ -7239,16 +7637,15 @@
         if (act === 'open-exam-modal') { openExamModal(el.getAttribute('data-date') || getTodayJStr()); return; }
         if (act === 'submit-new-exam') {
           var exTit = (document.getElementById('examTitleInp').value || '').trim();
-          var exDt = (document.getElementById('examDateInp').value || '').trim();
+          var exDtP = parseJStr(document.getElementById('examDateInp').value || ''); var exDt = exDtP ? jToStr(exDtP.jy, exDtP.jm, exDtP.jd) : '';
           var exCls = document.getElementById('examColorSel').value || 'exam-cd-teal';
           var exCourse = document.getElementById('examCourseSel') ? document.getElementById('examCourseSel').value : 'all';
           if (!exTit) { showToast('عنوان امتحان را وارد کن.', 'error'); return; }
           if (!parseJStr(exDt)) { showToast('فرمت تاریخ شمسی باید YYYY-MM-DD باشد (مثلاً 1405-09-09).', 'error'); return; }
           state.exams.push({ id: 'ex_usr_' + Date.now(), title: exTit, shortName: exTit, dateJ: exDt, cls: exCls, courses: [exCourse], custom: true });
           state.ui.examsOpen = true;
-          var schCnt = autoScheduleForExams();
           saveState(); closeAllModals(); renderAll();
-          showToast('امتحان «' + exTit + '» ثبت شد' + (schCnt ? ' و برنامه مطالعه و دوره تا ۱ روز قبل امتحان چیده شد.' : '.'), 'success'); return;
+          showToast('🎯 امتحان «' + exTit + '» در روزشمار و تقویم ثبت شد.', 'success'); return;
         }
         if (act === 'delete-exam') {
           var delExId = el.getAttribute('data-exid');
@@ -7295,13 +7692,12 @@
             };
             state.flashDecks.push(newFc);
             state.chapters.push({ id: 'ch_fc_' + newFc.id, deckId: null, flashDeckId: newFc.id, title: newFc.shortTitle, course: newFc.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(newFc.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-            autoScheduleForExams();
-            state.activeFlashDeckId = newFc.id;
+                state.activeFlashDeckId = newFc.id;
             state.quizMode = 'flashcard';
             state.quizView = 'active';
             state.selectedQuizCourse = newFc.course;
             state.flashFilter = 'all';
-            saveState(); closeAllModals(); renderAll();
+            saveState(true); closeAllModals(); renderAll();
             showToast('⚡ بسته فلش‌کارت با ' + toFaDigits(genCards.length) + ' کارت ساخته شد!', 'success'); return;
           } else {
             var fCourse = document.getElementById('fcDeckCourseSel').value || 'urology';
@@ -7319,13 +7715,12 @@
             };
             state.flashDecks.push(newFD);
             state.chapters.push({ id: 'ch_fc_' + newFD.id, deckId: null, flashDeckId: newFD.id, title: newFD.shortTitle, course: newFD.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(newFD.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-            autoScheduleForExams();
-            state.activeFlashDeckId = newFD.id;
+                state.activeFlashDeckId = newFD.id;
             state.quizMode = 'flashcard';
             state.quizView = 'active';
             state.selectedQuizCourse = newFD.course;
             state.flashFilter = 'all';
-            saveState(); closeAllModals(); renderAll();
+            saveState(true); closeAllModals(); renderAll();
             showToast('🗂️ بسته «' + newFD.shortTitle + '» ساخته شد (' + toFaDigits(initCards.length) + ' کارت)!', 'success'); return;
           }
         }
@@ -7341,13 +7736,13 @@
             var hn = (document.getElementById('fcSingleHintInp').value || '').trim();
             if (!fr || !bk) { showToast('هر دو بخش روی کارت و پشت کارت را پر کن.', 'error'); return; }
             tgtFD.cards.push({ id: maxId + 1, front: fr, back: bk, hint: hn });
-            saveState(); closeAllModals(); renderAll();
+            saveState(true); closeAllModals(); renderAll();
             showToast('🃏 کارت جدید اضافه شد!', 'success'); return;
           } else {
             var added = parseBulkFlashcardsText(document.getElementById('fcBulkCardsTa').value || '', maxId + 1);
             if (!added.length) { showToast('هیچ خط معتبری با فرمت «روی کارت | پشت کارت» پیدا نشد.', 'error'); return; }
             for (var ai = 0; ai < added.length; ai++) tgtFD.cards.push(added[ai]);
-            saveState(); closeAllModals(); renderAll();
+            saveState(true); closeAllModals(); renderAll();
             showToast('🃏 ' + toFaDigits(added.length) + ' کارت جدید اضافه شد!', 'success'); return;
           }
         }
@@ -7364,10 +7759,7 @@
           var fAns = getFlashAnswers(gdId);
           var wasNew = !fAns[gcId];
           fAns[gcId] = grd;
-          if (wasNew) {
-            var tStr = getTodayJStr();
-            state.dailyCountsJ[tStr] = (state.dailyCountsJ[tStr] || 0) + 1;
-          }
+          recordDailyAnswerStat('fc::' + gdId + '::' + gcId, grd === 'known');
           touchAutoStudy();
           recordAutoReviewOutcome('fc', gFD.id, gcId, grd === 'known');
           updateFlashSRFor(gFD, false);
@@ -7384,6 +7776,7 @@
           var rfdId = el.getAttribute('data-fdeck'), rfcId = Number(el.getAttribute('data-cid'));
           delete getFlashAnswers(rfdId)[rfcId];
           delete flashFlippedMap[rfdId + '::' + rfcId];
+          state.flashPendingReset[rfdId] = false;
           saveState(); renderHeaderAndCountdowns(); renderTabQuiz(); return;
         }
         if (act === 'toggle-fc-star') {
@@ -7398,7 +7791,7 @@
           if (!dfdObj) return;
           dfdObj.cards = dfdObj.cards.filter(function (c) { return c.id !== dfcId; });
           delete getFlashAnswers(dfdId)[dfcId];
-          saveState(); renderAll(); showToast('کارت حذف شد.', 'info'); return;
+          saveState(true); renderAll(); showToast('کارت حذف شد.', 'info'); return;
         }
         if (act === 'delete-flash-deck') {
           v6Ui.studyMenuOpen = false;
@@ -7416,7 +7809,7 @@
           state.activeFlashDeckId = state.flashDecks.length ? state.flashDecks[0].id : '';
           state.flashFilter = 'all';
           state.quizView = 'chapters';
-          saveState(); renderAll(); showToast('بسته فلش‌کارت حذف شد.', 'info'); return;
+          saveState(true); renderAll(); showToast('بسته فلش‌کارت حذف شد.', 'info'); return;
         }
         if (act === 'start-fresh-flash-round') { v6Ui.studyMenuOpen = false; 
           var ffDk = getFlashDeckById(el.getAttribute('data-fdeck'));
@@ -7431,14 +7824,14 @@
           var rfDk = getFlashDeckById(el.getAttribute('data-fdeck'));
           var onlyW = el.getAttribute('data-onlywrong') === '1';
           if (!rfDk) return;
-          prepareFreshFlashReview(rfDk, onlyW);
-          state.activeFlashDeckId = rfDk.id;
-          state.quizMode = 'flashcard';
-          state.flashFilter = onlyW ? 'prev_wrong' : 'all';
-          state.quizView = 'active';
-          state.selectedQuizCourse = mapLegacyTrack(rfDk.course);
-          state.activeTab = 'quiz';
-          saveState(); renderAll(); window.scrollTo(0, 0); return;
+          checkConditionalGate(function () {
+            prepareFreshFlashReview(rfDk, onlyW);
+            state.activeFlashDeckId = rfDk.id; state.quizMode = 'flashcard';
+            state.flashFilter = onlyW ? 'prev_wrong' : 'all'; state.quizView = 'active';
+            state.selectedQuizCourse = mapLegacyTrack(rfDk.course); state.activeTab = 'quiz';
+            pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+          });
+          return;
         }
         if (act === 'export-flash-deck') { v6Ui.studyMenuOpen = false; 
           var exFd = getFlashDeckById(el.getAttribute('data-fdeck'));
@@ -7462,7 +7855,7 @@
           state.activeDeckId = getAllDecks().length ? getAllDecks()[0].id : '';
           state.quizFilter = 'all';
           state.quizView = 'chapters';
-          saveState(); renderAll(); showToast('فصل حذف شد.', 'info'); return;
+          saveState(true); renderAll(); showToast('فصل حذف شد.', 'info'); return;
         }
 
         // TAB 3: CALENDAR, PICKER & REORDERING
@@ -7516,7 +7909,7 @@
         if (act === 'submit-picker-topic') {
           if (pickerMode === 'quiz') {
             var dIdP = document.getElementById('pickerDeckSel').value;
-            var dtP = (document.getElementById('pickerQuizDateInp').value || '').trim();
+            var dtPO = parseJStr(document.getElementById('pickerQuizDateInp').value || ''); var dtP = dtPO ? jToStr(dtPO.jy, dtPO.jm, dtPO.jd) : '';
             var dkP = getDeckById(dIdP);
             if (!dkP) { showToast('ابتدا یک فصل انتخاب کن.', 'error'); return; }
             if (!parseJStr(dtP)) { showToast('فرمت تاریخ شمسی باید YYYY-MM-DD باشد.', 'error'); return; }
@@ -7540,7 +7933,7 @@
             var mc = document.getElementById('manualCourseSel').value;
             var mch = (document.getElementById('manualChapterInp').value || '').trim();
             var msub = (document.getElementById('manualSubtopicInp').value || '').trim();
-            var mdt = (document.getElementById('manualDateInp').value || '').trim();
+            var mdtO = parseJStr(document.getElementById('manualDateInp').value || ''); var mdt = mdtO ? jToStr(mdtO.jy, mdtO.jm, mdtO.jd) : '';
             if (!mch) { showToast('عنوان فصل را وارد کن.', 'error'); return; }
             if (!parseJStr(mdt)) { showToast('فرمت تاریخ شمسی باید YYYY-MM-DD باشد.', 'error'); return; }
             var fullTitle = msub ? (mch + ' — ' + msub) : mch;
@@ -7581,16 +7974,26 @@
           saveState(); renderAll(); return;
         }
         if (act === 'jump-deck') {
-          var jDk = getDeckById(el.getAttribute('data-deck'));
-          if (jDk && state.deckPendingReset[jDk.id]) prepareFreshForReview(jDk, null, false);
-          state.quizMode = 'qbank'; state.activeDeckId = el.getAttribute('data-deck'); state.quizFilter = 'all'; state.quizView = 'active'; if (jDk) state.selectedQuizCourse = mapLegacyTrack(jDk.track); state.activeTab = 'quiz';
-          saveState(); renderAll(); window.scrollTo(0, 0); return;
+          var jDkId = el.getAttribute('data-deck'), jDk = getDeckById(jDkId);
+          if (!jDk) return;
+          checkConditionalGate(function () {
+            if (state.deckPendingReset[jDk.id]) prepareFreshForReview(jDk, null, false);
+            state.quizMode = 'qbank'; state.activeDeckId = jDkId; state.quizFilter = 'all'; state.quizView = 'active';
+            state.selectedQuizCourse = mapLegacyTrack(jDk.track); state.activeTab = 'quiz';
+            pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+          });
+          return;
         }
         if (act === 'jump-subcat') {
-          var jDk2 = getDeckById(el.getAttribute('data-deck'));
-          if (jDk2 && state.deckPendingReset[jDk2.id]) prepareFreshForReview(jDk2, el.getAttribute('data-cat'), false);
-          state.quizMode = 'qbank'; state.activeDeckId = el.getAttribute('data-deck'); state.quizFilter = el.getAttribute('data-cat'); state.quizView = 'active'; if (jDk2) state.selectedQuizCourse = mapLegacyTrack(jDk2.track); state.activeTab = 'quiz';
-          saveState(); renderAll(); window.scrollTo(0, 0); return;
+          var jDkId2 = el.getAttribute('data-deck'), jCat2 = el.getAttribute('data-cat'), jDk2 = getDeckById(jDkId2);
+          if (!jDk2) return;
+          checkConditionalGate(function () {
+            if (state.deckPendingReset[jDk2.id]) prepareFreshForReview(jDk2, jCat2, false);
+            state.quizMode = 'qbank'; state.activeDeckId = jDkId2; state.quizFilter = jCat2; state.quizView = 'active';
+            state.selectedQuizCourse = mapLegacyTrack(jDk2.track); state.activeTab = 'quiz';
+            pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+          });
+          return;
         }
 
         // TAB 4
@@ -7606,8 +8009,8 @@
           }
           var lightPayload = {
             backupType: 'progress_only',
-            version: '6.5',
-            app: 'BehdadPlanner_v6.5',
+            version: '6.7',
+            app: 'BehdadPlanner_v6.7',
             exportedAt: new Date().toISOString(),
             exportedJ: getTodayJStr(),
             progress: {
@@ -7646,6 +8049,8 @@
               qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
               archivedCourses: state.archivedCourses || [],
               archivedItems: state.archivedItems || {},
+              weeklyBasket: state.weeklyBasket || [],
+              dailyStatsByDayJ: state.dailyStatsByDayJ || {},
               lastBackupJ: state.lastBackupJ,
               chapterProgress: chProg
             }
@@ -7659,7 +8064,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.5', app: 'BehdadPlanner_v6.5', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.7', app: 'BehdadPlanner_v6.7', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
@@ -7736,22 +8141,84 @@
           }
           v6Ui.bulkMode = false;
           v6Ui.bulkSelected = {};
-          saveState(); renderAll();
+          saveState(true); renderAll();
           showToast('🗑️ ' + toFaDigits(delIds.length) + ' مورد با موفقیت حذف شد.', 'info');
           return;
         }
-        if (act === 'open-auto-schedule-modal') {
-          document.getElementById('autoScheduleModal').classList.remove('is-hidden');
+        if (act === 'open-weekly-basket-modal') {
+          populateWeeklyBasketModal();
+          document.getElementById('wbManualInp').value = '';
+          document.getElementById('weeklyBasketModal').classList.remove('is-hidden');
           pushNavHistory();
           return;
         }
-        if (act === 'confirm-smart-auto-schedule') {
-          var paceVal = document.getElementById('asPaceSel').value || '1';
-          var startVal = document.getElementById('asStartSel').value || 'today';
-          var cntSch = runSmartAutoSchedule(paceVal, startVal);
-          saveState(); closeAllModals(); renderAll();
-          showToast(cntSch > 0 ? ('⚡ ' + toFaDigits(cntSch) + ' مبحث فعال بدون تداخل روی تقویم چیده شد!') : 'همه مباحث فعال تکمیل یا بایگانی شده‌اند.', cntSch > 0 ? 'success' : 'info');
+        if (act === 'toggle-basket-ref') {
+          var bKind2 = el.getAttribute('data-kind'), bRefId = el.getAttribute('data-refid'), bCourse2 = el.getAttribute('data-course');
+          if (!Array.isArray(state.weeklyBasket)) state.weeklyBasket = [];
+          var existIdx = -1;
+          for (var bxi = 0; bxi < state.weeklyBasket.length; bxi++) {
+            if (state.weeklyBasket[bxi].kind === bKind2 && state.weeklyBasket[bxi].refId === bRefId) { existIdx = bxi; break; }
+          }
+          if (existIdx !== -1) {
+            state.weeklyBasket.splice(existIdx, 1);
+          } else {
+            var bTitle = '';
+            if (bKind2 === 'deck') { var bd2 = getDeckById(bRefId); bTitle = bd2 ? (bd2.shortTitle || bd2.title) : ''; }
+            else if (bKind2 === 'guide') { var bg2 = getGuideById(bRefId); bTitle = bg2 ? (bg2.shortTitle || bg2.title) : ''; }
+            else if (bKind2 === 'flashcard') { var bf2 = getFlashDeckById(bRefId); bTitle = bf2 ? (bf2.shortTitle || bf2.title) : ''; }
+            if (bTitle) {
+              state.weeklyBasket.push({ id: 'wb_' + Date.now() + '_' + Math.floor(Math.random() * 999), kind: bKind2, refId: bRefId, course: bCourse2, title: bTitle, done: false });
+            }
+          }
+          mentalSkipIdx = 0;
+          saveState();
+          renderWeeklyBasketPickerList();
+          renderTabCalendar();
           return;
+        }
+        if (act === 'add-manual-basket-item') {
+          var mTxt = (document.getElementById('wbManualInp').value || '').trim();
+          if (!mTxt) { showToast('عنوان مبحث دستی را وارد کن.', 'error'); return; }
+          if (!Array.isArray(state.weeklyBasket)) state.weeklyBasket = [];
+          state.weeklyBasket.push({ id: 'wb_m_' + Date.now(), kind: 'manual', refId: '', course: 'internal', title: mTxt, done: false });
+          document.getElementById('wbManualInp').value = '';
+          saveState(); renderTabCalendar();
+          showToast('🧺 به سبد این هفته اضافه شد!', 'success');
+          return;
+        }
+        if (act === 'toggle-basket-done') {
+          var bidT = el.getAttribute('data-bid');
+          for (var bti = 0; bti < (state.weeklyBasket || []).length; bti++) {
+            if (state.weeklyBasket[bti].id === bidT) {
+              state.weeklyBasket[bti].done = !state.weeklyBasket[bti].done;
+              break;
+            }
+          }
+          saveState(); renderAll(); return;
+        }
+        if (act === 'move-basket-top') {
+          var bidM = el.getAttribute('data-bid');
+          for (var bmi = 1; bmi < (state.weeklyBasket || []).length; bmi++) {
+            if (state.weeklyBasket[bmi].id === bidM) {
+              var mv = state.weeklyBasket.splice(bmi, 1)[0];
+              state.weeklyBasket.unshift(mv);
+              break;
+            }
+          }
+          mentalSkipIdx = 0;
+          saveState(); renderTabCalendar();
+          showToast('اولویت اول سبد هفته شد ✓', 'success'); return;
+        }
+        if (act === 'remove-basket-item') {
+          var bidR = el.getAttribute('data-bid');
+          state.weeklyBasket = (state.weeklyBasket || []).filter(function (x) { return x.id !== bidR; });
+          mentalSkipIdx = 0;
+          saveState(); renderAll(); return;
+        }
+        if (act === 'clear-done-basket') {
+          state.weeklyBasket = (state.weeklyBasket || []).filter(function (x) { return !getBasketItemLiveStatus(x).done; });
+          saveState(); renderAll();
+          showToast('موارد تکمیل‌شده از سبد پاک شدند.', 'info'); return;
         }
         if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
@@ -7800,7 +8267,7 @@
         }
         if (act === 'submit-daily-task') {
           var tTit = (document.getElementById('dtTitleInp').value || '').trim();
-          var tDt = (document.getElementById('dtDateInp').value || '').trim();
+          var tDtP = parseJStr(document.getElementById('dtDateInp').value || ''); var tDt = tDtP ? jToStr(tDtP.jy, tDtP.jm, tDtP.jd) : '';
           var tTm = (document.getElementById('dtTimeInp').value || '17:00').trim();
           var tPr = document.getElementById('dtPrioritySel').value || 'normal';
           if (!tTit) { showToast('عنوان کار را وارد کن.', 'error'); return; }
@@ -7899,7 +8366,7 @@
           saveState(); closeAllModals(); renderAll();
           showToast('🎯 هدف هفتگی و تقسیم ورزشی ثبت شد!', 'success'); return;
         }
-        if (act === 'start-auto-review') { launchAutoReviewSession(el.getAttribute('data-all') === '1'); return; }
+        if (act === 'start-auto-review') { var _incAll = el.getAttribute('data-all') === '1'; checkConditionalGate(function () { launchAutoReviewSession(_incAll); }); return; }
         if (act === 'clear-auto-review') { state.autoReviewQueue = {}; saveState(); renderAll(); showToast('صف مرور خودکار پاکسازی شد.', 'info'); return; }
         if (act === 'toggle-v6-ctx') { v6Ui.ctxOpen = !v6Ui.ctxOpen; renderTabNext(); return; }
         if (act === 'toggle-v6-agenda') { v6Ui.agendaOpen = !v6Ui.agendaOpen; renderTabNext(); return; }
@@ -7968,7 +8435,7 @@
           state.studyGuides = (state.studyGuides || []).filter(function (x) { return x.id !== dgId; });
           state.chapters = state.chapters.filter(function (c) { return c.guideId !== dgId; });
           state.quizView = 'chapters';
-          saveState(); renderAll(); showToast('جزوه حذف شد.'); return;
+          saveState(true); renderAll(); showToast('جزوه حذف شد.'); return;
         }
         if (act === 'download-self-html') {
           flushAutoStudyBuffer();
@@ -7989,19 +8456,50 @@
           window.history.pushState({ behdadNav: true, guard: true }, '');
           window.addEventListener('popstate', function () { handleAppBackNavigation(); });
         } catch (e) {}
-        // Hydrate from IndexedDB if localStorage had no saved data
+        // Hydrate heavy content from IndexedDB 'content' store & migrate legacy localStorage
         (function () {
+          if (_needsLegacyContentSplit) {
+            // Migrate heavy arrays out of localStorage into IndexedDB 'content' store immediately!
+            idbSaveHeavyContent(state);
+            saveState(false);
+            _needsLegacyContentSplit = false;
+            return;
+          }
           var hasLs = false;
           try { hasLs = Boolean(window.localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-          if (!hasLs && !EMBEDDED_STATE) {
-            idbLoadState(function (savedObj) {
-              if (savedObj && typeof savedObj === 'object') {
-                state = migrateFromRaw(savedObj);
-                renderAll();
+          idbLoadAll(function (idbLight, idbContent) {
+            var changed = false;
+            if (!hasLs && !EMBEDDED_STATE && idbLight && typeof idbLight === 'object') {
+              state = migrateFromRaw(idbLight);
+              changed = true;
+            }
+            if (idbContent && typeof idbContent === 'object') {
+              if (Array.isArray(idbContent.customDecks) && idbContent.customDecks.length) {
+                state.customDecks = idbContent.customDecks;
+                changed = true;
               }
-              autoFetchVaultIfEmpty();
-            });
-          }
+              if (Array.isArray(idbContent.studyGuides) && idbContent.studyGuides.length) {
+                state.studyGuides = idbContent.studyGuides;
+                changed = true;
+              }
+              if (Array.isArray(idbContent.flashDecks) && idbContent.flashDecks.length) {
+                state.flashDecks = idbContent.flashDecks;
+                changed = true;
+              }
+            } else if (idbLight && ((idbLight.customDecks && idbLight.customDecks.length) || (idbLight.studyGuides && idbLight.studyGuides.length) || (idbLight.flashDecks && idbLight.flashDecks.length))) {
+              // Legacy IDB had heavy content inside kv store -> split cleanly now
+              state.customDecks = idbLight.customDecks || [];
+              state.studyGuides = idbLight.studyGuides || [];
+              state.flashDecks = idbLight.flashDecks || [];
+              idbSaveHeavyContent(state);
+              changed = true;
+            }
+            if (changed) {
+              if (!state.activeDeckId && state.customDecks.length) state.activeDeckId = state.customDecks[0].id;
+              renderAll();
+            }
+            autoFetchVaultIfEmpty();
+          });
         })();
 
         ['click', 'touchstart', 'scroll', 'keydown'].forEach(function (evtName) {
@@ -8025,7 +8523,6 @@
             autoStudy.lastTick = Date.now();
           }
         }, 1000);
-        autoFetchVaultIfEmpty();
         try {
           if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
             navigator.serviceWorker.register('./sw.js').catch(function () {});

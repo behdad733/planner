@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v6.6.1';
+const CACHE_NAME = 'behdad-planner-v6.7';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,6 @@ const ASSETS = [
   './icon-512.png'
 ];
 
-// Cache each file individually so one hiccup never breaks offline install
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
@@ -33,29 +32,44 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Cache-First with background refresh (instant offline open, never hangs on VPN/slow net)
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request).then(
+      (res) => { clearTimeout(timer); resolve(res); },
+      (err) => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
+  if (reqUrl.origin !== self.location.origin) return;
 
-  // Always serve index.html instantly for app launches / page navigations
+  // Network-First with 2s timeout for app launches (instant updates online, fast offline fallback!)
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html', { ignoreSearch: true }).then((cached) => {
-        const netFetch = fetch(event.request)
-          .then((res) => {
-            if (res && res.ok) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put('./index.html', clone));
-            }
+      fetchWithTimeout(event.request, 2000)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((c) => c.put('./index.html', clone)));
             return res;
-          })
-          .catch(() => cached);
-        return cached || netFetch;
-      })
+          }
+          return caches.match('./index.html', { ignoreSearch: true }).then((c) => c || res);
+        })
+        .catch(() =>
+          caches.match('./index.html', { ignoreSearch: true }).then(
+            (cached) => cached || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+          )
+        )
     );
     return;
   }
 
+  // Cache-First with safe background waitUntil refresh for static assets & vault
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       const netFetch = fetch(event.request)
@@ -66,8 +80,15 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || netFetch;
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(netFetch);
+        return cached;
+      }
+      return netFetch.then(
+        (res) => res || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+      );
     })
   );
 });
