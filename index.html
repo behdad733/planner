@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.7</title>
+  <title>Behdad Planner — v6.7.1</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1827,11 +1827,34 @@
       border-color: rgba(167, 139, 250, 0.5);
     }
 
+
+    /* v6.7.1 SLEEK 2.5px TOP PROGRESS STRIP IN FULLSCREEN FOCUS MODE */
+    .focus-progress-strip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 90;
+      background: rgba(148, 163, 184, 0.16);
+      display: none;
+      pointer-events: none;
+    }
+    body.focus-mode .focus-progress-strip { display: block; }
+    .focus-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(270deg, #8b5cf6, #38bdf8, #2dd4bf);
+      transition: width 0.28s ease;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    }
+
   </style>
 </head>
 <body>
 
   <div id="toast" class="toast is-hidden"></div>
+  <div id="focusProgressStrip" class="focus-progress-strip" aria-hidden="true"><div id="focusProgressFill" class="focus-progress-fill" style="width:0%;"></div></div>
   <button type="button" id="exitFocusBtn" class="exit-focus-fab" data-action="toggle-focus-mode" title="بازگرداندن هدر و نوار پایین">✕ خروج از تمام‌صفحه</button>
 
   <!-- Hidden File Inputs -->
@@ -2161,6 +2184,9 @@
         <button type="button" class="btn btn-primary btn-sm" data-action="trigger-json-restore">⬆️ بازیابی بکاپ / Vault</button>
         <button type="button" class="btn btn-sky btn-sm" data-action="copy-status-report">📋 گزارش برای جمینای</button>
       </div>
+      <div>
+        <button type="button" class="btn btn-xs" style="width:100%;opacity:0.88;" data-action="cleanup-orphans">🧹 پاکسازی رکوردهای قدیمی و یتیم</button>
+      </div>
 
       <div class="modal-actions">
         <button type="button" class="btn btn-sm" data-action="close-modals">بستن</button>
@@ -2412,7 +2438,7 @@
         { id: 'dermatology', title: 'پوست', icon: '🧴', examLabel: '۱۵ بهمن', kw: ['پوست', 'derm', 'اگزما', 'پسوریازیس'] },
         { id: 'infectious', title: 'عفونی', icon: '🦠', examLabel: '۱۵ بهمن', kw: ['عفونی', 'infect', 'تب', 'مننژیت', 'سل', 'آنتی‌بیوتیک'] },
         { id: 'radiology', title: 'رادیولوژی', icon: '🩻', examLabel: '۱۵ بهمن', kw: ['رادیولوژی', 'radiol', 'تصویربرداری'] },
-        { id: 'social_med', title: 'پزشکی اجتماعی', icon: '📊', examLabel: '۱۵ بهمن', kw: ['اجتماعی', 'اپیدمیولوژی', 'آمار', 'بهداشت'] },
+        { id: 'social_med', title: 'پزشکی اجتماعی', icon: '📊', examLabel: '۱۵ بهمن', kw: ['اجتماعی', 'اپیدمیولوژی', 'آمار', 'بهداشت', 'جمعیت', 'دموگرافی', 'اصول جمعیت'] },
         { id: 'forensic', title: 'پزشکی قانونی و اخلاق', icon: '⚖️', examLabel: '۱۵ بهمن', kw: ['قانونی', 'اخلاق', 'forensic'] }
       ];
 
@@ -2871,6 +2897,12 @@
         bulkMode: false,
         bulkSelected: {}
       };
+      function updateFocusProgressBar(pct) {
+        var f = document.getElementById('focusProgressFill');
+        if (!f) return;
+        var v = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        f.style.width = v + '%';
+      }
       function setFocusMode(on) {
         v6Ui.focusMode = Boolean(on);
         if (document.body) document.body.classList.toggle('focus-mode', v6Ui.focusMode);
@@ -3360,6 +3392,102 @@
             '</div>';
         }
         listBox.innerHTML = rowsHtml || '<div style="text-align:center;padding:16px;font-size:12px;color:var(--text-muted);">محتوای فعالی در این درس یافت نشد.</div>';
+      }
+
+      function cleanupOrphanRecords(silent) {
+        var allD = getAllDecks(), allG = getAllGuides(), allF = getAllFlashDecks();
+        // Safety guard: never clean orphans before content has loaded!
+        if ((allD.length + allG.length + allF.length) === 0) return 0;
+
+        var dSet = {}, gSet = {}, fSet = {};
+        for (var i = 0; i < allD.length; i++) dSet[allD[i].id] = true;
+        for (var g = 0; g < allG.length; g++) gSet[allG[g].id] = true;
+        for (var f = 0; f < allF.length; f++) fSet[allF[f].id] = true;
+
+        var removed = 0;
+
+        // 1) Chapters referencing missing decks / guides / flashDecks
+        if (Array.isArray(state.chapters)) {
+          var prevChLen = state.chapters.length;
+          state.chapters = state.chapters.filter(function (ch) {
+            if (!ch) return false;
+            if (ch.deckId && !dSet[ch.deckId]) return false;
+            if (ch.guideId && !gSet[ch.guideId]) return false;
+            if (ch.flashDeckId && !fSet[ch.flashDeckId]) return false;
+            return true;
+          });
+          removed += (prevChLen - state.chapters.length);
+        }
+
+        // 2) subcatSR & deck answer/meta maps
+        if (state.subcatSR && typeof state.subcatSR === 'object') {
+          Object.keys(state.subcatSR).forEach(function (k) {
+            var sr = state.subcatSR[k];
+            if (!sr || !dSet[sr.deckId]) { delete state.subcatSR[k]; removed++; }
+          });
+        }
+        ['answersByDeck', 'starredByDeck', 'lastWrongByDeck', 'everAnsweredByDeck', 'deckPendingReset'].forEach(function (mapName) {
+          var m = state[mapName];
+          if (m && typeof m === 'object') {
+            Object.keys(m).forEach(function (dkId) {
+              if (!dSet[dkId]) { delete m[dkId]; removed++; }
+            });
+          }
+        });
+
+        // 3) flashSR & flashcard maps
+        if (state.flashSR && typeof state.flashSR === 'object') {
+          Object.keys(state.flashSR).forEach(function (k) {
+            var fsr = state.flashSR[k];
+            if (!fsr || !fSet[fsr.fDeckId]) { delete state.flashSR[k]; removed++; }
+          });
+        }
+        ['flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset'].forEach(function (mapName) {
+          var m = state[mapName];
+          if (m && typeof m === 'object') {
+            Object.keys(m).forEach(function (fdId) {
+              if (!fSet[fdId]) { delete m[fdId]; removed++; }
+            });
+          }
+        });
+
+        // 4) autoReviewQueue
+        if (state.autoReviewQueue && typeof state.autoReviewQueue === 'object') {
+          Object.keys(state.autoReviewQueue).forEach(function (k) {
+            var it = state.autoReviewQueue[k];
+            if (!it || (it.kind === 'q' && !dSet[it.deckId]) || (it.kind === 'fc' && !fSet[it.deckId])) {
+              delete state.autoReviewQueue[k];
+              removed++;
+            }
+          });
+        }
+
+        // 5) guideReadMap
+        if (state.guideReadMap && typeof state.guideReadMap === 'object') {
+          Object.keys(state.guideReadMap).forEach(function (gid) {
+            if (!gSet[gid]) { delete state.guideReadMap[gid]; removed++; }
+          });
+        }
+
+        // 6) weeklyBasket
+        if (Array.isArray(state.weeklyBasket)) {
+          var prevBLen = state.weeklyBasket.length;
+          state.weeklyBasket = state.weeklyBasket.filter(function (b) {
+            if (!b) return false;
+            if (b.kind === 'deck') return Boolean(dSet[b.refId]);
+            if (b.kind === 'guide') return Boolean(gSet[b.refId]);
+            if (b.kind === 'flashcard') return Boolean(fSet[b.refId]);
+            return true;
+          });
+          removed += (prevBLen - state.weeklyBasket.length);
+        }
+
+        if (removed > 0) saveState(false);
+        if (!silent) {
+          renderAll();
+          showToast(removed > 0 ? ('🧹 ' + toFaDigits(removed) + ' رکورد اضافی و قدیمی پاکسازی شد!') : '✨ همه رکوردها تمیز هستند و مورد اضافی یافت نشد.', 'success');
+        }
+        return removed;
       }
 
       function getCourseInfo(courseId) {
@@ -3948,6 +4076,8 @@
           if (!best || groups[gKeys[k]].ids.length > best.ids.length) best = groups[gKeys[k]];
         }
         if (!best) return;
+        var capLimit = (typeof AUTO_REVIEW_DAILY_CAP === 'number' ? AUTO_REVIEW_DAILY_CAP : 10);
+        if (best.ids.length > capLimit) best.ids = best.ids.slice(0, capLimit);
         if (best.kind === 'q') {
           var dk = getDeckById(best.deckId);
           if (!dk) return;
@@ -4389,14 +4519,11 @@
         } catch (e) {}
       }
 
+      var AUTO_REVIEW_DAILY_CAP = 10;
+
       function countUrgentReviews() {
-        var rows = getAllSubcatReviewRows(), n = 0;
-        for (var i = 0; i < rows.length; i++) if (rows[i].urgent) n++;
-        var fRows = getAllFlashReviewRows();
-        for (var j = 0; j < fRows.length; j++) if (fRows[j].urgent) n++;
         var autoQ = getAutoReviewQueueStats();
-        if (autoQ.dueCount > 0) n += autoQ.dueCount;
-        return n;
+        return Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
       }
 
       // LIFETIME PERSISTENT STATS (never drops to 0 when round is saved!)
@@ -5109,10 +5236,26 @@
 
       function detectCourseFromText(str) {
         var s = String(str || '').toLowerCase();
+        // Pass 1: Match Persian/non-ASCII keywords first (higher precision for Persian titles/files)
         for (var i = 0; i < COURSES.length; i++) {
           var kw = COURSES[i].kw;
           for (var j = 0; j < kw.length; j++) {
-            if (s.indexOf(kw[j]) !== -1) return COURSES[i].id;
+            var token = kw[j];
+            if (!/^[a-z0-9]+$/i.test(token) && s.indexOf(token) !== -1) return COURSES[i].id;
+          }
+        }
+        // Pass 2: Match ASCII keywords with strict word-boundary for short tokens (e.g. ent, uti, cpr, uro)
+        for (var i2 = 0; i2 < COURSES.length; i2++) {
+          var kw2 = COURSES[i2].kw;
+          for (var j2 = 0; j2 < kw2.length; j2++) {
+            var t2 = kw2[j2];
+            if (/^[a-z0-9]+$/i.test(t2)) {
+              if (t2.length <= 4) {
+                if (new RegExp('\\b' + t2 + '\\b', 'i').test(s)) return COURSES[i2].id;
+              } else if (s.indexOf(t2) !== -1) {
+                return COURSES[i2].id;
+              }
+            }
           }
         }
         return 'internal';
@@ -5437,13 +5580,16 @@
 
         var autoQ = getAutoReviewQueueStats();
         if (autoQ.totalCount > 0) {
-          agendaCnt += (autoQ.dueCount > 0 ? autoQ.dueCount : 1);
+          var cappedDueT1 = Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
+          agendaCnt += (cappedDueT1 > 0 ? 1 : 0);
           agendaHtml +=
             '<div class="v5-list-row">' +
               '<div class="v5-list-row-info">' +
-                '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 صف مرور خودکار غلط‌ها</div>' +
+                '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 صف مرور واحد غلط‌ها</div>' +
                 '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' +
-                  (autoQ.dueCount > 0 ? (toFaDigits(autoQ.dueCount) + ' مورد سررسید امروز') : (toFaDigits(autoQ.totalCount) + ' مورد در صف')) +
+                  (cappedDueT1 > 0
+                    ? (toFaDigits(cappedDueT1) + ' مورد سهمیه امروز' + (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? (' (از ' + toFaDigits(autoQ.dueCount) + ' سررسید)') : ''))
+                    : (toFaDigits(autoQ.totalCount) + ' مورد در صف آینده')) +
                 '</div>' +
               '</div>' +
               '<div class="v5-list-row-actions">' +
@@ -5617,6 +5763,7 @@
         var ansEl = document.getElementById('studyAnsTxt');
         var accEl = document.getElementById('studyAccTxt');
         if (fillEl) fillEl.style.width = covPct + '%';
+        updateFocusProgressBar(covPct);
         if (ansEl) ansEl.textContent = toFaDigits(s.answered) + '/' + toFaDigits(s.total);
         if (accEl) accEl.textContent = s.accuracy !== null ? (toFaDigits(s.accuracy) + '٪') : '—';
       }
@@ -5687,72 +5834,30 @@
         for (var j = 0; j < fDecks.length; j++) totalFC += fDecks[j].cards.length;
 
         var autoQ = getAutoReviewQueueStats();
-        var urgentSR = getAllSubcatReviewRows().filter(function (x) { return x.urgent; });
-        var urgentFC = getAllFlashReviewRows().filter(function (x) { return x.urgent; });
-        var totalUrgent = urgentSR.length + urgentFC.length;
+        var cappedDue = Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
+        var cappedStart = autoQ.dueCount > 0 ? cappedDue : Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.totalCount);
 
         var autoQueueHtml = '';
         if (autoQ.totalCount > 0) {
           autoQueueHtml =
             '<div class="v5-card" style="border-color:rgba(244,63,94,0.42);">' +
               '<div class="v5-card-head" style="margin-bottom:8px;">' +
-                '<h3 class="v5-card-title">🔁 مرور خودکار حافظه</h3>' +
-                '<span class="badge ' + (autoQ.dueCount > 0 ? 'badge-weak' : 'badge-review') + '">' +
-                  (autoQ.dueCount > 0 ? (toFaDigits(autoQ.dueCount) + ' مورد سررسید امروز') : (toFaDigits(autoQ.totalCount) + ' مورد در صف')) +
+                '<h3 class="v5-card-title">🔁 صف مرور واحد (سقف ۱۰ مورد/روز)</h3>' +
+                '<span class="badge ' + (cappedDue > 0 ? 'badge-weak' : 'badge-review') + '">' +
+                  (cappedDue > 0
+                    ? (toFaDigits(cappedDue) + ' مورد امروز' + (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? (' • ' + toFaDigits(autoQ.dueCount) + ' سررسید') : ''))
+                    : (toFaDigits(autoQ.totalCount) + ' مورد در صف آینده')) +
                 '</span>' +
               '</div>' +
-              '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">هر تست غلط یا فلش‌کارت «مرور دوباره» خودکار در بازه‌های ۱، ۳، ۷ و ۱۴ روزه اینجا آماده می‌شود.</div>' +
+              '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">تست‌های غلط و فلش‌کارت‌های «مرور دوباره» خودکار در بازه‌های ۱، ۳، ۷ و ۱۴ روزه با سقف آرام ۱۰ مورد در هر نوبت اینجا آماده می‌شوند.</div>' +
               '<div class="eq-grid-2" style="max-width:360px;margin:0 auto;">' +
-                '<button type="button" class="btn btn-danger btn-sm" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '">شروع مرور (' + toFaDigits(autoQ.dueCount > 0 ? autoQ.dueCount : autoQ.totalCount) + ')</button>' +
-                (autoQ.dueCount > 0 && autoQ.totalCount > autoQ.dueCount
-                  ? '<button type="button" class="btn btn-sm" data-action="start-auto-review" data-all="1">مرور کل صف (' + toFaDigits(autoQ.totalCount) + ')</button>'
-                  : '<button type="button" class="btn btn-sm" data-action="clear-auto-review">پاکسازی صف</button>') +
+                '<button type="button" class="btn btn-danger btn-sm" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '">شروع مرور (' + toFaDigits(cappedStart) + ')</button>' +
+                '<button type="button" class="btn btn-sm" data-action="clear-auto-review">پاکسازی صف</button>' +
               '</div>' +
             '</div>';
         }
 
         var urgentHtml = '';
-        if (totalUrgent > 0) {
-          var rows = '';
-          if (v6Ui.urgentOpen) {
-            for (var u = 0; u < Math.min(5, urgentSR.length); u++) {
-              var ur = urgentSR[u];
-              rows +=
-                '<div class="v5-list-row">' +
-                  '<div class="v5-list-row-info">' +
-                    '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);">' + escapeHtml(ur.cat.title) + '</div>' +
-                    '<div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(ur.deck.shortTitle) + (ur.effAcc !== null ? ' • ' + toFaDigits(ur.effAcc) + '٪' : '') + '</div>' +
-                  '</div>' +
-                  '<div class="v5-list-row-actions">' +
-                    '<button type="button" class="btn btn-primary btn-xs" data-action="start-review-subcat" data-deck="' + escapeHtml(ur.deck.id) + '" data-cat="' + escapeHtml(ur.cat.id) + '">شروع مرور</button>' +
-                    (ur.wrongQIds.length ? '<button type="button" class="btn btn-danger btn-xs" data-action="start-review-wrong" data-deck="' + escapeHtml(ur.deck.id) + '" data-cat="' + escapeHtml(ur.cat.id) + '">غلط‌ها</button>' : '') +
-                  '</div>' +
-                '</div>';
-            }
-            for (var uf = 0; uf < Math.min(3, urgentFC.length); uf++) {
-              var ufr = urgentFC[uf];
-              rows +=
-                '<div class="v5-list-row">' +
-                  '<div class="v5-list-row-info">' +
-                    '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);">🗂️ ' + escapeHtml(ufr.fDeck.shortTitle) + '</div>' +
-                    '<div style="font-size:11.5px;color:var(--text-muted);">بسته فلش‌کارت • دقت ' + toFaDigits(ufr.effAcc) + '٪</div>' +
-                  '</div>' +
-                  '<div class="v5-list-row-actions">' +
-                    '<button type="button" class="btn btn-emerald btn-xs" data-action="start-flash-review" data-fdeck="' + escapeHtml(ufr.fDeck.id) + '" data-onlywrong="0">مرور</button>' +
-                  '</div>' +
-                '</div>';
-            }
-          }
-          urgentHtml =
-            '<div class="v6-drawer">' +
-              '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-urgent">' +
-                '<span>📚 مرور فصول سررسیدشده</span>' +
-                '<span class="badge badge-review">' + toFaDigits(totalUrgent) + ' مورد</span>' +
-                '<span class="v6-drawer-arrow">' + (v6Ui.urgentOpen ? '▲' : '▾') + '</span>' +
-              '</button>' +
-              (v6Ui.urgentOpen ? '<div class="v6-drawer-body fade-in">' + rows + '</div>' : '') +
-            '</div>';
-        }
 
         container.innerHTML =
           '<div class="hub-grid-3">' +
@@ -5915,8 +6020,16 @@
               var pingAct = function () {
                 if (state.activeTab === 'quiz' && state.quizView === 'active') {
                   autoStudy.lastAct = Date.now();
+                  try {
+                    var docEl = fd && (fd.scrollingElement || fd.documentElement || fd.body);
+                    if (docEl) {
+                      var maxSc = Math.max(1, docEl.scrollHeight - (fw ? fw.innerHeight : 0));
+                      updateFocusProgressBar((docEl.scrollTop / maxSc) * 100);
+                    }
+                  } catch (e2) {}
                 }
               };
+              updateFocusProgressBar(0);
               ['scroll', 'touchstart', 'touchmove', 'click', 'wheel', 'keydown'].forEach(function (evN) {
                 if (fw) fw.addEventListener(evN, pingAct, { passive: true });
                 if (fd) fd.addEventListener(evN, pingAct, { passive: true });
@@ -6221,6 +6334,7 @@
             '<div class="filter-scroll-row">' + filterHtml + '</div>' +
           '</div>' +
           '<div>' + cardsHtml + '</div>';
+        updateFocusProgressBar(covPct);
       }
 
       function renderTabQuiz() {
@@ -6330,6 +6444,13 @@
           '</div>' +
           biteBannerHtml +
           '<div id="quizFeed">' + qListHtml + '</div>';
+        var focusPctQ = covPct;
+        if (hasBite && state.quizFilter === 'bite' && state.activeBite.qIds.length > 0) {
+          var ansFB = getDeckAnswers(deck.id), doneFB = 0;
+          for (var fbi = 0; fbi < state.activeBite.qIds.length; fbi++) if (ansFB[state.activeBite.qIds[fbi]] !== undefined) doneFB++;
+          focusPctQ = Math.round((doneFB / state.activeBite.qIds.length) * 100);
+        }
+        updateFocusProgressBar(focusPctQ);
       }
 
       /* ---------- TAB 3: CALENDAR (NO FIXED REVIEWS, NO SLEEP!) & REORDERABLE CHAPTERS ---------- */
@@ -7277,12 +7398,14 @@
                     }
                   }
                 }
+                cleanupOrphanRecords(true);
                 saveState();
                 renderAll();
                 showToast('⚡ بکاپ سبک عملکرد بازیابی شد (محتوای فعلی اپ دست‌نخورده ماند)!', 'success');
               } else if (parsed.state) {
                 state = migrateFromRaw(parsed.state);
                 if (Array.isArray(parsed.decks) || Array.isArray(parsed.guides)) mergeVaultPayload(parsed, true);
+                cleanupOrphanRecords(true);
                 saveState(true);
                 renderAll();
                 showToast('⬆️ بکاپ کامل با موفقیت بازیابی شد!', 'success');
@@ -8009,8 +8132,8 @@
           }
           var lightPayload = {
             backupType: 'progress_only',
-            version: '6.7',
-            app: 'BehdadPlanner_v6.7',
+            version: '6.7.1',
+            app: 'BehdadPlanner_v6.7.1',
             exportedAt: new Date().toISOString(),
             exportedJ: getTodayJStr(),
             progress: {
@@ -8064,7 +8187,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.7', app: 'BehdadPlanner_v6.7', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.7.1', app: 'BehdadPlanner_v6.7.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
@@ -8222,6 +8345,7 @@
         }
         if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
+        if (act === 'cleanup-orphans') { cleanupOrphanRecords(false); return; }
         if (act === 'copy-status-report') { sendPromptToGemini(buildStatusReportPrompt(), '📋 گزارش وضعیت کپی شد! در جمینای Paste کن.'); return; }
         if (act === 'dismiss-storage-warn') { STORAGE_HEALTH.warningDismissed = true; renderTabNext(); return; }
         if (act === 'toggle-focus-mode') { setFocusMode(!v6Ui.focusMode); return; }
@@ -8461,6 +8585,7 @@
           if (_needsLegacyContentSplit) {
             // Migrate heavy arrays out of localStorage into IndexedDB 'content' store immediately!
             idbSaveHeavyContent(state);
+            cleanupOrphanRecords(true);
             saveState(false);
             _needsLegacyContentSplit = false;
             return;
@@ -8494,6 +8619,7 @@
               idbSaveHeavyContent(state);
               changed = true;
             }
+            cleanupOrphanRecords(true);
             if (changed) {
               if (!state.activeDeckId && state.customDecks.length) state.activeDeckId = state.customDecks[0].id;
               renderAll();
