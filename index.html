@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.8.1</title>
+  <title>Behdad Planner — v6.8.3</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1950,13 +1950,35 @@
       color: var(--text-soft);
     }
 
+
+    /* =====================================================================
+       v6.8.3 ACCESSIBILITY: >=44px TOUCH TARGETS EVERYWHERE + REDUCED MOTION
+       ===================================================================== */
+    .icon-action-btn { min-width: 44px; min-height: 44px; height: 44px; }
+    .v6-drawer-btn { min-height: 44px; padding: 8px 6px; }
+    .v6-ctx-chip { min-height: 44px; padding: 8px 14px; }
+    .v6-drawer-body .btn-xs,
+    #tab-next .btn-xs,
+    .cloud-sync-card .btn-xs { min-height: 44px; padding: 8px 10px; }
+    .btn-star, .btn-spark-copy, .study-icon-btn { min-width: 42px; min-height: 42px; width: 42px; height: 42px; }
+    .f-pill, .filter-scroll-row .f-pill { min-height: 42px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
   </style>
 </head>
 <body>
 
   <div id="toast" class="toast is-hidden"></div>
   <div id="focusProgressStrip" class="focus-progress-strip" aria-hidden="true"><div id="focusProgressFill" class="focus-progress-fill" style="width:0%;"></div></div>
-  <button type="button" id="exitFocusBtn" class="exit-focus-fab" data-action="toggle-focus-mode" title="بازگرداندن هدر و نوار پایین">✕ خروج از تمام‌صفحه</button>
+  <button type="button" id="exitFocusBtn" class="exit-focus-fab" data-action="toggle-focus-mode" title="بازگرداندن هدر و نوار پایین" aria-label="خروج از حالت تمام‌صفحه">✕ خروج از تمام‌صفحه</button>
 
   <!-- Hidden File Inputs -->
   <input id="htmlImportInput" type="file" accept=".html,.htm,text/html" multiple class="is-hidden" />
@@ -1965,10 +1987,10 @@
   <!-- HEADER (Minimal Centered — Navigation is exclusively in the Bottom Dock) -->
   <header class="top-header">
     <div class="top-header-v41">
-      <div class="header-right-slot"><button type="button" id="settingsGearBtn" class="icon-action-btn" data-action="open-settings-modal" title="تنظیمات، ایمپورت و بکاپ"><span class="dt-ic ic-violet"><svg viewBox="0 0 24 24"><circle class="dt-fill" cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></button></div>
+      <div class="header-right-slot"><button type="button" id="settingsGearBtn" class="icon-action-btn" data-action="open-settings-modal" title="تنظیمات، ایمپورت و بکاپ" aria-label="تنظیمات، ایمپورت و بکاپ"><span class="dt-ic ic-violet"><svg viewBox="0 0 24 24"><circle class="dt-fill" cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></button></div>
       <h1 class="header-brand-center" dir="ltr">Behdad Planner</h1>
       <div class="header-left-slot">
-        <button type="button" id="themeToggleBtn" class="icon-action-btn" data-action="toggle-theme" title="تغییر تم شب/روز"></button>
+        <button type="button" id="themeToggleBtn" class="icon-action-btn" data-action="toggle-theme" title="تغییر تم شب/روز" aria-label="تغییر تم شب و روز"></button>
       </div>
     </div>
   </header>
@@ -1985,7 +2007,7 @@
   </main>
 
   <!-- UNIVERSAL CENTERED BOTTOM DOCK (Duotone Glass SVG Icons) -->
-  <nav class="mobile-bottom-nav" id="mobileTabs">
+  <nav class="mobile-bottom-nav" id="mobileTabs" aria-label="منوی اصلی">
     <button type="button" class="m-nav-btn active" data-action="switch-tab" data-tab="next">
       <svg class="m-ic-svg" viewBox="0 0 24 24"><path class="m-ic-fill" d="M5 9.5L12 3.5l7 6V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V9.5z"/><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-5.5h3V21H18a1 1 0 0 0 1-1V9.5"/></svg>
       <span>امروز</span>
@@ -2283,16 +2305,17 @@
         <label class="field-lbl" for="syncGistIdInp">شناسه Gist (در دستگاه اول خالی بگذار تا خودکار ساخته شود)</label>
         <div style="display:flex;gap:6px;margin-bottom:9px;">
           <input id="syncGistIdInp" type="text" class="field-inp" dir="ltr" autocomplete="off" placeholder="خالی = ساخت خودکار در دستگاه اول" />
-          <button type="button" class="btn btn-xs" style="flex-shrink:0;" data-action="copy-gist-id" title="کپی شناسه Gist">📋</button>
+          <button type="button" class="btn btn-xs" style="flex-shrink:0;" data-action="copy-gist-id" title="کپی شناسه Gist" aria-label="کپی شناسه Gist">📋</button>
         </div>
         <div class="eq-grid-2" style="margin-bottom:7px;">
           <button type="button" class="btn btn-emerald btn-sm" data-action="cloud-sync-save-now">☁️ اتصال و همگام‌سازی</button>
           <button type="button" class="btn btn-sm" data-action="cloud-sync-disconnect">قطع اتصال</button>
         </div>
-        <div class="eq-grid-2">
-          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-push">⬆️ ارسال این دستگاه به ابر</button>
-          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-pull">⬇️ دریافت آخرین نسخه از ابر</button>
+        <div class="eq-grid-2" style="margin-bottom:7px;">
+          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-push">🔄 ادغام و ارسال به ابر</button>
+          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-pull">⬇️ دریافت و ادغام از ابر</button>
         </div>
+        <button type="button" id="undoCloudSyncBtn" class="btn btn-xs" style="width:100%;" data-action="cloud-sync-undo" disabled>↩️ برگرداندن نسخه قبل از آخرین همگام‌سازی</button>
       </div>
 
       <div class="settings-sec-lbl">پشتیبان‌گیری آفلاین (فایل)</div>
@@ -2637,6 +2660,11 @@
           deckPendingReset: {},     // deckId -> true when auto-completed and ready to reset on next review
           dailyCountsJ: {},         // '1405-09-01' -> number of questions answered that day
           studyMinutesByDayJ: {},   // '1405-09-01' -> total minutes studied that day
+          studyMinutesByDevDayJ: {}, // '1405-09-01' -> { devId: { m, ts } }
+          answersMetaByDeck: {},    // deckId -> { qId: { v, ts } }
+          flashAnswersMetaByDeck: {}, // fDeckId -> { cardId: { v, ts } }
+          deletedIds: {},           // itemId -> deletedTs
+          remoteChapterProgress: {}, // chId -> progress preserved for decks not on this device
           longestSessionByDayJ: {}, // '1405-09-01' -> longest continuous focus session (mins)
           workoutEquip: 'bodyweight', // 'band' | 'bodyweight'
           reportPeriod: 'weekly',   // 'daily' | 'weekly' | 'monthly'
@@ -2813,6 +2841,11 @@
           deckPendingReset: (s.deckPendingReset && typeof s.deckPendingReset === 'object') ? s.deckPendingReset : {},
           dailyCountsJ: (s.dailyCountsJ && typeof s.dailyCountsJ === 'object') ? s.dailyCountsJ : {},
           studyMinutesByDayJ: (s.studyMinutesByDayJ && typeof s.studyMinutesByDayJ === 'object') ? s.studyMinutesByDayJ : {},
+          studyMinutesByDevDayJ: (s.studyMinutesByDevDayJ && typeof s.studyMinutesByDevDayJ === 'object') ? s.studyMinutesByDevDayJ : {},
+          answersMetaByDeck: (s.answersMetaByDeck && typeof s.answersMetaByDeck === 'object') ? s.answersMetaByDeck : {},
+          flashAnswersMetaByDeck: (s.flashAnswersMetaByDeck && typeof s.flashAnswersMetaByDeck === 'object') ? s.flashAnswersMetaByDeck : {},
+          deletedIds: (s.deletedIds && typeof s.deletedIds === 'object') ? s.deletedIds : {},
+          remoteChapterProgress: (s.remoteChapterProgress && typeof s.remoteChapterProgress === 'object') ? s.remoteChapterProgress : {},
           longestSessionByDayJ: (s.longestSessionByDayJ && typeof s.longestSessionByDayJ === 'object') ? s.longestSessionByDayJ : {},
           workoutEquip: (s.workoutEquip === 'band' || s.workoutEquip === 'dumbbell') ? s.workoutEquip : 'bodyweight',
           reportPeriod: (s.reportPeriod === 'daily' || s.reportPeriod === 'monthly') ? s.reportPeriod : 'weekly',
@@ -3073,13 +3106,13 @@
         if (autoStudy.sec >= 60) {
           var wholeM = Math.floor(autoStudy.sec / 60);
           var td = getTodayJStr();
-          state.studyMinutesByDayJ[td] = (state.studyMinutesByDayJ[td] || 0) + wholeM;
+          addStudyMinutesLocal(td, wholeM);
           autoStudy.sessionMins += wholeM;
           autoStudy.sec = autoStudy.sec % 60;
           changed = true;
         } else if (forceSavePartial && autoStudy.sec >= 20) {
           var tdP = getTodayJStr();
-          state.studyMinutesByDayJ[tdP] = (state.studyMinutesByDayJ[tdP] || 0) + 1;
+          addStudyMinutesLocal(tdP, 1);
           autoStudy.sessionMins += 1;
           autoStudy.sec = 0;
           changed = true;
@@ -3165,14 +3198,30 @@
       var studyQuickLogOpen = false;
 
       var _suppressCloudPush = false;
+      var _lastProgressSignature = '';
       function saveState(alsoSaveContent) {
-        if (!_suppressCloudPush) state.progressUpdatedAt = Date.now();
+        var progressChanged = false;
+        if (!_suppressCloudPush && typeof buildProgressSyncPayload === 'function') {
+          try {
+            var sig = JSON.stringify(buildProgressSyncPayload().progress);
+            if (_lastProgressSignature && sig !== _lastProgressSignature) {
+              progressChanged = true;
+              state.progressUpdatedAt = Date.now();
+            } else if (!_lastProgressSignature) {
+              _lastProgressSignature = sig;
+            }
+            if (progressChanged) _lastProgressSignature = sig;
+          } catch (eSig) {}
+        }
         var lightJson = '';
         try { lightJson = JSON.stringify(buildLightStateCopy(state)); } catch (e) { return; }
         try { window.localStorage.setItem(STORAGE_KEY, lightJson); } catch (e) {}
         idbSaveLightState(lightJson);
         if (alsoSaveContent) idbSaveHeavyContent(state);
-        if (!_suppressCloudPush && typeof scheduleCloudPush === 'function') scheduleCloudPush();
+        if (!_suppressCloudPush && progressChanged && typeof scheduleCloudPush === 'function') {
+          cloudSyncState.dirty = true;
+          scheduleCloudPush();
+        }
       }
       function saveContentState() {
         saveState(true);
@@ -3619,11 +3668,121 @@
       }
 
       /* =====================================================================
-         v6.8 GITHUB GIST CLOUD SYNC ENGINE (AUTO PHONE <-> TABLET SYNC)
+         v6.8.3 TRUE-MERGE CLOUD SYNC ENGINE (LOSSLESS PHONE <-> TABLET SYNC)
+         - Per-device additive study minutes (60m + 30m = 90m)
+         - Per-question timestamped answers & resets (no deck clobbering)
+         - Union merge for workouts, rounds, tasks, exams, plans, basket
+         - Strictly local device settings (theme, context, equip, gate, reportPeriod)
+         - Always Pull -> Merge -> Push with 10s AbortController timeout
+         - Automatic pre-sync Snapshot + Undo button
+         - Never disrupts active quiz/guide view on background pull
+         - Safe 55KB keepalive guard + zero automatic orphan deletion
          ===================================================================== */
       var CLOUD_CFG_KEY = 'behdad_cloud_sync_cfg_v1';
+      var DEVICE_ID_KEY = 'behdad_device_id_v1';
+      var SNAPSHOT_KEY = 'behdad_pre_sync_snapshot_v1';
       var CLOUD_GIST_FILE = 'behdad_sync.json';
-      var cloudSyncState = { timer: null, busy: false, lastSyncTimeStr: '', lastErr: '' };
+      var cloudSyncState = { timer: null, busy: false, busySince: 0, dirty: false, lastResumeCheck: 0, lastSyncTimeStr: '', lastErr: '' };
+
+      function hashContentStr(str) {
+        var h1 = 0x811c9dc5, h2 = 0x01000193;
+        var s = String(str || '');
+        for (var i = 0; i < s.length; i++) {
+          var ch = s.charCodeAt(i);
+          h1 ^= ch;
+          h1 = Math.imul ? Math.imul(h1, 16777619) : ((h1 * 16777619) | 0);
+          h2 = ((h2 << 5) - h2 + ch) | 0;
+        }
+        return ((h1 >>> 0).toString(36) + (h2 >>> 0).toString(36)).slice(0, 12);
+      }
+
+      function getDeviceId() {
+        try {
+          var id = window.localStorage.getItem(DEVICE_ID_KEY);
+          if (id && id.length >= 6) return id;
+          id = 'dev_' + Math.random().toString(36).slice(2, 8) + '_' + Date.now().toString(36).slice(-4);
+          window.localStorage.setItem(DEVICE_ID_KEY, id);
+          return id;
+        } catch (e) {
+          return 'dev_mem_fallback';
+        }
+      }
+
+      function ensureStudyDevMapForDay(dayJ) {
+        if (!state.studyMinutesByDevDayJ || typeof state.studyMinutesByDevDayJ !== 'object') state.studyMinutesByDevDayJ = {};
+        if (!state.studyMinutesByDevDayJ[dayJ] || typeof state.studyMinutesByDevDayJ[dayJ] !== 'object') {
+          state.studyMinutesByDevDayJ[dayJ] = {};
+          var legacyVal = Number((state.studyMinutesByDayJ && state.studyMinutesByDayJ[dayJ]) || 0);
+          if (legacyVal > 0) {
+            state.studyMinutesByDevDayJ[dayJ][getDeviceId()] = { m: legacyVal, ts: Number(state.progressUpdatedAt) || Date.now() };
+          }
+        }
+        return state.studyMinutesByDevDayJ[dayJ];
+      }
+
+      function recomputeStudyMinutesForDay(dayJ) {
+        var devMap = state.studyMinutesByDevDayJ && state.studyMinutesByDevDayJ[dayJ];
+        if (!devMap || typeof devMap !== 'object') return;
+        var sum = 0, keys = Object.keys(devMap);
+        for (var i = 0; i < keys.length; i++) {
+          var entry = devMap[keys[i]];
+          var val = (entry && typeof entry === 'object') ? Number(entry.m || 0) : Number(entry || 0);
+          if (val > 0) sum += val;
+        }
+        if (!state.studyMinutesByDayJ) state.studyMinutesByDayJ = {};
+        state.studyMinutesByDayJ[dayJ] = sum;
+      }
+
+      function addStudyMinutesLocal(dayJ, deltaMins) {
+        var add = Math.max(0, Math.round(Number(deltaMins) || 0));
+        if (add <= 0) return;
+        var devId = getDeviceId();
+        var dayMap = ensureStudyDevMapForDay(dayJ);
+        var prev = dayMap[devId];
+        var prevM = (prev && typeof prev === 'object') ? Number(prev.m || 0) : Number(prev || 0);
+        dayMap[devId] = { m: prevM + add, ts: Date.now() };
+        recomputeStudyMinutesForDay(dayJ);
+      }
+
+      function resetStudyMinutesLocal(dayJ) {
+        var now = Date.now();
+        var dayMap = ensureStudyDevMapForDay(dayJ);
+        var keys = Object.keys(dayMap);
+        for (var i = 0; i < keys.length; i++) dayMap[keys[i]] = { m: 0, ts: now };
+        dayMap[getDeviceId()] = { m: 0, ts: now };
+        if (!state.studyMinutesByDayJ) state.studyMinutesByDayJ = {};
+        state.studyMinutesByDayJ[dayJ] = 0;
+      }
+
+      function recordDeckAnswerMeta(deckId, qId, val) {
+        if (!state.answersMetaByDeck || typeof state.answersMetaByDeck !== 'object') state.answersMetaByDeck = {};
+        if (!state.answersMetaByDeck[deckId]) state.answersMetaByDeck[deckId] = {};
+        state.answersMetaByDeck[deckId][qId] = { v: val, ts: Date.now() };
+      }
+
+      function recordFlashAnswerMeta(fDeckId, cId, val) {
+        if (!state.flashAnswersMetaByDeck || typeof state.flashAnswersMetaByDeck !== 'object') state.flashAnswersMetaByDeck = {};
+        if (!state.flashAnswersMetaByDeck[fDeckId]) state.flashAnswersMetaByDeck[fDeckId] = {};
+        state.flashAnswersMetaByDeck[fDeckId][cId] = { v: val, ts: Date.now() };
+      }
+
+      function markDeletedId(id) {
+        if (!id) return;
+        if (!state.deletedIds || typeof state.deletedIds !== 'object') state.deletedIds = {};
+        state.deletedIds[id] = Date.now();
+      }
+
+      function getWorkoutStableId(w) {
+        if (!w) return '';
+        if (w.id) return String(w.id);
+        return 'wk_' + (w.dateJ || '') + '_' + (w.timeStr || '') + '_' + (w.exerciseId || w.name || '');
+      }
+
+      function getRoundStableId(h) {
+        if (!h) return '';
+        if (h.id) return String(h.id);
+        return 'rh_' + (h.dateJ || '') + '_' + (h.timeStr || '') + '_' + (h.deckId || '') + '_' + (h.total || 0);
+      }
 
       function loadCloudCfg() {
         try {
@@ -3641,98 +3800,392 @@
           }));
         } catch (e) {}
       }
+
+      function savePreSyncSnapshot() {
+        try {
+          var snap = { savedAt: Date.now(), payload: buildProgressSyncPayload() };
+          window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap));
+        } catch (e) {}
+      }
+      function loadPreSyncSnapshot() {
+        try {
+          var raw = window.localStorage.getItem(SNAPSHOT_KEY);
+          if (!raw) return null;
+          var obj = JSON.parse(raw);
+          return (obj && obj.payload && obj.payload.progress) ? obj : null;
+        } catch (e) { return null; }
+      }
+
       function buildProgressSyncPayload() {
+        // Carry over remoteChapterProgress for decks not imported on this device + current chapters
         var chProg = {};
+        var remCh = state.remoteChapterProgress || {};
+        var remKeys = Object.keys(remCh);
+        for (var rki = 0; rki < remKeys.length; rki++) chProg[remKeys[rki]] = remCh[remKeys[rki]];
         for (var cpi = 0; cpi < (state.chapters || []).length; cpi++) {
           var chx = state.chapters[cpi];
           chProg[chx.id] = { done: Boolean(chx.done), doneDateJ: chx.doneDateJ || null, scheduledJ: chx.scheduledJ || '', note: chx.note || '' };
         }
+        // Strictly EXCLUDE device-local settings (theme, context, workoutEquip, reportPeriod, settings, gate flags, lastBackupJ)
         return {
           backupType: 'progress_only',
-          version: '6.8',
-          app: 'BehdadPlanner_v6.8',
+          version: '6.8.3',
+          app: 'BehdadPlanner_v6.8.3',
+          deviceId: getDeviceId(),
           updatedAt: Number(state.progressUpdatedAt) || Date.now(),
           exportedAt: new Date().toISOString(),
           exportedJ: getTodayJStr(),
           progress: {
-            theme: state.theme,
-            context: state.context,
-            answersByDeck: state.answersByDeck,
-            starredByDeck: state.starredByDeck,
-            lastWrongByDeck: state.lastWrongByDeck,
-            everAnsweredByDeck: state.everAnsweredByDeck,
-            deckPendingReset: state.deckPendingReset,
-            dailyCountsJ: state.dailyCountsJ,
-            studyMinutesByDayJ: state.studyMinutesByDayJ,
-            longestSessionByDayJ: state.longestSessionByDayJ,
-            workoutEquip: state.workoutEquip,
-            reportPeriod: state.reportPeriod,
-            subcatSR: state.subcatSR,
-            dayPlans: state.dayPlans,
-            workouts: state.workouts,
-            workoutSkips: state.workoutSkips,
-            roundHistory: state.roundHistory,
-            exams: state.exams,
-            guideReadMap: state.guideReadMap,
-            flashAnswersByDeck: state.flashAnswersByDeck,
-            flashStarredByDeck: state.flashStarredByDeck,
-            lastWrongByFlashDeck: state.lastWrongByFlashDeck,
-            flashPendingReset: state.flashPendingReset,
-            flashSR: state.flashSR,
-            autoReviewQueue: state.autoReviewQueue,
-            dailyTasks: state.dailyTasks,
-            weeklyGoal: state.weeklyGoal,
-            weeklyWorkoutPlan: state.weeklyWorkoutPlan,
-            workoutBlocksDoneByDayJ: state.workoutBlocksDoneByDayJ,
-            rewardCreditsByWeekJ: state.rewardCreditsByWeekJ,
-            settings: state.settings,
-            pendingWorkoutGate: state.pendingWorkoutGate,
-            qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
+            answersByDeck: state.answersByDeck || {},
+            answersMetaByDeck: state.answersMetaByDeck || {},
+            starredByDeck: state.starredByDeck || {},
+            lastWrongByDeck: state.lastWrongByDeck || {},
+            everAnsweredByDeck: state.everAnsweredByDeck || {},
+            deckPendingReset: state.deckPendingReset || {},
+            dailyCountsJ: state.dailyCountsJ || {},
+            dailyStatsByDayJ: state.dailyStatsByDayJ || {},
+            studyMinutesByDayJ: state.studyMinutesByDayJ || {},
+            studyMinutesByDevDayJ: state.studyMinutesByDevDayJ || {},
+            longestSessionByDayJ: state.longestSessionByDayJ || {},
+            subcatSR: state.subcatSR || {},
+            dayPlans: state.dayPlans || {},
+            workouts: state.workouts || [],
+            workoutSkips: state.workoutSkips || [],
+            roundHistory: state.roundHistory || [],
+            exams: state.exams || [],
+            guideReadMap: state.guideReadMap || {},
+            flashAnswersByDeck: state.flashAnswersByDeck || {},
+            flashAnswersMetaByDeck: state.flashAnswersMetaByDeck || {},
+            flashStarredByDeck: state.flashStarredByDeck || {},
+            lastWrongByFlashDeck: state.lastWrongByFlashDeck || {},
+            flashPendingReset: state.flashPendingReset || {},
+            flashSR: state.flashSR || {},
+            autoReviewQueue: state.autoReviewQueue || {},
+            dailyTasks: state.dailyTasks || [],
+            weeklyGoal: state.weeklyGoal || {},
+            weeklyWorkoutPlan: state.weeklyWorkoutPlan || {},
+            workoutBlocksDoneByDayJ: state.workoutBlocksDoneByDayJ || {},
+            rewardCreditsByWeekJ: state.rewardCreditsByWeekJ || {},
             archivedCourses: state.archivedCourses || [],
             archivedItems: state.archivedItems || {},
             weeklyBasket: state.weeklyBasket || [],
-            dailyStatsByDayJ: state.dailyStatsByDayJ || {},
-            lastBackupJ: state.lastBackupJ || '',
+            deletedIds: state.deletedIds || {},
             chapterProgress: chProg
           }
         };
       }
 
-      function applyProgressSyncPayload(parsed) {
-        if (!parsed || parsed.backupType !== 'progress_only' || !parsed.progress) return false;
-        var pr = parsed.progress;
-        var keysToMerge = [
-          'theme', 'context', 'answersByDeck', 'starredByDeck', 'lastWrongByDeck',
-          'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'studyMinutesByDayJ',
-          'longestSessionByDayJ', 'workoutEquip', 'reportPeriod', 'subcatSR', 'dayPlans',
-          'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
-          'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
-          'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
-          'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
-          'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'weeklyBasket', 'dailyStatsByDayJ', 'lastBackupJ'
-        ];
-        for (var ki = 0; ki < keysToMerge.length; ki++) {
-          var kName = keysToMerge[ki];
-          if (pr[kName] !== undefined) state[kName] = pr[kName];
-        }
-        if (pr.chapterProgress && typeof pr.chapterProgress === 'object') {
-          for (var ci = 0; ci < state.chapters.length; ci++) {
-            var cp = pr.chapterProgress[state.chapters[ci].id];
-            if (cp) {
-              state.chapters[ci].done = Boolean(cp.done);
-              state.chapters[ci].doneDateJ = cp.doneDateJ || null;
-              if (cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
-              if (cp.note !== undefined) state.chapters[ci].note = cp.note;
+      function unionArrayOfPrimitives(a, b) {
+        var set = {}, out = [];
+        var la = Array.isArray(a) ? a : [], lb = Array.isArray(b) ? b : [];
+        for (var i = 0; i < la.length; i++) { var k1 = String(la[i]); if (!set[k1]) { set[k1] = true; out.push(la[i]); } }
+        for (var j = 0; j < lb.length; j++) { var k2 = String(lb[j]); if (!set[k2]) { set[k2] = true; out.push(lb[j]); } }
+        return out;
+      }
+
+      function mergeItemArraysById(localArr, remoteArr, deletedMap, getIdFn) {
+        var map = {}, order = [];
+        var la = Array.isArray(localArr) ? localArr : [];
+        var ra = Array.isArray(remoteArr) ? remoteArr : [];
+        function ingest(item) {
+          if (!item || typeof item !== 'object') return;
+          var id = getIdFn(item);
+          if (!id) return;
+          var itemTs = Number(item.updatedAt) || 0;
+          var delTs = Number(deletedMap[id]) || 0;
+          if (delTs > 0 && delTs >= itemTs) return;
+          if (!map[id]) {
+            map[id] = item;
+            order.push(id);
+          } else {
+            var cur = map[id], curTs = Number(cur.updatedAt) || 0;
+            if (itemTs > curTs) {
+              map[id] = item;
+            } else if (itemTs === curTs && item.done && !cur.done) {
+              map[id] = item;
             }
           }
         }
-        state.progressUpdatedAt = Number(parsed.updatedAt) || Date.now();
+        for (var i = 0; i < la.length; i++) ingest(la[i]);
+        for (var j = 0; j < ra.length; j++) ingest(ra[j]);
+        var out = [];
+        for (var k = 0; k < order.length; k++) out.push(map[order[k]]);
+        return out;
+      }
+
+      function mergeProgressPayload(remoteParsed, skipSnapshot) {
+        if (!remoteParsed || remoteParsed.backupType !== 'progress_only' || !remoteParsed.progress) return false;
+        if (!skipSnapshot) savePreSyncSnapshot();
+
+        var pr = remoteParsed.progress;
+        var localDev = getDeviceId();
+        var remoteDev = String(remoteParsed.deviceId || 'remote_legacy');
+        var localTs = Number(state.progressUpdatedAt) || 0;
+        var remoteTs = Number(remoteParsed.updatedAt) || 0;
+
+        // 1) Merge deletedIds tombstones
+        var delMap = {};
+        var lDel = state.deletedIds || {}, rDel = pr.deletedIds || {};
+        Object.keys(lDel).forEach(function (k) { delMap[k] = Number(lDel[k]) || 0; });
+        Object.keys(rDel).forEach(function (k) { delMap[k] = Math.max(delMap[k] || 0, Number(rDel[k]) || 0); });
+        state.deletedIds = delMap;
+
+        // 2) Per-device additive study minutes (60m on phone + 30m on tablet = 90m!)
+        var lDevDays = state.studyMinutesByDevDayJ || {};
+        var rDevDays = pr.studyMinutesByDevDayJ || {};
+        var lFlatDays = state.studyMinutesByDayJ || {};
+        var rFlatDays = pr.studyMinutesByDayJ || {};
+        var allStudyDays = {};
+        Object.keys(lDevDays).forEach(function (d) { allStudyDays[d] = true; });
+        Object.keys(rDevDays).forEach(function (d) { allStudyDays[d] = true; });
+        Object.keys(lFlatDays).forEach(function (d) { allStudyDays[d] = true; });
+        Object.keys(rFlatDays).forEach(function (d) { allStudyDays[d] = true; });
+
+        var mergedDevDays = {}, mergedFlatDays = {};
+        Object.keys(allStudyDays).forEach(function (dayJ) {
+          var lMap = (lDevDays[dayJ] && typeof lDevDays[dayJ] === 'object') ? lDevDays[dayJ] : null;
+          var rMap = (rDevDays[dayJ] && typeof rDevDays[dayJ] === 'object') ? rDevDays[dayJ] : null;
+          var lHas = lMap && Object.keys(lMap).length > 0;
+          var rHas = rMap && Object.keys(rMap).length > 0;
+
+          if (!lHas && Number(lFlatDays[dayJ] || 0) > 0) {
+            lMap = {};
+            lMap[localDev] = { m: Number(lFlatDays[dayJ]), ts: localTs || 1 };
+          }
+          if (!rHas && Number(rFlatDays[dayJ] || 0) > 0) {
+            rMap = {};
+            rMap[remoteDev] = { m: Number(rFlatDays[dayJ]), ts: remoteTs || 1 };
+          }
+
+          var outDay = {};
+          var devSet = {};
+          if (lMap) Object.keys(lMap).forEach(function (dv) { devSet[dv] = true; });
+          if (rMap) Object.keys(rMap).forEach(function (dv) { devSet[dv] = true; });
+
+          var sumDay = 0;
+          Object.keys(devSet).forEach(function (dv) {
+            var le = lMap && lMap[dv], re = rMap && rMap[dv];
+            var lObj = le ? (typeof le === 'object' ? { m: Number(le.m || 0), ts: Number(le.ts || 0) } : { m: Number(le || 0), ts: localTs }) : null;
+            var rObj = re ? (typeof re === 'object' ? { m: Number(re.m || 0), ts: Number(re.ts || 0) } : { m: Number(re || 0), ts: remoteTs }) : null;
+            var win = null;
+            if (lObj && !rObj) win = lObj;
+            else if (!lObj && rObj) win = rObj;
+            else if (lObj && rObj) {
+              if (rObj.ts > lObj.ts) win = rObj;
+              else if (lObj.ts > rObj.ts) win = lObj;
+              else win = { m: Math.max(lObj.m, rObj.m), ts: lObj.ts };
+            }
+            if (win) {
+              outDay[dv] = win;
+              if (win.m > 0) sumDay += win.m;
+            }
+          });
+          if (Object.keys(outDay).length > 0) mergedDevDays[dayJ] = outDay;
+          if (sumDay > 0) mergedFlatDays[dayJ] = sumDay;
+        });
+        state.studyMinutesByDevDayJ = mergedDevDays;
+        state.studyMinutesByDayJ = mergedFlatDays;
+
+        // 3) Longest continuous focus per day (Math.max)
+        var lLong = state.longestSessionByDayJ || {}, rLong = pr.longestSessionByDayJ || {};
+        Object.keys(rLong).forEach(function (d) {
+          lLong[d] = Math.max(Number(lLong[d] || 0), Number(rLong[d] || 0));
+        });
+        state.longestSessionByDayJ = lLong;
+
+        // 4) Daily stats & counts (Union of answered item keys per day)
+        var lDS = state.dailyStatsByDayJ || {}, rDS = pr.dailyStatsByDayJ || {};
+        var allDSDays = {};
+        Object.keys(lDS).forEach(function (d) { allDSDays[d] = true; });
+        Object.keys(rDS).forEach(function (d) { allDSDays[d] = true; });
+        var lDC = state.dailyCountsJ || {}, rDC = pr.dailyCountsJ || {};
+        Object.keys(rDC).forEach(function (d) { lDC[d] = Math.max(Number(lDC[d] || 0), Number(rDC[d] || 0)); });
+
+        Object.keys(allDSDays).forEach(function (d) {
+          var le = lDS[d] || { answered: 0, correct: 0, items: {} };
+          var re = rDS[d] || { answered: 0, correct: 0, items: {} };
+          var mItems = {};
+          var li = (le.items && typeof le.items === 'object') ? le.items : {};
+          var ri = (re.items && typeof re.items === 'object') ? re.items : {};
+          Object.keys(li).forEach(function (k) { mItems[k] = li[k]; });
+          Object.keys(ri).forEach(function (k) {
+            if (mItems[k] === undefined || remoteTs >= localTs) mItems[k] = ri[k];
+          });
+          var ikeys = Object.keys(mItems);
+          if (ikeys.length > 0) {
+            var corr = 0;
+            for (var ii = 0; ii < ikeys.length; ii++) if (mItems[ikeys[ii]] === 1) corr++;
+            lDS[d] = { answered: ikeys.length, correct: corr, items: mItems };
+            lDC[d] = Math.max(Number(lDC[d] || 0), ikeys.length);
+          } else {
+            lDS[d] = {
+              answered: Math.max(Number(le.answered || 0), Number(re.answered || 0)),
+              correct: Math.max(Number(le.correct || 0), Number(re.correct || 0)),
+              items: {}
+            };
+          }
+        });
+        state.dailyStatsByDayJ = lDS;
+        state.dailyCountsJ = lDC;
+
+        // 5) Per-question answers merge (newer timestamp per question wins; unknown deckIds preserved!)
+        function mergeAnswerMaps(localAnsMap, remoteAnsMap, localMetaMap, remoteMetaMap) {
+          var outAns = {}, outMeta = {};
+          var dSet = {};
+          Object.keys(localAnsMap || {}).forEach(function (k) { dSet[k] = true; });
+          Object.keys(remoteAnsMap || {}).forEach(function (k) { dSet[k] = true; });
+          Object.keys(localMetaMap || {}).forEach(function (k) { dSet[k] = true; });
+          Object.keys(remoteMetaMap || {}).forEach(function (k) { dSet[k] = true; });
+
+          Object.keys(dSet).forEach(function (dkId) {
+            var la = (localAnsMap && localAnsMap[dkId]) || {};
+            var ra = (remoteAnsMap && remoteAnsMap[dkId]) || {};
+            var lm = (localMetaMap && localMetaMap[dkId]) || {};
+            var rm = (remoteMetaMap && remoteMetaMap[dkId]) || {};
+            var qSet = {};
+            Object.keys(la).forEach(function (q) { qSet[q] = true; });
+            Object.keys(ra).forEach(function (q) { qSet[q] = true; });
+            Object.keys(lm).forEach(function (q) { qSet[q] = true; });
+            Object.keys(rm).forEach(function (q) { qSet[q] = true; });
+
+            var dkAns = {}, dkMeta = {};
+            Object.keys(qSet).forEach(function (qId) {
+              var lM = lm[qId] || (la[qId] !== undefined ? { v: la[qId], ts: localTs || 1 } : null);
+              var rM = rm[qId] || (ra[qId] !== undefined ? { v: ra[qId], ts: remoteTs || 1 } : null);
+              var win = null;
+              if (lM && !rM) win = lM;
+              else if (!lM && rM) win = rM;
+              else if (lM && rM) win = (Number(rM.ts || 0) > Number(lM.ts || 0)) ? rM : lM;
+              if (win) {
+                dkMeta[qId] = { v: win.v, ts: Number(win.ts || 0) };
+                if (win.v !== null && win.v !== undefined) dkAns[qId] = win.v;
+              }
+            });
+            if (Object.keys(dkAns).length > 0) outAns[dkId] = dkAns;
+            if (Object.keys(dkMeta).length > 0) outMeta[dkId] = dkMeta;
+          });
+          return { ans: outAns, meta: outMeta };
+        }
+
+        var mergedQ = mergeAnswerMaps(state.answersByDeck, pr.answersByDeck, state.answersMetaByDeck, pr.answersMetaByDeck);
+        state.answersByDeck = mergedQ.ans;
+        state.answersMetaByDeck = mergedQ.meta;
+
+        var mergedFC = mergeAnswerMaps(state.flashAnswersByDeck, pr.flashAnswersByDeck, state.flashAnswersMetaByDeck, pr.flashAnswersMetaByDeck);
+        state.flashAnswersByDeck = mergedFC.ans;
+        state.flashAnswersMetaByDeck = mergedFC.meta;
+
+        // 6) Union everAnsweredByDeck, starredByDeck, flashStarredByDeck, guideReadMap
+        var lEver = state.everAnsweredByDeck || {}, rEver = pr.everAnsweredByDeck || {};
+        Object.keys(rEver).forEach(function (dk) {
+          if (!lEver[dk]) lEver[dk] = {};
+          Object.keys(rEver[dk] || {}).forEach(function (q) { if (rEver[dk][q]) lEver[dk][q] = true; });
+        });
+        state.everAnsweredByDeck = lEver;
+
+        var lStar = state.starredByDeck || {}, rStar = pr.starredByDeck || {};
+        Object.keys(rStar).forEach(function (dk) { lStar[dk] = unionArrayOfPrimitives(lStar[dk], rStar[dk]); });
+        state.starredByDeck = lStar;
+
+        var lFStar = state.flashStarredByDeck || {}, rFStar = pr.flashStarredByDeck || {};
+        Object.keys(rFStar).forEach(function (dk) { lFStar[dk] = unionArrayOfPrimitives(lFStar[dk], rFStar[dk]); });
+        state.flashStarredByDeck = lFStar;
+
+        var lGuide = state.guideReadMap || {}, rGuide = pr.guideReadMap || {};
+        Object.keys(rGuide).forEach(function (g) { if (rGuide[g]) lGuide[g] = true; });
+        state.guideReadMap = lGuide;
+
+        ['lastWrongByDeck', 'lastWrongByFlashDeck', 'deckPendingReset', 'flashPendingReset'].forEach(function (mKey) {
+          var lm = state[mKey] || {}, rm = pr[mKey] || {};
+          Object.keys(rm).forEach(function (k) {
+            if (lm[k] === undefined || remoteTs > localTs) lm[k] = rm[k];
+          });
+          state[mKey] = lm;
+        });
+
+        // 7) Union workouts, roundHistory, dailyTasks, exams, weeklyBasket, dayPlans
+        state.workouts = mergeItemArraysById(state.workouts, pr.workouts, delMap, getWorkoutStableId);
+        state.roundHistory = mergeItemArraysById(state.roundHistory, pr.roundHistory, delMap, getRoundStableId);
+        state.dailyTasks = mergeItemArraysById(state.dailyTasks, pr.dailyTasks, delMap, function (x) { return x.id; });
+        state.exams = mergeItemArraysById(state.exams, pr.exams, delMap, function (x) { return x.id; });
+        state.weeklyBasket = mergeItemArraysById(state.weeklyBasket, pr.weeklyBasket, delMap, function (x) { return x.id || (x.kind + '::' + x.refId); });
+
+        var lDP = state.dayPlans || {}, rDP = pr.dayPlans || {};
+        var dpDays = {};
+        Object.keys(lDP).forEach(function (d) { dpDays[d] = true; });
+        Object.keys(rDP).forEach(function (d) { dpDays[d] = true; });
+        Object.keys(dpDays).forEach(function (d) {
+          lDP[d] = mergeItemArraysById(lDP[d], rDP[d], delMap, function (x) { return x.id; });
+        });
+        state.dayPlans = lDP;
+
+        // 8) Workout blocks done per day (Union) & reward credits (Max)
+        var lWB = state.workoutBlocksDoneByDayJ || {}, rWB = pr.workoutBlocksDoneByDayJ || {};
+        Object.keys(rWB).forEach(function (d) { lWB[d] = unionArrayOfPrimitives(lWB[d], rWB[d]); });
+        state.workoutBlocksDoneByDayJ = lWB;
+
+        var lRC = state.rewardCreditsByWeekJ || {}, rRC = pr.rewardCreditsByWeekJ || {};
+        Object.keys(rRC).forEach(function (w) { lRC[w] = Math.max(Number(lRC[w] || 0), Number(rRC[w] || 0)); });
+        state.rewardCreditsByWeekJ = lRC;
+
+        // 9) SR maps & autoReviewQueue (keep newer tested/higher attempts per key)
+        function mergeSRMap(lMap, rMap) {
+          var out = {};
+          Object.keys(lMap || {}).forEach(function (k) { out[k] = lMap[k]; });
+          Object.keys(rMap || {}).forEach(function (k) {
+            var le = out[k], re = rMap[k];
+            if (!le) { out[k] = re; return; }
+            var lDate = le.lastTestedJ || le.lastWrongJ || '', rDate = re.lastTestedJ || re.lastWrongJ || '';
+            if (rDate > lDate || (rDate === lDate && (re.attempts || 0) > (le.attempts || 0))) out[k] = re;
+          });
+          return out;
+        }
+        state.subcatSR = mergeSRMap(state.subcatSR, pr.subcatSR);
+        state.flashSR = mergeSRMap(state.flashSR, pr.flashSR);
+        state.autoReviewQueue = mergeSRMap(state.autoReviewQueue, pr.autoReviewQueue);
+
+        // 10) Weekly goal, workout split & archives (adopt remote only when remote is newer)
+        if (remoteTs > localTs) {
+          if (pr.weeklyGoal && typeof pr.weeklyGoal === 'object') state.weeklyGoal = pr.weeklyGoal;
+          if (pr.weeklyWorkoutPlan && typeof pr.weeklyWorkoutPlan === 'object') state.weeklyWorkoutPlan = pr.weeklyWorkoutPlan;
+          if (Array.isArray(pr.archivedCourses)) state.archivedCourses = pr.archivedCourses;
+          if (pr.archivedItems && typeof pr.archivedItems === 'object') state.archivedItems = pr.archivedItems;
+        }
+
+        // 11) Merge chapterProgress & preserve progress for chapters not imported on this device
+        if (pr.chapterProgress && typeof pr.chapterProgress === 'object') {
+          if (!state.remoteChapterProgress) state.remoteChapterProgress = {};
+          Object.keys(pr.chapterProgress).forEach(function (chId) {
+            var rcp = pr.chapterProgress[chId];
+            var lcp = state.remoteChapterProgress[chId];
+            state.remoteChapterProgress[chId] = {
+              done: Boolean((rcp && rcp.done) || (lcp && lcp.done)),
+              doneDateJ: (rcp && rcp.doneDateJ) || (lcp && lcp.doneDateJ) || null,
+              scheduledJ: (remoteTs > localTs && rcp && rcp.scheduledJ) ? rcp.scheduledJ : ((lcp && lcp.scheduledJ) || (rcp && rcp.scheduledJ) || ''),
+              note: (remoteTs > localTs && rcp && rcp.note) ? rcp.note : ((lcp && lcp.note) || (rcp && rcp.note) || '')
+            };
+          });
+          for (var ci = 0; ci < state.chapters.length; ci++) {
+            var cp = pr.chapterProgress[state.chapters[ci].id];
+            if (cp) {
+              state.chapters[ci].done = Boolean(state.chapters[ci].done || cp.done);
+              if (!state.chapters[ci].doneDateJ && cp.doneDateJ) state.chapters[ci].doneDateJ = cp.doneDateJ;
+              if (remoteTs > localTs && cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
+              if (cp.note && (!state.chapters[ci].note || remoteTs > localTs)) state.chapters[ci].note = cp.note;
+            }
+          }
+        }
+
+        state.progressUpdatedAt = Math.max(localTs, remoteTs, Date.now());
         _suppressCloudPush = true;
-        cleanupOrphanRecords(true);
+        try { _lastProgressSignature = JSON.stringify(buildProgressSyncPayload().progress); } catch (eS) {}
         saveState(false);
         _suppressCloudPush = false;
-        renderAll();
         return true;
+      }
+
+      function applyProgressSyncPayload(parsed) {
+        return mergeProgressPayload(parsed, false);
       }
 
       function updateCloudSyncSettingsUI() {
@@ -3740,21 +4193,33 @@
         var tInp = document.getElementById('syncTokenInp');
         var gInp = document.getElementById('syncGistIdInp');
         var stEl = document.getElementById('cloudSyncStatusTxt');
+        var undoBtn = document.getElementById('undoCloudSyncBtn');
         if (tInp) tInp.value = cfg.token;
         if (gInp) gInp.value = cfg.gistId;
+        if (undoBtn) {
+          var snap = loadPreSyncSnapshot();
+          if (snap && snap.savedAt) {
+            var sd = new Date(snap.savedAt);
+            undoBtn.disabled = false;
+            undoBtn.textContent = '↩️ برگرداندن نسخه قبل از همگام‌سازی (' + toFaDigits(pad2(sd.getHours()) + ':' + pad2(sd.getMinutes())) + ')';
+          } else {
+            undoBtn.disabled = true;
+            undoBtn.textContent = '↩️ برگرداندن نسخه قبل از آخرین همگام‌سازی';
+          }
+        }
         if (!stEl) return;
         if (!cfg.token) {
           stEl.style.color = 'var(--text-muted)';
           stEl.textContent = 'غیرفعال — برای همگام‌سازی خودکار، توکن گیت‌هاب را وارد کن';
         } else if (cloudSyncState.busy) {
           stEl.style.color = '#38bdf8';
-          stEl.textContent = '⏳ در حال همگام‌سازی با گیت‌هاب...';
+          stEl.textContent = '⏳ در حال ادغام و همگام‌سازی با گیت‌هاب...';
         } else if (cloudSyncState.lastErr) {
           stEl.style.color = '#fb7185';
           stEl.textContent = '⚠️ خطا: ' + cloudSyncState.lastErr;
         } else {
           stEl.style.color = '#34d399';
-          stEl.textContent = '✓ متصل به ابر' + (cloudSyncState.lastSyncTimeStr ? (' • آخرین همگام‌سازی: ' + cloudSyncState.lastSyncTimeStr) : '');
+          stEl.textContent = '✓ متصل به ابر (ادغام هوشمند)' + (cloudSyncState.lastSyncTimeStr ? (' • آخرین همگام‌سازی: ' + cloudSyncState.lastSyncTimeStr) : '');
         }
       }
 
@@ -3765,17 +4230,48 @@
         updateCloudSyncSettingsUI();
       }
 
-      function cloudPushNow(silent, onDone) {
-        var cfg = loadCloudCfg();
-        if (!cfg.token || typeof window.fetch !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-          if (onDone) onDone(false);
+      function isCloudBusyLocked(forceOverride) {
+        if (!cloudSyncState.busy) return false;
+        if (forceOverride || (Date.now() - (cloudSyncState.busySince || 0) > 12000)) {
+          cloudSyncState.busy = false;
+          return false;
+        }
+        return true;
+      }
+
+      function fetchWithTimeout(url, opts, timeoutMs) {
+        var ms = timeoutMs || 10000;
+        var hasAbort = (typeof AbortController === 'function');
+        var ctrl = hasAbort ? new AbortController() : null;
+        var mergedOpts = {};
+        Object.keys(opts || {}).forEach(function (k) { mergedOpts[k] = opts[k]; });
+        if (ctrl) mergedOpts.signal = ctrl.signal;
+
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+            reject(new Error('زمان اتصال تمام شد (Timeout)'));
+          }, ms);
+          window.fetch(url, mergedOpts).then(
+            function (res) { clearTimeout(timer); resolve(res); },
+            function (err) { clearTimeout(timer); reject(err); }
+          );
+        });
+      }
+
+      function refreshUIAfterCloudMerge(silent) {
+        var inActiveStudy = (state.activeTab === 'quiz' && state.quizView === 'active');
+        if (silent && inActiveStudy) {
+          renderHeaderAndCountdowns();
+          updateAutoStudyBadgeUI();
           return;
         }
-        if (cloudSyncState.busy) { if (onDone) onDone(false); return; }
-        cloudSyncState.busy = true;
-        updateCloudSyncSettingsUI();
+        renderAll();
+      }
 
-        var payloadStr = JSON.stringify(buildProgressSyncPayload());
+      function patchGistNow(cfg, payloadObj, silent, useKeepalive, onDone) {
+        var payloadStr = JSON.stringify(payloadObj);
+        var byteLen = payloadStr.length * 2;
         var filesObj = {};
         filesObj[CLOUD_GIST_FILE] = { content: payloadStr };
 
@@ -3786,62 +4282,78 @@
           ? { description: 'Behdad Planner Private Progress Sync', public: false, files: filesObj }
           : { files: filesObj };
 
-        window.fetch(url, {
+        var fetchOpts = {
           method: method,
+          cache: 'no-store',
           headers: {
             'Authorization': 'Bearer ' + cfg.token,
             'Accept': 'application/vnd.github+json',
             'Content-Type': 'application/json'
           },
           body: JSON.stringify(bodyObj)
-        }).then(function (res) {
+        };
+        if (useKeepalive && byteLen < 55000) fetchOpts.keepalive = true;
+
+        fetchWithTimeout(url, fetchOpts, 10000).then(function (res) {
           if (!res.ok) throw new Error('کد خطا ' + res.status);
           return res.json();
         }).then(function (data) {
           cloudSyncState.busy = false;
-          if (isCreate && data && data.id) {
-            saveCloudCfg(cfg.token, data.id);
-          }
+          cloudSyncState.dirty = false;
+          if (isCreate && data && data.id) saveCloudCfg(cfg.token, data.id);
+          try { _lastProgressSignature = JSON.stringify(payloadObj.progress); } catch (eS2) {}
+          _suppressCloudPush = true;
+          saveState(false);
+          _suppressCloudPush = false;
           stampSyncSuccess();
-          if (!silent) showToast(isCreate ? '☁️ فایل مخفی ساخته شد و عملکردت همگام‌سازی شد! شناسه Gist را در دستگاه دوم وارد کن.' : '☁️ عملکرد این دستگاه روی ابر ذخیره شد ✓', 'success');
+          if (!silent) {
+            var tdM = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
+            showToast(isCreate
+              ? '☁️ فایل مخفی ساخته شد و عملکردت همگام‌سازی شد! شناسه Gist را در دستگاه دوم وارد کن.'
+              : ('☁️ ادغام و همگام‌سازی کامل شد ✓ (مطالعه امروز: ' + formatStudyShort(tdM) + ')'), 'success');
+          }
           if (onDone) onDone(true);
         }).catch(function (err) {
           cloudSyncState.busy = false;
           cloudSyncState.lastErr = (err && err.message) ? err.message : 'عدم دسترسی به اینترنت یا توکن نامعتبر';
           updateCloudSyncSettingsUI();
-          if (!silent) showToast('❌ خطا در همگام‌سازی ابری: ' + cloudSyncState.lastErr, 'error');
+          if (!silent) showToast('❌ خطا در ارسال به ابر: ' + cloudSyncState.lastErr, 'error');
           if (onDone) onDone(false);
         });
       }
 
-      function cloudSmartSync(mode, silent) {
-        // mode: 'smart' | 'force_pull' | 'force_push'
+      // ALWAYS Pull -> Merge -> Push so no offline device ever overwrites the other!
+      function cloudSmartSync(mode, silent, useKeepalive) {
         var cfg = loadCloudCfg();
         if (!cfg.token || typeof window.fetch !== 'function') return;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           if (!silent) showToast('آفلاین هستی؛ به محض وصل شدن اینترنت همگام‌سازی می‌شود.', 'info');
           return;
         }
-        if (mode === 'force_push' || !cfg.gistId) {
-          cloudPushNow(silent);
-          return;
-        }
-        if (cloudSyncState.busy) return;
+        if (isCloudBusyLocked(!silent)) return;
+        clearTimeout(cloudSyncState.timer);
         cloudSyncState.busy = true;
+        cloudSyncState.busySince = Date.now();
         updateCloudSyncSettingsUI();
 
-        window.fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+        if (!cfg.gistId) {
+          state.progressUpdatedAt = Date.now();
+          patchGistNow(cfg, buildProgressSyncPayload(), silent, useKeepalive);
+          return;
+        }
+
+        var getUrl = 'https://api.github.com/gists/' + encodeURIComponent(cfg.gistId) + '?_t=' + Date.now();
+        fetchWithTimeout(getUrl, {
           method: 'GET',
           cache: 'no-store',
           headers: {
             'Authorization': 'Bearer ' + cfg.token,
             'Accept': 'application/vnd.github+json'
           }
-        }).then(function (res) {
+        }, 10000).then(function (res) {
           if (!res.ok) throw new Error('کد خطا ' + res.status);
           return res.json();
         }).then(function (data) {
-          cloudSyncState.busy = false;
           var fileEntry = data && data.files && data.files[CLOUD_GIST_FILE];
           if (!fileEntry && data && data.files) {
             var fKeys = Object.keys(data.files);
@@ -3851,38 +4363,94 @@
           if (fileEntry && fileEntry.content) {
             try { remoteObj = JSON.parse(fileEntry.content); } catch (e) { remoteObj = null; }
           }
-          var remoteTs = (remoteObj && Number(remoteObj.updatedAt)) || 0;
-          var localTs = Number(state.progressUpdatedAt) || 0;
+
+          var beforeSig = '';
+          try { beforeSig = JSON.stringify(buildProgressSyncPayload().progress); } catch (eB) {}
+          var remoteSig = (remoteObj && remoteObj.progress) ? JSON.stringify(remoteObj.progress) : '';
+
+          if (remoteObj && remoteObj.backupType === 'progress_only' && remoteObj.progress) {
+            mergeProgressPayload(remoteObj, false);
+          }
+
+          var afterPayload = buildProgressSyncPayload();
+          var afterSig = '';
+          try { afterSig = JSON.stringify(afterPayload.progress); } catch (eA) {}
+          var localChanged = (afterSig !== beforeSig);
+          var remoteNeedsUpdate = (afterSig !== remoteSig) || (mode === 'force_push');
+
+          if (localChanged) refreshUIAfterCloudMerge(silent);
 
           if (mode === 'force_pull') {
-            if (remoteObj && applyProgressSyncPayload(remoteObj)) {
-              stampSyncSuccess();
-              if (!silent) showToast('☁️ آخرین عملکرد از ابر دریافت و جایگزین شد ✓', 'success');
-            } else {
-              cloudSyncState.lastErr = 'فایل ابری هنوز داده‌ای ندارد';
-              updateCloudSyncSettingsUI();
-              if (!silent) showToast('فایل ابری خالی است.', 'info');
-            }
+            cloudSyncState.busy = false;
+            cloudSyncState.dirty = false;
+            stampSyncSuccess();
+            var tdM2 = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
+            if (!silent) showToast('☁️ دریافت و ادغام موفق ✓ (مطالعه امروز: ' + formatStudyShort(tdM2) + ')', 'success');
             return;
           }
 
-          // Smart bidirectional comparison by updatedAt timestamp
-          if (remoteObj && remoteObj.backupType === 'progress_only' && remoteTs > localTs + 1500) {
-            applyProgressSyncPayload(remoteObj);
-            stampSyncSuccess();
-            showToast('☁️ عملکرد جدید از دستگاه دیگر همگام‌سازی شد ✓', 'success');
-          } else if (localTs > remoteTs + 1500 || !remoteObj || remoteObj.backupType !== 'progress_only') {
-            cloudPushNow(silent);
+          if (remoteNeedsUpdate) {
+            afterPayload.updatedAt = Date.now();
+            state.progressUpdatedAt = afterPayload.updatedAt;
+            patchGistNow(cfg, afterPayload, silent, useKeepalive);
           } else {
+            cloudSyncState.busy = false;
+            cloudSyncState.dirty = false;
             stampSyncSuccess();
-            if (!silent) showToast('☁️ هر دو دستگاه کاملاً همگام هستند ✓', 'success');
+            if (localChanged) showToast('☁️ عملکرد دستگاه دیگر ادغام و همگام‌سازی شد ✓', 'success');
+            else if (!silent) showToast('☁️ هر دو دستگاه کاملاً همگام هستند ✓', 'success');
           }
         }).catch(function (err) {
           cloudSyncState.busy = false;
           cloudSyncState.lastErr = (err && err.message) ? err.message : 'خطای ارتباط با گیت‌هاب';
           updateCloudSyncSettingsUI();
-          if (!silent) showToast('❌ خطا در دریافت از ابر: ' + cloudSyncState.lastErr, 'error');
+          if (!silent) showToast('❌ خطا در همگام‌سازی ابری: ' + cloudSyncState.lastErr, 'error');
         });
+      }
+
+      function cloudPushNow(silent, onDone, useKeepalive) {
+        cloudSmartSync('force_push', silent, useKeepalive);
+      }
+
+      function restorePreSyncSnapshot() {
+        var snap = loadPreSyncSnapshot();
+        if (!snap || !snap.payload || !snap.payload.progress) {
+          showToast('نسخه پشتیبان قبل از همگام‌سازی یافت نشد.', 'info');
+          return;
+        }
+        var pr = snap.payload.progress;
+        var keys = [
+          'answersByDeck', 'answersMetaByDeck', 'starredByDeck', 'lastWrongByDeck',
+          'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'dailyStatsByDayJ',
+          'studyMinutesByDayJ', 'studyMinutesByDevDayJ', 'longestSessionByDayJ', 'subcatSR',
+          'dayPlans', 'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
+          'flashAnswersByDeck', 'flashAnswersMetaByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck',
+          'flashPendingReset', 'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal',
+          'weeklyWorkoutPlan', 'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ',
+          'archivedCourses', 'archivedItems', 'weeklyBasket', 'deletedIds'
+        ];
+        for (var i = 0; i < keys.length; i++) {
+          if (pr[keys[i]] !== undefined) state[keys[i]] = pr[keys[i]];
+        }
+        if (pr.chapterProgress) {
+          state.remoteChapterProgress = pr.chapterProgress;
+          for (var ci = 0; ci < state.chapters.length; ci++) {
+            var cp = pr.chapterProgress[state.chapters[ci].id];
+            if (cp) {
+              state.chapters[ci].done = Boolean(cp.done);
+              state.chapters[ci].doneDateJ = cp.doneDateJ || null;
+              if (cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
+              if (cp.note !== undefined) state.chapters[ci].note = cp.note;
+            }
+          }
+        }
+        _suppressCloudPush = true;
+        try { _lastProgressSignature = JSON.stringify(buildProgressSyncPayload().progress); } catch (eS3) {}
+        saveState(false);
+        _suppressCloudPush = false;
+        renderAll();
+        updateCloudSyncSettingsUI();
+        showToast('↩️ نسخه دقیقِ قبل از آخرین همگام‌سازی بازیابی شد!', 'success');
       }
 
       function scheduleCloudPush() {
@@ -3890,8 +4458,8 @@
         if (!cfg.token || !cfg.gistId) return;
         clearTimeout(cloudSyncState.timer);
         cloudSyncState.timer = setTimeout(function () {
-          cloudPushNow(true);
-        }, 4000);
+          cloudSmartSync('smart', true, false);
+        }, 2500);
       }
 
       function getCourseInfo(courseId) {
@@ -3938,7 +4506,7 @@
         if (!title) title = filename;
         var courseId = (selectedCourse && selectedCourse !== 'auto') ? selectedCourse : detectCourseFromText(filename + ' ' + title + ' ' + htmlText.slice(0, 3000));
         var cInf = getCourseInfo(courseId);
-        var newId = 'guide_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        var newId = 'guide_h_' + hashContentStr(title.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + htmlText.length + '|' + htmlText.slice(0, 240));
         var newGuide = {
           id: newId,
           title: title,
@@ -3949,21 +4517,28 @@
           html: htmlText
         };
         if (!Array.isArray(state.studyGuides)) state.studyGuides = [];
-        state.studyGuides.push(newGuide);
-        state.chapters.push({
-          id: 'ch_' + newId,
-          deckId: null,
-          flashDeckId: null,
-          guideId: newId,
-          title: newGuide.shortTitle,
-          course: courseId,
-          scheduledJ: getTodayJStr(),
-          desc: '📖 جزوه آموزشی HTML',
-          done: false,
-          doneDateJ: null,
-          note: '',
-          custom: true
-        });
+        var gExistIdx = -1;
+        for (var gei = 0; gei < state.studyGuides.length; gei++) if (state.studyGuides[gei].id === newId) { gExistIdx = gei; break; }
+        if (gExistIdx !== -1) state.studyGuides[gExistIdx] = newGuide;
+        else state.studyGuides.push(newGuide);
+        var gChExists = false;
+        for (var gci = 0; gci < state.chapters.length; gci++) if (state.chapters[gci].guideId === newId) { gChExists = true; break; }
+        if (!gChExists) {
+          state.chapters.push({
+            id: 'ch_' + newId,
+            deckId: null,
+            flashDeckId: null,
+            guideId: newId,
+            title: newGuide.shortTitle,
+            course: courseId,
+            scheduledJ: getTodayJStr(),
+            desc: '📖 جزوه آموزشی HTML',
+            done: Boolean(state.guideReadMap && state.guideReadMap[newId]),
+            doneDateJ: null,
+            note: '',
+            custom: true
+          });
+        }
         state.activeGuideId = newId;
         state.selectedQuizCourse = courseId;
         saveState(true);
@@ -5679,7 +6254,9 @@
         }
         var courseId = (forcedCourse && forcedCourse !== 'auto') ? forcedCourse : detectCourseFromText(fileName + ' ' + title);
         var cInfo = getCourseInfo(courseId);
-        var deckId = 'imp_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+        var firstStem = (qs[0] && qs[0].stem ? String(qs[0].stem).slice(0, 80) : '');
+        var lastStem = (qs[qs.length - 1] && qs[qs.length - 1].stem ? String(qs[qs.length - 1].stem).slice(0, 80) : '');
+        var deckId = 'imp_h_' + hashContentStr(title.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + qs.length + '|' + firstStem + '|' + lastStem);
         var shortTitle = title.length > 38 ? title.slice(0, 37) + '…' : title;
         var today = getTodayJStr();
         for (var i = 0; i < qs.length; i++) qs[i].highYield = Boolean(qs[i].highYield);
@@ -5698,19 +6275,28 @@
           questions: qs
         };
 
-        state.customDecks.push(newDeck);
-        state.chapters.push({
-          id: 'ch_' + deckId,
-          deckId: deckId,
-          title: shortTitle,
-          course: courseId,
-          scheduledJ: today,
-          desc: toFaDigits(qs.length) + ' سؤال • ' + cInfo.title,
-          done: false,
-          doneDateJ: null,
-          note: '',
-          custom: true
-        });
+        var dExistIdx = -1;
+        for (var dei = 0; dei < state.customDecks.length; dei++) if (state.customDecks[dei].id === deckId) { dExistIdx = dei; break; }
+        if (dExistIdx !== -1) state.customDecks[dExistIdx] = newDeck;
+        else state.customDecks.push(newDeck);
+
+        var dChExists = false;
+        for (var dci = 0; dci < state.chapters.length; dci++) if (state.chapters[dci].deckId === deckId) { dChExists = true; break; }
+        if (!dChExists) {
+          var prevChP = (state.remoteChapterProgress && state.remoteChapterProgress['ch_' + deckId]) || null;
+          state.chapters.push({
+            id: 'ch_' + deckId,
+            deckId: deckId,
+            title: shortTitle,
+            course: courseId,
+            scheduledJ: (prevChP && prevChP.scheduledJ) ? prevChP.scheduledJ : today,
+            desc: toFaDigits(qs.length) + ' سؤال • ' + cInfo.title,
+            done: Boolean(prevChP && prevChP.done),
+            doneDateJ: (prevChP && prevChP.doneDateJ) || null,
+            note: (prevChP && prevChP.note) || '',
+            custom: true
+          });
+        }
         state.activeDeckId = deckId;
         state.quizFilter = 'all';
         state.activeBite = null;
@@ -7807,40 +8393,12 @@
               var parsed = JSON.parse(ev.target.result);
               if (!parsed || typeof parsed !== 'object') throw new Error('bad');
               if (parsed.backupType === 'progress_only' && parsed.progress) {
-                var pr = parsed.progress;
-                var keysToMerge = [
-                  'theme', 'context', 'answersByDeck', 'starredByDeck', 'lastWrongByDeck',
-                  'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'studyMinutesByDayJ',
-                  'longestSessionByDayJ', 'workoutEquip', 'reportPeriod', 'subcatSR', 'dayPlans',
-                  'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
-                  'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
-                  'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
-                  'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
-                  'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'weeklyBasket', 'dailyStatsByDayJ', 'lastBackupJ'
-                ];
-                for (var ki = 0; ki < keysToMerge.length; ki++) {
-                  var kName = keysToMerge[ki];
-                  if (pr[kName] !== undefined) state[kName] = pr[kName];
-                }
-                if (pr.chapterProgress && typeof pr.chapterProgress === 'object') {
-                  for (var ci = 0; ci < state.chapters.length; ci++) {
-                    var cp = pr.chapterProgress[state.chapters[ci].id];
-                    if (cp) {
-                      state.chapters[ci].done = Boolean(cp.done);
-                      state.chapters[ci].doneDateJ = cp.doneDateJ || null;
-                      if (cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
-                      if (cp.note !== undefined) state.chapters[ci].note = cp.note;
-                    }
-                  }
-                }
-                cleanupOrphanRecords(true);
-                saveState();
+                mergeProgressPayload(parsed, false);
                 renderAll();
-                showToast('⚡ بکاپ سبک عملکرد بازیابی شد (محتوای فعلی اپ دست‌نخورده ماند)!', 'success');
+                showToast('⚡ بکاپ سبک عملکرد ادغام و بازیابی شد (محتوای فعلی اپ دست‌نخورده ماند)!', 'success');
               } else if (parsed.state) {
                 state = migrateFromRaw(parsed.state);
                 if (Array.isArray(parsed.decks) || Array.isArray(parsed.guides)) mergeVaultPayload(parsed, true);
-                cleanupOrphanRecords(true);
                 saveState(true);
                 renderAll();
                 showToast('⬆️ بکاپ کامل با موفقیت بازیابی شد!', 'success');
@@ -7879,7 +8437,7 @@
         if (act === 'add-study-mins') {
           var addM = Number(el.getAttribute('data-mins')) || 0;
           var tDay = getTodayJStr();
-          state.studyMinutesByDayJ[tDay] = (state.studyMinutesByDayJ[tDay] || 0) + addM;
+          addStudyMinutesLocal(tDay, addM);
           saveState(); renderAll();
           showToast(formatStudyMinutes(addM) + ' به ساعت مطالعه امروز اضافه شد.', 'success'); return;
         }
@@ -7889,12 +8447,12 @@
           var totAdd = Math.max(0, hV * 60 + mV);
           if (totAdd <= 0) { showToast('ساعت یا دقیقه معتبر وارد کن.', 'error'); return; }
           var tDay2 = getTodayJStr();
-          state.studyMinutesByDayJ[tDay2] = (state.studyMinutesByDayJ[tDay2] || 0) + totAdd;
+          addStudyMinutesLocal(tDay2, totAdd);
           saveState(); renderAll();
           showToast(formatStudyMinutes(totAdd) + ' ثبت شد.', 'success'); return;
         }
         if (act === 'reset-today-study-time') {
-          state.studyMinutesByDayJ[getTodayJStr()] = 0;
+          resetStudyMinutesLocal(getTodayJStr());
           saveState(); renderAll();
           showToast('ساعت مطالعه امروز صفر شد.', 'info'); return;
         }
@@ -7921,7 +8479,7 @@
         if (act === 'toggle-phys-drawer') { v6Ui.physOpen = !v6Ui.physOpen; renderTabNext(); return; }
         if (act === 'log-micro-stretch') {
           var nwMs = new Date(), tJms = getTodayJStr();
-          state.workouts.unshift({ dateJ: tJms, timeStr: pad2(nwMs.getHours()) + ':' + pad2(nwMs.getMinutes()), exerciseId: 'micro_stretch', name: '۲ دقیقه کشش سبک گردن و کتف', equip: 'bodyweight' });
+          state.workouts.unshift({ id: 'wk_' + Date.now() + '_stretch', dateJ: tJms, timeStr: pad2(nwMs.getHours()) + ':' + pad2(nwMs.getMinutes()), exerciseId: 'micro_stretch', name: '۲ دقیقه کشش سبک گردن و کتف', equip: 'bodyweight' });
           saveState(); renderAll();
           showToast('✨ عالیه! ۲ دقیقه کشش سبک ثبت شد و ریتم هفته‌ات حفظ شد.', 'success'); return;
         }
@@ -8077,6 +8635,7 @@
           var ans = getDeckAnswers(dId);
           if (ans[qId] !== undefined) return;
           ans[qId] = optIdx;
+          recordDeckAnswerMeta(dId, qId, optIdx);
           if (state.quizFilter === 'unanswered' || state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[dId + '::' + qId] = true;
 
           if (!state.everAnsweredByDeck[dId]) state.everAnsweredByDeck[dId] = {};
@@ -8122,6 +8681,7 @@
           var rdId = el.getAttribute('data-deck'), rqId = Number(el.getAttribute('data-qid'));
           var rDk = getDeckById(rdId);
           delete getDeckAnswers(rdId)[rqId];
+          recordDeckAnswerMeta(rdId, rqId, null);
           state.deckPendingReset[rdId] = false;
           if (state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[rdId + '::' + rqId] = true;
           saveState();
@@ -8209,6 +8769,7 @@
         }
         if (act === 'delete-exam') {
           var delExId = el.getAttribute('data-exid');
+          markDeletedId(delExId);
           state.exams = state.exams.filter(function (x) { return x.id !== delExId; });
           saveState(); renderAll();
           showToast('امتحان از روزشمار و تقویم حذف شد.', 'info'); return;
@@ -8319,6 +8880,7 @@
           var fAns = getFlashAnswers(gdId);
           var wasNew = !fAns[gcId];
           fAns[gcId] = grd;
+          recordFlashAnswerMeta(gdId, gcId, grd);
           if (state.flashFilter === 'unseen' || state.flashFilter === 'again') v6Ui.pinnedFcIds[gdId + '::' + gcId] = true;
           recordDailyAnswerStat('fc::' + gdId + '::' + gcId, grd === 'known');
           touchAutoStudy();
@@ -8335,7 +8897,7 @@
         }
         if (act === 'reset-fc-card') {
           var rfdId = el.getAttribute('data-fdeck'), rfcId = Number(el.getAttribute('data-cid'));
-          delete getFlashAnswers(rfdId)[rfcId];
+          delete getFlashAnswers(rfdId)[rfcId]; recordFlashAnswerMeta(rfdId, rfcId, null);
           delete flashFlippedMap[rfdId + '::' + rfcId];
           state.flashPendingReset[rfdId] = false;
           saveState(); renderHeaderAndCountdowns(); renderTabQuiz(); return;
@@ -8510,6 +9072,7 @@
 
         if (act === 'del-day-plan') {
           var dDate = el.getAttribute('data-date'), dPid = el.getAttribute('data-pid');
+          markDeletedId(dPid);
           state.dayPlans[dDate] = getDayPlanList(dDate).filter(function (x) { return x.id !== dPid; });
           saveState(); renderAll(); return;
         }
@@ -8559,73 +9122,21 @@
 
         // TAB 4
         if (act === 'set-sr-filter') { state.srFilter = el.getAttribute('data-val'); saveState(); renderTabReview(); return; }
-        if (act === 'del-round') { state.roundHistory.splice(Number(el.getAttribute('data-idx')), 1); saveState(); renderTabReview(); return; }
+        if (act === 'del-round') { var rIdxD = Number(el.getAttribute('data-idx')); var rDelObj = state.roundHistory[rIdxD]; if (rDelObj) markDeletedId(getRoundStableId(rDelObj)); state.roundHistory.splice(rIdxD, 1); saveState(); renderTabReview(); return; }
         if (act === 'export-light-backup') {
           state.lastBackupJ = getTodayJStr();
-          saveState();
-          var chProg = {};
-          for (var cpi = 0; cpi < (state.chapters || []).length; cpi++) {
-            var chx = state.chapters[cpi];
-            chProg[chx.id] = { done: Boolean(chx.done), doneDateJ: chx.doneDateJ || null, scheduledJ: chx.scheduledJ || '', note: chx.note || '' };
-          }
-          var lightPayload = {
-            backupType: 'progress_only',
-            version: '6.8.1',
-            app: 'BehdadPlanner_v6.8.1',
-            exportedAt: new Date().toISOString(),
-            exportedJ: getTodayJStr(),
-            progress: {
-              theme: state.theme,
-              context: state.context,
-              answersByDeck: state.answersByDeck,
-              starredByDeck: state.starredByDeck,
-              lastWrongByDeck: state.lastWrongByDeck,
-              everAnsweredByDeck: state.everAnsweredByDeck,
-              deckPendingReset: state.deckPendingReset,
-              dailyCountsJ: state.dailyCountsJ,
-              studyMinutesByDayJ: state.studyMinutesByDayJ,
-              longestSessionByDayJ: state.longestSessionByDayJ,
-              workoutEquip: state.workoutEquip,
-              reportPeriod: state.reportPeriod,
-              subcatSR: state.subcatSR,
-              dayPlans: state.dayPlans,
-              workouts: state.workouts,
-              workoutSkips: state.workoutSkips,
-              roundHistory: state.roundHistory,
-              exams: state.exams,
-              guideReadMap: state.guideReadMap,
-              flashAnswersByDeck: state.flashAnswersByDeck,
-              flashStarredByDeck: state.flashStarredByDeck,
-              lastWrongByFlashDeck: state.lastWrongByFlashDeck,
-              flashPendingReset: state.flashPendingReset,
-              flashSR: state.flashSR,
-              autoReviewQueue: state.autoReviewQueue,
-              dailyTasks: state.dailyTasks,
-              weeklyGoal: state.weeklyGoal,
-              weeklyWorkoutPlan: state.weeklyWorkoutPlan,
-              workoutBlocksDoneByDayJ: state.workoutBlocksDoneByDayJ,
-              rewardCreditsByWeekJ: state.rewardCreditsByWeekJ,
-              settings: state.settings,
-              pendingWorkoutGate: state.pendingWorkoutGate,
-              qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
-              archivedCourses: state.archivedCourses || [],
-              archivedItems: state.archivedItems || {},
-              weeklyBasket: state.weeklyBasket || [],
-              dailyStatsByDayJ: state.dailyStatsByDayJ || {},
-              lastBackupJ: state.lastBackupJ,
-              chapterProgress: chProg
-            }
-          };
-          var jsonStrLight = JSON.stringify(lightPayload);
-          var kbSize = Math.max(1, Math.round(jsonStrLight.length / 1024));
-          var okL = downloadBlob(jsonStrLight, 'Behdad_Progress_Light_' + getTodayJStr() + '.json', 'application/json');
-          if (state.activeTab === 'review') renderTabReview();
-          showToast(okL ? ('⚡ بکاپ سبک عملکرد (' + toFaDigits(kbSize) + ' کیلوبایت) دانلود شد!') : 'خطا در دانلود بکاپ.', okL ? 'success' : 'error'); return;
+          _suppressCloudPush = true;
+          saveState(false);
+          _suppressCloudPush = false;
+          var lightPayload = buildProgressSyncPayload();
+          downloadBlob(JSON.stringify(lightPayload, null, 2), 'behdad-progress-' + getTodayJStr() + '.json', 'application/json;charset=utf-8');
+          showToast('⚡ بکاپ سبک عملکرد دانلود شد (~۱۰ کیلوبایت)!', 'success');
+          return;
         }
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.1', app: 'BehdadPlanner_v6.8.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.3', app: 'BehdadPlanner_v6.8.3', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
@@ -8721,6 +9232,7 @@
             if (state.weeklyBasket[bxi].kind === bKind2 && state.weeklyBasket[bxi].refId === bRefId) { existIdx = bxi; break; }
           }
           if (existIdx !== -1) {
+            markDeletedId(state.weeklyBasket[existIdx].id);
             state.weeklyBasket.splice(existIdx, 1);
           } else {
             var bTitle = '';
@@ -8752,6 +9264,7 @@
           for (var bti = 0; bti < (state.weeklyBasket || []).length; bti++) {
             if (state.weeklyBasket[bti].id === bidT) {
               state.weeklyBasket[bti].done = !state.weeklyBasket[bti].done;
+              state.weeklyBasket[bti].updatedAt = Date.now();
               break;
             }
           }
@@ -8772,6 +9285,7 @@
         }
         if (act === 'remove-basket-item') {
           var bidR = el.getAttribute('data-bid');
+          markDeletedId(bidR);
           state.weeklyBasket = (state.weeklyBasket || []).filter(function (x) { return x.id !== bidR; });
           mentalSkipIdx = 0;
           saveState(); renderAll(); return;
@@ -8815,6 +9329,7 @@
           cloudPushNow(false);
           return;
         }
+        if (act === 'cloud-sync-undo') { restorePreSyncSnapshot(); return; }
         if (act === 'cloud-sync-force-pull') {
           var tkD = (document.getElementById('syncTokenInp').value || '').trim();
           var gsD = (document.getElementById('syncGistIdInp').value || '').trim();
@@ -8823,7 +9338,7 @@
           cloudSmartSync('force_pull', false);
           return;
         }
-        if (act === 'cleanup-orphans') { cleanupOrphanRecords(false); return; }
+        if (act === 'cleanup-orphans') { if (window.confirm('⚠️ پاکسازی یتیم‌ها رکوردهای مربوط به فصل‌هایی که روی این دستگاه ایمپورت نشده‌اند را پاک می‌کند. مطمئنی؟')) cleanupOrphanRecords(false); return; }
         if (act === 'copy-status-report') { sendPromptToGemini(buildStatusReportPrompt(), '📋 گزارش وضعیت کپی شد! در جمینای Paste کن.'); return; }
         if (act === 'dismiss-storage-warn') { STORAGE_HEALTH.warningDismissed = true; renderTabNext(); return; }
         if (act === 'toggle-focus-mode') { setFocusMode(!v6Ui.focusMode); return; }
@@ -8876,7 +9391,7 @@
           if (!tTit) { showToast('عنوان کار را وارد کن.', 'error'); return; }
           if (!parseJStr(tDt)) { showToast('فرمت تاریخ شمسی باید YYYY-MM-DD باشد.', 'error'); return; }
           if (!Array.isArray(state.dailyTasks)) state.dailyTasks = [];
-          state.dailyTasks.push({ id: 'dt_' + Date.now(), title: tTit, dateJ: tDt, timeStr: tTm, priority: tPr, done: false });
+          state.dailyTasks.push({ id: 'dt_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: tTit, dateJ: tDt, timeStr: tTm, priority: tPr, done: false, updatedAt: Date.now() });
           saveState(); closeAllModals(); renderAll();
           showToast('📌 کار «' + tTit + '» ثبت شد.', 'success'); return;
         }
@@ -8885,6 +9400,7 @@
           for (var dti = 0; dti < (state.dailyTasks || []).length; dti++) {
             if (state.dailyTasks[dti].id === tid) {
               state.dailyTasks[dti].done = !state.dailyTasks[dti].done;
+              state.dailyTasks[dti].updatedAt = Date.now();
               if (state.dailyTasks[dti].done) addRewardCredit(15);
               break;
             }
@@ -8893,13 +9409,14 @@
         }
         if (act === 'del-daily-task') {
           var dtDel = el.getAttribute('data-tid');
+          markDeletedId(dtDel);
           state.dailyTasks = (state.dailyTasks || []).filter(function (x) { return x.id !== dtDel; });
           saveState(); renderAll(); return;
         }
         if (act === 'gate-complete-task') {
           var gtid = el.getAttribute('data-tid');
           for (var gti = 0; gti < (state.dailyTasks || []).length; gti++) {
-            if (state.dailyTasks[gti].id === gtid) { state.dailyTasks[gti].done = true; addRewardCredit(15); break; }
+            if (state.dailyTasks[gti].id === gtid) { state.dailyTasks[gti].done = true; state.dailyTasks[gti].updatedAt = Date.now(); addRewardCredit(15); break; }
           }
           saveState(); closeAllModals();
           var cbT = v6Ui.pendingGateAction; v6Ui.pendingGateAction = null;
@@ -8909,7 +9426,7 @@
         if (act === 'gate-postpone-task') {
           var ptid = el.getAttribute('data-tid'), tmrwJ = addDaysJ(getTodayJStr(), 1);
           for (var pti = 0; pti < (state.dailyTasks || []).length; pti++) {
-            if (state.dailyTasks[pti].id === ptid) { state.dailyTasks[pti].dateJ = tmrwJ; break; }
+            if (state.dailyTasks[pti].id === ptid) { state.dailyTasks[pti].dateJ = tmrwJ; state.dailyTasks[pti].updatedAt = Date.now(); break; }
           }
           saveState(); closeAllModals();
           var cbP = v6Ui.pendingGateAction; v6Ui.pendingGateAction = null;
@@ -8928,7 +9445,7 @@
             var mwNow = getTodayMicroWorkoutState();
             var blkObj = mwNow.blocks[bIdx];
             var nwW = new Date();
-            state.workouts.unshift({ dateJ: tdW, timeStr: pad2(nwW.getHours()) + ':' + pad2(nwW.getMinutes()), exerciseId: 'mw_' + mwNow.splitId + '_' + bIdx, name: blkObj ? blkObj.title : '۲ ست ورزشی', equip: state.workoutEquip });
+            state.workouts.unshift({ id: 'wk_' + Date.now() + '_' + bIdx, dateJ: tdW, timeStr: pad2(nwW.getHours()) + ':' + pad2(nwW.getMinutes()), exerciseId: 'mw_' + mwNow.splitId + '_' + bIdx, name: blkObj ? blkObj.title : '۲ ست ورزشی', equip: state.workoutEquip });
             state.pendingWorkoutGate = false;
             state.qSinceLastWorkoutGate = 0;
             addRewardCredit(15);
@@ -9064,7 +9581,6 @@
           if (_needsLegacyContentSplit) {
             // Migrate heavy arrays out of localStorage into IndexedDB 'content' store immediately!
             idbSaveHeavyContent(state);
-            cleanupOrphanRecords(true);
             saveState(false);
             _needsLegacyContentSplit = false;
             setTimeout(function () { cloudSmartSync('smart', true); }, 1200);
@@ -9099,7 +9615,6 @@
               idbSaveHeavyContent(state);
               changed = true;
             }
-            cleanupOrphanRecords(true);
             if (changed) {
               if (!state.activeDeckId && state.customDecks.length) state.activeDeckId = state.customDecks[0].id;
               renderAll();
@@ -9118,8 +9633,17 @@
           }, { passive: true });
         });
         document.addEventListener('visibilitychange', function () {
-          if (document.hidden) handleAppHiddenPause();
-          else handleAppVisibleResume();
+          if (document.hidden) {
+            handleAppHiddenPause();
+            if (cloudSyncState.dirty) cloudSmartSync('smart', true, true);
+          } else {
+            handleAppVisibleResume();
+            var nowR = Date.now();
+            if (nowR - (cloudSyncState.lastResumeCheck || 0) > 8000) {
+              cloudSyncState.lastResumeCheck = nowR;
+              cloudSmartSync('smart', true);
+            }
+          }
         });
         window.addEventListener('pagehide', function () { flushAutoStudyBuffer(); saveState(); });
         window.addEventListener('beforeunload', function () { flushAutoStudyBuffer(); saveState(); });
