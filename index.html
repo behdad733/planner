@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.8</title>
+  <title>Behdad Planner — v6.8.1</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -3018,7 +3018,9 @@
         showAllMwBlocks: false,
         showArchivedCourses: false,
         bulkMode: false,
-        bulkSelected: {}
+        bulkSelected: {},
+        pinnedFilterQIds: {},
+        pinnedFcIds: {}
       };
       function updateFocusProgressBar(pct) {
         var f = document.getElementById('focusProgressFill');
@@ -6139,18 +6141,42 @@
           if (f === 'all') res.push(q);
           else if (f === 'prev_wrong') { if (prevWrong.indexOf(q.id) !== -1) res.push(q); }
           else if (f === 'hy') { if (q.highYield) res.push(q); }
-          else if (f === 'unanswered') { if (ans[q.id] === undefined) res.push(q); }
-          else if (f === 'wrong') { if (ans[q.id] !== undefined && ans[q.id] !== q.correct) res.push(q); }
+          else if (f === 'unanswered') { if (ans[q.id] === undefined || v6Ui.pinnedFilterQIds[deck.id + '::' + q.id]) res.push(q); }
+          else if (f === 'wrong') { if ((ans[q.id] !== undefined && ans[q.id] !== q.correct) || v6Ui.pinnedFilterQIds[deck.id + '::' + q.id]) res.push(q); }
           else if (f === 'starred') { if (stars.indexOf(q.id) !== -1) res.push(q); }
           else if (q.category === f) res.push(q);
         }
         return res;
       }
 
+      function buildQuizFilterPillsHTML(deck, s) {
+        var stars = getDeckStarred(deck.id), prevWrong = getDeckLastWrong(deck.id);
+        var hyCount = 0;
+        for (var hq = 0; hq < deck.questions.length; hq++) if (deck.questions[hq].highYield) hyCount++;
+        var unansweredCnt = Math.max(0, s.total - s.answered);
+        var hasBite = state.activeBite && state.activeBite.deckId === deck.id;
+        var filterHtml = '';
+        if (hasBite) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">لقمه فعلی (' + toFaDigits(state.activeBite.qIds.length) + ')</button>';
+        filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'all' ? ' active' : '') + '" data-action="set-qfilter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
+        if (prevWrong.length || state.quizFilter === 'prev_wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
+        if (hyCount > 0 || state.quizFilter === 'hy') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'hy' ? ' active-hy' : '') + '" data-action="set-qfilter" data-filter="hy">⚡ واجب (' + toFaDigits(hyCount) + ')</button>';
+        if (unansweredCnt > 0 || state.quizFilter === 'unanswered') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'unanswered' ? ' active' : '') + '" data-action="set-qfilter" data-filter="unanswered">بی‌پاسخ (' + toFaDigits(unansweredCnt) + ')</button>';
+        if (s.wrong > 0 || state.quizFilter === 'wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="wrong">اشتباهات (' + toFaDigits(s.wrong) + ')</button>';
+        if (stars.length > 0 || state.quizFilter === 'starred') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'starred' ? ' active-star' : '') + '" data-action="set-qfilter" data-filter="starred">ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
+        for (var ci = 0; ci < deck.categories.length; ci++) {
+          var c = deck.categories[ci], cCnt = 0;
+          for (var qk = 0; qk < deck.questions.length; qk++) if (deck.questions[qk].category === c.id) cCnt++;
+          if (cCnt > 0 || state.quizFilter === c.id) {
+            filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === c.id ? ' active' : '') + '" data-action="set-qfilter" data-filter="' + escapeHtml(c.id) + '">' + escapeHtml(c.title) + ' (' + toFaDigits(cCnt) + ')</button>';
+          }
+        }
+        return filterHtml;
+      }
+
       function updateSingleQuestionInDOM(deck, qId) {
         var f = state.quizFilter;
-        // If current filter removes/adds cards dynamically upon click, do full tab refresh
-        if (f === 'unanswered' || f === 'wrong' || f === 'starred' || f === 'bite') {
+        // On 'bite' filter, re-render to refresh the bite progress banner (answered questions stay in bite list)
+        if (f === 'bite') {
           renderTabQuiz();
           return;
         }
@@ -6164,10 +6190,12 @@
         var fillEl = document.getElementById('studyCovBarFill');
         var ansEl = document.getElementById('studyAnsTxt');
         var accEl = document.getElementById('studyAccTxt');
+        var fRowEl = document.getElementById('studyFilterRow');
         if (fillEl) fillEl.style.width = covPct + '%';
         updateFocusProgressBar(covPct);
         if (ansEl) ansEl.textContent = toFaDigits(s.answered) + '/' + toFaDigits(s.total);
         if (accEl) accEl.textContent = s.accuracy !== null ? (toFaDigits(s.accuracy) + '٪') : '—';
+        if (fRowEl) fRowEl.innerHTML = buildQuizFilterPillsHTML(deck, s);
       }
 
       function buildQuestionCardHTML(deck, q) {
@@ -6654,8 +6682,8 @@
           var card = fDeck.cards[ci];
           if (state.flashFilter === 'all') shownCards.push(card);
           else if (state.flashFilter === 'prev_wrong') { if (prevWrong.indexOf(card.id) !== -1) shownCards.push(card); }
-          else if (state.flashFilter === 'unseen') { if (!ans[card.id]) shownCards.push(card); }
-          else if (state.flashFilter === 'again') { if (ans[card.id] === 'again') shownCards.push(card); }
+          else if (state.flashFilter === 'unseen') { if (!ans[card.id] || v6Ui.pinnedFcIds[fDeck.id + '::' + card.id]) shownCards.push(card); }
+          else if (state.flashFilter === 'again') { if (ans[card.id] === 'again' || v6Ui.pinnedFcIds[fDeck.id + '::' + card.id]) shownCards.push(card); }
           else if (state.flashFilter === 'starred') { if (stars.indexOf(card.id) !== -1) shownCards.push(card); }
         }
 
@@ -6847,7 +6875,7 @@
               '</div>' +
             '</div>' +
             (isPendingReset ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
-            '<div class="filter-scroll-row">' + filterHtml + '</div>' +
+            '<div id="studyFilterRow" class="filter-scroll-row">' + filterHtml + '</div>' +
           '</div>' +
           biteBannerHtml +
           '<div id="quizFeed">' + qListHtml + '</div>';
@@ -7907,7 +7935,7 @@
         }
         if (act === 'quiz-go-home') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
         if (act === 'quiz-go-courses') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
-        if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false;  flushAutoStudyBuffer();
+        if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false; v6Ui.pinnedFilterQIds = {}; v6Ui.pinnedFcIds = {};  flushAutoStudyBuffer();
           state.selectedQuizCourse = el.getAttribute('data-course') || state.selectedQuizCourse || 'urology';
           state.quizView = 'chapters';
           pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
@@ -7915,7 +7943,7 @@
         if (act === 'open-qbank-deck') {
           var _dkId = el.getAttribute('data-deck');
           if (!checkConditionalGate(function () {
-            state.quizMode = 'qbank'; state.activeDeckId = _dkId; state.quizFilter = 'all'; state.quizView = 'active';
+            v6Ui.pinnedFilterQIds = {}; state.quizMode = 'qbank'; state.activeDeckId = _dkId; state.quizFilter = 'all'; state.quizView = 'active';
             pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0);
           })) return;
           return;
@@ -7923,7 +7951,7 @@
         if (act === 'open-flash-deck') {
           var _fdkId = el.getAttribute('data-fdeck');
           if (!checkConditionalGate(function () {
-            state.quizMode = 'flashcard'; state.activeFlashDeckId = _fdkId; state.flashFilter = 'all'; state.quizView = 'active';
+            v6Ui.pinnedFcIds = {}; state.quizMode = 'flashcard'; state.activeFlashDeckId = _fdkId; state.flashFilter = 'all'; state.quizView = 'active';
             pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0);
           })) return;
           return;
@@ -8030,7 +8058,7 @@
           document.getElementById('htmlImportInput').click(); return;
         }
         if (act === 'select-deck') { state.activeDeckId = el.getAttribute('data-deck'); state.quizFilter = 'all'; saveState(); renderTabQuiz(); return; }
-        if (act === 'set-qfilter') { state.quizFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
+        if (act === 'set-qfilter') { v6Ui.pinnedFilterQIds = {}; state.quizFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
         if (act === 'start-fresh-round') { v6Ui.studyMenuOpen = false; 
           var fDk = getDeckById(el.getAttribute('data-deck'));
           if (!fDk) return;
@@ -8049,6 +8077,7 @@
           var ans = getDeckAnswers(dId);
           if (ans[qId] !== undefined) return;
           ans[qId] = optIdx;
+          if (state.quizFilter === 'unanswered' || state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[dId + '::' + qId] = true;
 
           if (!state.everAnsweredByDeck[dId]) state.everAnsweredByDeck[dId] = {};
           state.everAnsweredByDeck[dId][qId] = true;
@@ -8094,6 +8123,7 @@
           var rDk = getDeckById(rdId);
           delete getDeckAnswers(rdId)[rqId];
           state.deckPendingReset[rdId] = false;
+          if (state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[rdId + '::' + rqId] = true;
           saveState();
           renderHeaderAndCountdowns();
           if (rDk) updateSingleQuestionInDOM(rDk, rqId);
@@ -8187,7 +8217,7 @@
         // FLASHCARD MODE & DECK ACTIONS
         if (act === 'set-quiz-mode') { state.quizMode = el.getAttribute('data-mode') === 'flashcard' ? 'flashcard' : 'qbank'; saveState(); renderTabQuiz(); return; }
         if (act === 'select-flash-deck') { state.activeFlashDeckId = el.getAttribute('data-fdeck'); state.flashFilter = 'all'; saveState(); renderTabQuiz(); return; }
-        if (act === 'set-fc-filter') { state.flashFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
+        if (act === 'set-fc-filter') { v6Ui.pinnedFcIds = {}; state.flashFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
         if (act === 'open-flash-deck-modal') { openFlashDeckModal(el.getAttribute('data-mode') || 'manual'); var fc = el.getAttribute('data-course'); if (fc) document.getElementById('fcDeckCourseSel').value = fc; return; }
         if (act === 'set-fc-create-mode') { setFcCreateMode(el.getAttribute('data-mode')); return; }
         if (act === 'open-flash-card-modal') { v6Ui.studyMenuOpen = false; openFlashCardModal(el.getAttribute('data-fdeck')); return; }
@@ -8289,6 +8319,7 @@
           var fAns = getFlashAnswers(gdId);
           var wasNew = !fAns[gcId];
           fAns[gcId] = grd;
+          if (state.flashFilter === 'unseen' || state.flashFilter === 'again') v6Ui.pinnedFcIds[gdId + '::' + gcId] = true;
           recordDailyAnswerStat('fc::' + gdId + '::' + gcId, grd === 'known');
           touchAutoStudy();
           recordAutoReviewOutcome('fc', gFD.id, gcId, grd === 'known');
@@ -8539,8 +8570,8 @@
           }
           var lightPayload = {
             backupType: 'progress_only',
-            version: '6.8',
-            app: 'BehdadPlanner_v6.8',
+            version: '6.8.1',
+            app: 'BehdadPlanner_v6.8.1',
             exportedAt: new Date().toISOString(),
             exportedJ: getTodayJStr(),
             progress: {
@@ -8594,7 +8625,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8', app: 'BehdadPlanner_v6.8', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.1', app: 'BehdadPlanner_v6.8.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
