@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.7.1</title>
+  <title>Behdad Planner — v6.8</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1849,6 +1849,107 @@
       box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
     }
 
+
+    /* =====================================================================
+       v6.8 TOUCH TARGETS (>=44px), MIN FONT (>=12px), COLLAPSIBLE SUMMARY & CLOUD SYNC
+       ===================================================================== */
+    .btn { min-height: 44px; font-size: 13px; padding: 10px 14px; }
+    .btn-sm { min-height: 44px; font-size: 12.5px; padding: 9px 12px; }
+    .btn-xs { min-height: 36px; font-size: 12px; padding: 6px 10px; }
+    .eq-grid-2 .btn, .eq-grid-3 .btn { min-height: 44px; }
+    .icon-action-btn { min-width: 44px; height: 42px; }
+    .m-nav-btn { min-height: 48px; font-size: 12px; }
+    .f-pill, .filter-scroll-row .f-pill { min-height: 38px; font-size: 12px; padding: 7px 12px; }
+    .v6-ctx-chip { min-height: 38px; font-size: 12px; padding: 7px 14px; }
+    .btn-star, .btn-spark-copy { width: 38px; height: 38px; }
+    .study-icon-btn { width: 38px; height: 38px; }
+
+    /* Absolute 12px font floor for labels, badges & metadata */
+    .badge, .q-cat-pill, .q-exam-meta, .kpi-lbl, .cal-wd, .v6-tile-lbl,
+    .v6-ring-lbl, .pace-meta-pill, .study-meta-inline, .field-lbl,
+    .settings-sec-lbl, .cd-arrow-v43, .v6-drawer-arrow, .exam-cd-date,
+    .exam-cd-unit, .mini-donut-lbl, .hm-legend, .v64-ring-legend,
+    .agenda-sec-lbl, .rw-lbl, .rw-val, .month-focus-chip {
+      font-size: 12px;
+    }
+    .opt-analysis { font-size: 13.5px; line-height: 1.78; }
+
+    /* Open Exam Tip Box (clearly readable) */
+    .tip-box {
+      font-size: 13.8px;
+      line-height: 1.84;
+      padding: 13px 15px;
+    }
+
+    /* Collapsible Guide Summary Box (Closed by default, LARGER font when opened!) */
+    details.summary-box {
+      background: var(--summary-bg);
+      border: 1.5px solid rgba(99, 102, 241, 0.42);
+      border-radius: 14px;
+      padding: 0;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    details.summary-box > summary.summary-toggle {
+      list-style: none;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 900;
+      color: var(--summary-title);
+      user-select: none;
+    }
+    details.summary-box > summary.summary-toggle::-webkit-details-marker { display: none; }
+    details.summary-box > summary.summary-toggle::after {
+      content: '▾ باز کردن توضیح';
+      font-size: 12px;
+      font-weight: 800;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    details.summary-box[open] > summary.summary-toggle {
+      border-bottom: 1px dashed rgba(99, 102, 241, 0.35);
+    }
+    details.summary-box[open] > summary.summary-toggle::after {
+      content: '▲ بستن';
+    }
+    .summary-body {
+      padding: 13px 15px 15px 15px;
+      font-size: 15.2px;
+      line-height: 1.95;
+      color: var(--text-strong);
+    }
+
+    /* Tablet scaling for even better readability on Samsung Tab */
+    @media (min-width: 720px) {
+      .q-stem { font-size: 15.5px; }
+      .opt-analysis { font-size: 14.2px; }
+      .tip-box { font-size: 14.5px; }
+      .summary-body { font-size: 16.2px; line-height: 2; }
+    }
+
+    /* Cloud Sync Status Box inside Settings */
+    .cloud-sync-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 10px;
+      text-align: right;
+    }
+    .cloud-sync-status {
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      text-align: center;
+      color: var(--text-soft);
+    }
+
   </style>
 </head>
 <body>
@@ -2174,8 +2275,28 @@
         <button type="button" class="btn btn-sm" data-action="settings-open-task">📌 کار مهم روزانه</button>
       </div>
 
-      <div class="settings-sec-lbl">پشتیبان‌گیری و همگام‌سازی</div>
-      <div id="settingsBackupHint" style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;"></div>
+      <div class="settings-sec-lbl">☁️ همگام‌سازی آنلاین خودکار (گوشی ↔ تبلت)</div>
+      <div class="cloud-sync-card">
+        <div id="cloudSyncStatusTxt" class="cloud-sync-status">غیرفعال — برای همگام‌سازی خودکار، توکن گیت‌هاب را وارد کن</div>
+        <label class="field-lbl" for="syncTokenInp" style="margin-top:4px;">توکن گیت‌هاب (فقط با مجوز gist)</label>
+        <input id="syncTokenInp" type="password" class="field-inp" dir="ltr" autocomplete="off" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" />
+        <label class="field-lbl" for="syncGistIdInp">شناسه Gist (در دستگاه اول خالی بگذار تا خودکار ساخته شود)</label>
+        <div style="display:flex;gap:6px;margin-bottom:9px;">
+          <input id="syncGistIdInp" type="text" class="field-inp" dir="ltr" autocomplete="off" placeholder="خالی = ساخت خودکار در دستگاه اول" />
+          <button type="button" class="btn btn-xs" style="flex-shrink:0;" data-action="copy-gist-id" title="کپی شناسه Gist">📋</button>
+        </div>
+        <div class="eq-grid-2" style="margin-bottom:7px;">
+          <button type="button" class="btn btn-emerald btn-sm" data-action="cloud-sync-save-now">☁️ اتصال و همگام‌سازی</button>
+          <button type="button" class="btn btn-sm" data-action="cloud-sync-disconnect">قطع اتصال</button>
+        </div>
+        <div class="eq-grid-2">
+          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-push">⬆️ ارسال این دستگاه به ابر</button>
+          <button type="button" class="btn btn-xs" data-action="cloud-sync-force-pull">⬇️ دریافت آخرین نسخه از ابر</button>
+        </div>
+      </div>
+
+      <div class="settings-sec-lbl">پشتیبان‌گیری آفلاین (فایل)</div>
+      <div id="settingsBackupHint" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
       <div class="eq-grid-2" style="margin-bottom:7px;">
         <button type="button" class="btn btn-emerald btn-sm" data-action="export-light-backup">⚡ بکاپ سبک عملکرد (~۱۰KB)</button>
         <button type="button" class="btn btn-sm" data-action="export-backup">📦 بکاپ کامل با محتوا</button>
@@ -2562,6 +2683,7 @@
           archivedItems: {},
           weeklyBasket: [],
           dailyStatsByDayJ: {},
+          progressUpdatedAt: 0,
           ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '' }
         };
       }
@@ -2742,6 +2864,7 @@
           archivedItems: (s.archivedItems && typeof s.archivedItems === 'object') ? s.archivedItems : {},
           weeklyBasket: Array.isArray(s.weeklyBasket) ? s.weeklyBasket : [],
           dailyStatsByDayJ: (s.dailyStatsByDayJ && typeof s.dailyStatsByDayJ === 'object') ? s.dailyStatsByDayJ : {},
+          progressUpdatedAt: Number(s.progressUpdatedAt) || 0,
           lastBackupJ: s.lastBackupJ || '',
           ui: (s.ui && typeof s.ui === 'object') ? { examsOpen: Boolean(s.ui.examsOpen), physOpen: false, srMapOpen: Boolean(s.ui.srMapOpen), ctxSubOpen: '' } : def.ui
         };
@@ -3039,12 +3162,15 @@
       var showEmptyCourses = false;
       var studyQuickLogOpen = false;
 
+      var _suppressCloudPush = false;
       function saveState(alsoSaveContent) {
+        if (!_suppressCloudPush) state.progressUpdatedAt = Date.now();
         var lightJson = '';
         try { lightJson = JSON.stringify(buildLightStateCopy(state)); } catch (e) { return; }
         try { window.localStorage.setItem(STORAGE_KEY, lightJson); } catch (e) {}
         idbSaveLightState(lightJson);
         if (alsoSaveContent) idbSaveHeavyContent(state);
+        if (!_suppressCloudPush && typeof scheduleCloudPush === 'function') scheduleCloudPush();
       }
       function saveContentState() {
         saveState(true);
@@ -3488,6 +3614,282 @@
           showToast(removed > 0 ? ('🧹 ' + toFaDigits(removed) + ' رکورد اضافی و قدیمی پاکسازی شد!') : '✨ همه رکوردها تمیز هستند و مورد اضافی یافت نشد.', 'success');
         }
         return removed;
+      }
+
+      /* =====================================================================
+         v6.8 GITHUB GIST CLOUD SYNC ENGINE (AUTO PHONE <-> TABLET SYNC)
+         ===================================================================== */
+      var CLOUD_CFG_KEY = 'behdad_cloud_sync_cfg_v1';
+      var CLOUD_GIST_FILE = 'behdad_sync.json';
+      var cloudSyncState = { timer: null, busy: false, lastSyncTimeStr: '', lastErr: '' };
+
+      function loadCloudCfg() {
+        try {
+          var raw = window.localStorage.getItem(CLOUD_CFG_KEY);
+          if (!raw) return { token: '', gistId: '' };
+          var obj = JSON.parse(raw);
+          return { token: String(obj.token || '').trim(), gistId: String(obj.gistId || '').trim() };
+        } catch (e) { return { token: '', gistId: '' }; }
+      }
+      function saveCloudCfg(token, gistId) {
+        try {
+          window.localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({
+            token: String(token || '').trim(),
+            gistId: String(gistId || '').trim()
+          }));
+        } catch (e) {}
+      }
+      function buildProgressSyncPayload() {
+        var chProg = {};
+        for (var cpi = 0; cpi < (state.chapters || []).length; cpi++) {
+          var chx = state.chapters[cpi];
+          chProg[chx.id] = { done: Boolean(chx.done), doneDateJ: chx.doneDateJ || null, scheduledJ: chx.scheduledJ || '', note: chx.note || '' };
+        }
+        return {
+          backupType: 'progress_only',
+          version: '6.8',
+          app: 'BehdadPlanner_v6.8',
+          updatedAt: Number(state.progressUpdatedAt) || Date.now(),
+          exportedAt: new Date().toISOString(),
+          exportedJ: getTodayJStr(),
+          progress: {
+            theme: state.theme,
+            context: state.context,
+            answersByDeck: state.answersByDeck,
+            starredByDeck: state.starredByDeck,
+            lastWrongByDeck: state.lastWrongByDeck,
+            everAnsweredByDeck: state.everAnsweredByDeck,
+            deckPendingReset: state.deckPendingReset,
+            dailyCountsJ: state.dailyCountsJ,
+            studyMinutesByDayJ: state.studyMinutesByDayJ,
+            longestSessionByDayJ: state.longestSessionByDayJ,
+            workoutEquip: state.workoutEquip,
+            reportPeriod: state.reportPeriod,
+            subcatSR: state.subcatSR,
+            dayPlans: state.dayPlans,
+            workouts: state.workouts,
+            workoutSkips: state.workoutSkips,
+            roundHistory: state.roundHistory,
+            exams: state.exams,
+            guideReadMap: state.guideReadMap,
+            flashAnswersByDeck: state.flashAnswersByDeck,
+            flashStarredByDeck: state.flashStarredByDeck,
+            lastWrongByFlashDeck: state.lastWrongByFlashDeck,
+            flashPendingReset: state.flashPendingReset,
+            flashSR: state.flashSR,
+            autoReviewQueue: state.autoReviewQueue,
+            dailyTasks: state.dailyTasks,
+            weeklyGoal: state.weeklyGoal,
+            weeklyWorkoutPlan: state.weeklyWorkoutPlan,
+            workoutBlocksDoneByDayJ: state.workoutBlocksDoneByDayJ,
+            rewardCreditsByWeekJ: state.rewardCreditsByWeekJ,
+            settings: state.settings,
+            pendingWorkoutGate: state.pendingWorkoutGate,
+            qSinceLastWorkoutGate: state.qSinceLastWorkoutGate,
+            archivedCourses: state.archivedCourses || [],
+            archivedItems: state.archivedItems || {},
+            weeklyBasket: state.weeklyBasket || [],
+            dailyStatsByDayJ: state.dailyStatsByDayJ || {},
+            lastBackupJ: state.lastBackupJ || '',
+            chapterProgress: chProg
+          }
+        };
+      }
+
+      function applyProgressSyncPayload(parsed) {
+        if (!parsed || parsed.backupType !== 'progress_only' || !parsed.progress) return false;
+        var pr = parsed.progress;
+        var keysToMerge = [
+          'theme', 'context', 'answersByDeck', 'starredByDeck', 'lastWrongByDeck',
+          'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'studyMinutesByDayJ',
+          'longestSessionByDayJ', 'workoutEquip', 'reportPeriod', 'subcatSR', 'dayPlans',
+          'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
+          'flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset',
+          'flashSR', 'autoReviewQueue', 'dailyTasks', 'weeklyGoal', 'weeklyWorkoutPlan',
+          'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ', 'settings', 'pendingWorkoutGate',
+          'qSinceLastWorkoutGate', 'archivedCourses', 'archivedItems', 'weeklyBasket', 'dailyStatsByDayJ', 'lastBackupJ'
+        ];
+        for (var ki = 0; ki < keysToMerge.length; ki++) {
+          var kName = keysToMerge[ki];
+          if (pr[kName] !== undefined) state[kName] = pr[kName];
+        }
+        if (pr.chapterProgress && typeof pr.chapterProgress === 'object') {
+          for (var ci = 0; ci < state.chapters.length; ci++) {
+            var cp = pr.chapterProgress[state.chapters[ci].id];
+            if (cp) {
+              state.chapters[ci].done = Boolean(cp.done);
+              state.chapters[ci].doneDateJ = cp.doneDateJ || null;
+              if (cp.scheduledJ) state.chapters[ci].scheduledJ = cp.scheduledJ;
+              if (cp.note !== undefined) state.chapters[ci].note = cp.note;
+            }
+          }
+        }
+        state.progressUpdatedAt = Number(parsed.updatedAt) || Date.now();
+        _suppressCloudPush = true;
+        cleanupOrphanRecords(true);
+        saveState(false);
+        _suppressCloudPush = false;
+        renderAll();
+        return true;
+      }
+
+      function updateCloudSyncSettingsUI() {
+        var cfg = loadCloudCfg();
+        var tInp = document.getElementById('syncTokenInp');
+        var gInp = document.getElementById('syncGistIdInp');
+        var stEl = document.getElementById('cloudSyncStatusTxt');
+        if (tInp) tInp.value = cfg.token;
+        if (gInp) gInp.value = cfg.gistId;
+        if (!stEl) return;
+        if (!cfg.token) {
+          stEl.style.color = 'var(--text-muted)';
+          stEl.textContent = 'غیرفعال — برای همگام‌سازی خودکار، توکن گیت‌هاب را وارد کن';
+        } else if (cloudSyncState.busy) {
+          stEl.style.color = '#38bdf8';
+          stEl.textContent = '⏳ در حال همگام‌سازی با گیت‌هاب...';
+        } else if (cloudSyncState.lastErr) {
+          stEl.style.color = '#fb7185';
+          stEl.textContent = '⚠️ خطا: ' + cloudSyncState.lastErr;
+        } else {
+          stEl.style.color = '#34d399';
+          stEl.textContent = '✓ متصل به ابر' + (cloudSyncState.lastSyncTimeStr ? (' • آخرین همگام‌سازی: ' + cloudSyncState.lastSyncTimeStr) : '');
+        }
+      }
+
+      function stampSyncSuccess() {
+        var nw = new Date();
+        cloudSyncState.lastSyncTimeStr = toFaDigits(pad2(nw.getHours()) + ':' + pad2(nw.getMinutes()));
+        cloudSyncState.lastErr = '';
+        updateCloudSyncSettingsUI();
+      }
+
+      function cloudPushNow(silent, onDone) {
+        var cfg = loadCloudCfg();
+        if (!cfg.token || typeof window.fetch !== 'function' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+          if (onDone) onDone(false);
+          return;
+        }
+        if (cloudSyncState.busy) { if (onDone) onDone(false); return; }
+        cloudSyncState.busy = true;
+        updateCloudSyncSettingsUI();
+
+        var payloadStr = JSON.stringify(buildProgressSyncPayload());
+        var filesObj = {};
+        filesObj[CLOUD_GIST_FILE] = { content: payloadStr };
+
+        var isCreate = !cfg.gistId;
+        var url = isCreate ? 'https://api.github.com/gists' : ('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId));
+        var method = isCreate ? 'POST' : 'PATCH';
+        var bodyObj = isCreate
+          ? { description: 'Behdad Planner Private Progress Sync', public: false, files: filesObj }
+          : { files: filesObj };
+
+        window.fetch(url, {
+          method: method,
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(bodyObj)
+        }).then(function (res) {
+          if (!res.ok) throw new Error('کد خطا ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          cloudSyncState.busy = false;
+          if (isCreate && data && data.id) {
+            saveCloudCfg(cfg.token, data.id);
+          }
+          stampSyncSuccess();
+          if (!silent) showToast(isCreate ? '☁️ فایل مخفی ساخته شد و عملکردت همگام‌سازی شد! شناسه Gist را در دستگاه دوم وارد کن.' : '☁️ عملکرد این دستگاه روی ابر ذخیره شد ✓', 'success');
+          if (onDone) onDone(true);
+        }).catch(function (err) {
+          cloudSyncState.busy = false;
+          cloudSyncState.lastErr = (err && err.message) ? err.message : 'عدم دسترسی به اینترنت یا توکن نامعتبر';
+          updateCloudSyncSettingsUI();
+          if (!silent) showToast('❌ خطا در همگام‌سازی ابری: ' + cloudSyncState.lastErr, 'error');
+          if (onDone) onDone(false);
+        });
+      }
+
+      function cloudSmartSync(mode, silent) {
+        // mode: 'smart' | 'force_pull' | 'force_push'
+        var cfg = loadCloudCfg();
+        if (!cfg.token || typeof window.fetch !== 'function') return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          if (!silent) showToast('آفلاین هستی؛ به محض وصل شدن اینترنت همگام‌سازی می‌شود.', 'info');
+          return;
+        }
+        if (mode === 'force_push' || !cfg.gistId) {
+          cloudPushNow(silent);
+          return;
+        }
+        if (cloudSyncState.busy) return;
+        cloudSyncState.busy = true;
+        updateCloudSyncSettingsUI();
+
+        window.fetch('https://api.github.com/gists/' + encodeURIComponent(cfg.gistId), {
+          method: 'GET',
+          cache: 'no-store',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token,
+            'Accept': 'application/vnd.github+json'
+          }
+        }).then(function (res) {
+          if (!res.ok) throw new Error('کد خطا ' + res.status);
+          return res.json();
+        }).then(function (data) {
+          cloudSyncState.busy = false;
+          var fileEntry = data && data.files && data.files[CLOUD_GIST_FILE];
+          if (!fileEntry && data && data.files) {
+            var fKeys = Object.keys(data.files);
+            if (fKeys.length) fileEntry = data.files[fKeys[0]];
+          }
+          var remoteObj = null;
+          if (fileEntry && fileEntry.content) {
+            try { remoteObj = JSON.parse(fileEntry.content); } catch (e) { remoteObj = null; }
+          }
+          var remoteTs = (remoteObj && Number(remoteObj.updatedAt)) || 0;
+          var localTs = Number(state.progressUpdatedAt) || 0;
+
+          if (mode === 'force_pull') {
+            if (remoteObj && applyProgressSyncPayload(remoteObj)) {
+              stampSyncSuccess();
+              if (!silent) showToast('☁️ آخرین عملکرد از ابر دریافت و جایگزین شد ✓', 'success');
+            } else {
+              cloudSyncState.lastErr = 'فایل ابری هنوز داده‌ای ندارد';
+              updateCloudSyncSettingsUI();
+              if (!silent) showToast('فایل ابری خالی است.', 'info');
+            }
+            return;
+          }
+
+          // Smart bidirectional comparison by updatedAt timestamp
+          if (remoteObj && remoteObj.backupType === 'progress_only' && remoteTs > localTs + 1500) {
+            applyProgressSyncPayload(remoteObj);
+            stampSyncSuccess();
+            showToast('☁️ عملکرد جدید از دستگاه دیگر همگام‌سازی شد ✓', 'success');
+          } else if (localTs > remoteTs + 1500 || !remoteObj || remoteObj.backupType !== 'progress_only') {
+            cloudPushNow(silent);
+          } else {
+            stampSyncSuccess();
+            if (!silent) showToast('☁️ هر دو دستگاه کاملاً همگام هستند ✓', 'success');
+          }
+        }).catch(function (err) {
+          cloudSyncState.busy = false;
+          cloudSyncState.lastErr = (err && err.message) ? err.message : 'خطای ارتباط با گیت‌هاب';
+          updateCloudSyncSettingsUI();
+          if (!silent) showToast('❌ خطا در دریافت از ابر: ' + cloudSyncState.lastErr, 'error');
+        });
+      }
+
+      function scheduleCloudPush() {
+        var cfg = loadCloudCfg();
+        if (!cfg.token || !cfg.gistId) return;
+        clearTimeout(cloudSyncState.timer);
+        cloudSyncState.timer = setTimeout(function () {
+          cloudPushNow(true);
+        }, 4000);
       }
 
       function getCourseInfo(courseId) {
@@ -5791,8 +6193,13 @@
             '</div>';
         }
         var explainHtml = isAns ? (
-          '<div class="summary-box fade-in"><div style="font-weight:900;color:var(--summary-title);margin-bottom:4px;">📖 توضیح کاربردی بر اساس جزوه</div><div>' + escapeHtml(q.summary) + '</div></div>' +
-          '<div class="tip-box fade-in"><div style="font-weight:900;color:var(--tip-title);margin-bottom:3px;">⚡ نکته امتحانی</div><div>' + escapeHtml(q.tip) + '</div></div>'
+          '<div class="tip-box fade-in"><div style="font-weight:900;color:var(--tip-title);margin-bottom:4px;">⚡ نکته امتحانی</div><div>' + escapeHtml(q.tip) + '</div></div>' +
+          (q.summary ? (
+            '<details class="summary-box fade-in">' +
+              '<summary class="summary-toggle"><span>📖 توضیح کاربردی بر اساس جزوه</span></summary>' +
+              '<div class="summary-body">' + escapeHtml(q.summary) + '</div>' +
+            '</details>'
+          ) : '')
         ) : '';
 
         return (
@@ -8132,8 +8539,8 @@
           }
           var lightPayload = {
             backupType: 'progress_only',
-            version: '6.7.1',
-            app: 'BehdadPlanner_v6.7.1',
+            version: '6.8',
+            app: 'BehdadPlanner_v6.8',
             exportedAt: new Date().toISOString(),
             exportedJ: getTodayJStr(),
             progress: {
@@ -8187,7 +8594,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.7.1', app: 'BehdadPlanner_v6.7.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8', app: 'BehdadPlanner_v6.8', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
@@ -8345,6 +8752,46 @@
         }
         if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
+        if (act === 'copy-gist-id') {
+          var gVal = (document.getElementById('syncGistIdInp').value || '').trim();
+          if (!gVal) { showToast('ابتدا «اتصال و همگام‌سازی» را بزن تا شناسه ساخته شود.', 'info'); return; }
+          copyTextRobust(gVal);
+          showToast('📋 شناسه Gist کپی شد! همین را در دستگاه دوم وارد کن.', 'success');
+          return;
+        }
+        if (act === 'cloud-sync-save-now') {
+          var tkVal = (document.getElementById('syncTokenInp').value || '').trim();
+          var gsVal = (document.getElementById('syncGistIdInp').value || '').trim();
+          if (!tkVal) { showToast('لطفاً توکن گیت‌هاب را وارد کن.', 'error'); return; }
+          saveCloudCfg(tkVal, gsVal);
+          cloudSmartSync(gsVal ? 'smart' : 'force_push', false);
+          return;
+        }
+        if (act === 'cloud-sync-disconnect') {
+          saveCloudCfg('', '');
+          clearTimeout(cloudSyncState.timer);
+          cloudSyncState.lastSyncTimeStr = '';
+          cloudSyncState.lastErr = '';
+          updateCloudSyncSettingsUI();
+          showToast('اتصال همگام‌سازی ابری روی این دستگاه قطع شد.', 'info');
+          return;
+        }
+        if (act === 'cloud-sync-force-push') {
+          var tkP = (document.getElementById('syncTokenInp').value || '').trim();
+          var gsP = (document.getElementById('syncGistIdInp').value || '').trim();
+          if (!tkP) { showToast('ابتدا توکن گیت‌هاب را وارد کن.', 'error'); return; }
+          saveCloudCfg(tkP, gsP);
+          cloudPushNow(false);
+          return;
+        }
+        if (act === 'cloud-sync-force-pull') {
+          var tkD = (document.getElementById('syncTokenInp').value || '').trim();
+          var gsD = (document.getElementById('syncGistIdInp').value || '').trim();
+          if (!tkD || !gsD) { showToast('برای دریافت از ابر، هم توکن و هم شناسه Gist لازم است.', 'error'); return; }
+          saveCloudCfg(tkD, gsD);
+          cloudSmartSync('force_pull', false);
+          return;
+        }
         if (act === 'cleanup-orphans') { cleanupOrphanRecords(false); return; }
         if (act === 'copy-status-report') { sendPromptToGemini(buildStatusReportPrompt(), '📋 گزارش وضعیت کپی شد! در جمینای Paste کن.'); return; }
         if (act === 'dismiss-storage-warn') { STORAGE_HEALTH.warningDismissed = true; renderTabNext(); return; }
@@ -8359,6 +8806,7 @@
             gBtn.textContent = isOn ? '✓ روشن' : 'خاموش';
             gBtn.className = 'btn btn-xs ' + (isOn ? 'btn-emerald' : 'btn-neutral');
           }
+          updateCloudSyncSettingsUI();
           document.getElementById('settingsModal').classList.remove('is-hidden');
           return;
         }
@@ -8588,6 +9036,7 @@
             cleanupOrphanRecords(true);
             saveState(false);
             _needsLegacyContentSplit = false;
+            setTimeout(function () { cloudSmartSync('smart', true); }, 1200);
             return;
           }
           var hasLs = false;
@@ -8625,8 +9074,10 @@
               renderAll();
             }
             autoFetchVaultIfEmpty();
+            setTimeout(function () { cloudSmartSync('smart', true); }, 1200);
           });
         })();
+        window.addEventListener('online', function () { cloudSmartSync('smart', true); });
 
         ['click', 'touchstart', 'scroll', 'keydown'].forEach(function (evtName) {
           window.addEventListener(evtName, function () {
