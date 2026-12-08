@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.8.4</title>
+  <title>Behdad Planner — v6.8.5</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -4002,16 +4002,71 @@
         state.studyMinutesByDayJ[dayJ] = 0;
       }
 
+      function getMonotonicSyncTs() {
+        var now = Date.now();
+        var prev = Number(state.progressUpdatedAt) || 0;
+        var next = now > prev ? now : (prev + 1);
+        state.progressUpdatedAt = next;
+        return next;
+      }
+
       function recordDeckAnswerMeta(deckId, qId, val) {
         if (!state.answersMetaByDeck || typeof state.answersMetaByDeck !== 'object') state.answersMetaByDeck = {};
         if (!state.answersMetaByDeck[deckId]) state.answersMetaByDeck[deckId] = {};
-        state.answersMetaByDeck[deckId][qId] = { v: val, ts: Date.now() };
+        state.answersMetaByDeck[deckId][qId] = { v: val, ts: getMonotonicSyncTs() };
       }
 
       function recordFlashAnswerMeta(fDeckId, cId, val) {
         if (!state.flashAnswersMetaByDeck || typeof state.flashAnswersMetaByDeck !== 'object') state.flashAnswersMetaByDeck = {};
         if (!state.flashAnswersMetaByDeck[fDeckId]) state.flashAnswersMetaByDeck[fDeckId] = {};
-        state.flashAnswersMetaByDeck[fDeckId][cId] = { v: val, ts: Date.now() };
+        state.flashAnswersMetaByDeck[fDeckId][cId] = { v: val, ts: getMonotonicSyncTs() };
+      }
+
+      function clearDeckAnswersWithMeta(deckId, qIdList) {
+        var ans = getDeckAnswers(deckId);
+        var ts = getMonotonicSyncTs();
+        if (!state.answersMetaByDeck || typeof state.answersMetaByDeck !== 'object') state.answersMetaByDeck = {};
+        if (!state.answersMetaByDeck[deckId]) state.answersMetaByDeck[deckId] = {};
+        var ids = Array.isArray(qIdList) ? qIdList : null;
+        if (!ids) {
+          var keySet = {};
+          Object.keys(ans).forEach(function (k) { keySet[k] = true; });
+          Object.keys(state.answersMetaByDeck[deckId]).forEach(function (k) { keySet[k] = true; });
+          var dkObj = getDeckById(deckId);
+          if (dkObj && Array.isArray(dkObj.questions)) {
+            for (var i = 0; i < dkObj.questions.length; i++) keySet[String(dkObj.questions[i].id)] = true;
+          }
+          ids = Object.keys(keySet);
+        }
+        for (var j = 0; j < ids.length; j++) {
+          var qk = ids[j];
+          delete ans[qk];
+          state.answersMetaByDeck[deckId][qk] = { v: null, ts: ts };
+        }
+      }
+
+      function clearFlashAnswersWithMeta(fDeckId, cIdList) {
+        var ans = getFlashAnswers(fDeckId);
+        var ts = getMonotonicSyncTs();
+        if (!state.flashAnswersMetaByDeck || typeof state.flashAnswersMetaByDeck !== 'object') state.flashAnswersMetaByDeck = {};
+        if (!state.flashAnswersMetaByDeck[fDeckId]) state.flashAnswersMetaByDeck[fDeckId] = {};
+        var ids = Array.isArray(cIdList) ? cIdList : null;
+        if (!ids) {
+          var keySet = {};
+          Object.keys(ans).forEach(function (k) { keySet[k] = true; });
+          Object.keys(state.flashAnswersMetaByDeck[fDeckId]).forEach(function (k) { keySet[k] = true; });
+          var fdObj = getFlashDeckById(fDeckId);
+          if (fdObj && Array.isArray(fdObj.cards)) {
+            for (var i = 0; i < fdObj.cards.length; i++) keySet[String(fdObj.cards[i].id)] = true;
+          }
+          ids = Object.keys(keySet);
+        }
+        for (var j = 0; j < ids.length; j++) {
+          var ck = ids[j];
+          delete ans[ck];
+          delete flashFlippedMap[fDeckId + '::' + ck];
+          state.flashAnswersMetaByDeck[fDeckId][ck] = { v: null, ts: ts };
+        }
       }
 
       function markDeletedId(id) {
@@ -4077,8 +4132,8 @@
         // Strictly EXCLUDE device-local settings (theme, context, workoutEquip, reportPeriod, settings, gate flags, lastBackupJ)
         return {
           backupType: 'progress_only',
-          version: '6.8.4',
-          app: 'BehdadPlanner_v6.8.4',
+          version: '6.8.5',
+          app: 'BehdadPlanner_v6.8.5',
           deviceId: getDeviceId(),
           updatedAt: Number(state.progressUpdatedAt) || Date.now(),
           exportedAt: new Date().toISOString(),
@@ -4873,7 +4928,7 @@
           weakTopics: stR.accuracy < 60 ? ['نیاز به مرور مجدد فردا'] : []
         });
         if (resetNow) {
-          state.flashAnswersByDeck[fDeck.id] = {};
+          clearFlashAnswersWithMeta(fDeck.id, null);
           state.flashPendingReset[fDeck.id] = false;
           flashFlippedMap = {};
         } else {
@@ -4883,25 +4938,25 @@
         return true;
       }
 
-      function prepareFreshFlashReview(fDeck, onlyWrong) {
+      function prepareFreshFlashReview(fDeck, onlyWrong, explicitIds) {
         if (state.flashPendingReset[fDeck.id]) {
-          state.flashAnswersByDeck[fDeck.id] = {};
+          clearFlashAnswersWithMeta(fDeck.id, null);
           state.flashPendingReset[fDeck.id] = false;
           flashFlippedMap = {};
           return;
         }
         var ans = getFlashAnswers(fDeck.id);
         var sr = state.flashSR[fDeck.id];
-        var ids = (onlyWrong && sr && Array.isArray(sr.wrongCardIds) && sr.wrongCardIds.length)
-          ? sr.wrongCardIds
-          : fDeck.cards.map(function (c) { return c.id; });
+        var ids = (Array.isArray(explicitIds) && explicitIds.length)
+          ? explicitIds
+          : ((onlyWrong && sr && Array.isArray(sr.wrongCardIds) && sr.wrongCardIds.length)
+            ? sr.wrongCardIds
+            : fDeck.cards.map(function (c) { return c.id; }));
         var allDone = ids.length > 0;
         for (var i = 0; i < ids.length; i++) if (!ans[ids[i]]) { allDone = false; break; }
-        if (allDone) {
-          for (var j = 0; j < ids.length; j++) {
-            delete ans[ids[j]];
-            delete flashFlippedMap[fDeck.id + '::' + ids[j]];
-          }
+        var isDueFromPrevDay = Boolean(sr && sr.lastTestedJ && sr.lastTestedJ !== getTodayJStr());
+        if (allDone || onlyWrong || isDueFromPrevDay) {
+          clearFlashAnswersWithMeta(fDeck.id, ids);
         }
       }
 
@@ -5114,7 +5169,7 @@
         }
 
         if (resetNow) {
-          state.answersByDeck[deck.id] = {};
+          clearDeckAnswersWithMeta(deck.id, null);
           state.deckPendingReset[deck.id] = false;
           if (state.activeBite && state.activeBite.deckId === deck.id) {
             state.activeBite = null;
@@ -5129,18 +5184,19 @@
       }
 
       // Reset a deck or specific subcategory cleanly when starting a review
-      function prepareFreshForReview(deck, catId, onlyWrong) {
+      function prepareFreshForReview(deck, catId, onlyWrong, explicitIds) {
         var ans = getDeckAnswers(deck.id);
         if (state.deckPendingReset[deck.id]) {
-          state.answersByDeck[deck.id] = {};
+          clearDeckAnswersWithMeta(deck.id, null);
           state.deckPendingReset[deck.id] = false;
           return;
         }
-        // Also if all questions in the targeted cat/wrong set are already answered, clear just those so review is fresh
         var targetQs = [];
         var srKey = catId ? (deck.id + '::' + catId) : '';
         var sr = srKey ? state.subcatSR[srKey] : null;
-        if (onlyWrong && sr && Array.isArray(sr.wrongQIds) && sr.wrongQIds.length) {
+        if (Array.isArray(explicitIds) && explicitIds.length) {
+          targetQs = explicitIds.slice();
+        } else if (onlyWrong && sr && Array.isArray(sr.wrongQIds) && sr.wrongQIds.length) {
           for (var wi = 0; wi < sr.wrongQIds.length; wi++) targetQs.push(sr.wrongQIds[wi]);
         } else if (catId) {
           for (var i = 0; i < deck.questions.length; i++) {
@@ -5150,8 +5206,9 @@
         if (targetQs.length) {
           var allDone = true;
           for (var j = 0; j < targetQs.length; j++) if (ans[targetQs[j]] === undefined) { allDone = false; break; }
-          if (allDone) {
-            for (var k = 0; k < targetQs.length; k++) delete ans[targetQs[k]];
+          var isDueFromPrevDay = Boolean(sr && sr.lastTestedJ && sr.lastTestedJ !== getTodayJStr());
+          if (allDone || onlyWrong || isDueFromPrevDay) {
+            clearDeckAnswersWithMeta(deck.id, targetQs);
           }
         }
       }
@@ -5308,8 +5365,8 @@
         if (best.kind === 'q') {
           var dk = getDeckById(best.deckId);
           if (!dk) return;
-          var ans = getDeckAnswers(dk.id);
-          for (var a = 0; a < best.ids.length; a++) delete ans[best.ids[a]];
+          clearDeckAnswersWithMeta(dk.id, best.ids);
+          state.deckPendingReset[dk.id] = false;
           state.quizMode = 'qbank';
           state.activeDeckId = dk.id;
           state.activeBite = {
@@ -5326,11 +5383,8 @@
         } else {
           var fd = getFlashDeckById(best.deckId);
           if (!fd) return;
-          var fAns = getFlashAnswers(fd.id);
-          for (var f = 0; f < best.ids.length; f++) {
-            delete fAns[best.ids[f]];
-            delete flashFlippedMap[fd.id + '::' + best.ids[f]];
-          }
+          clearFlashAnswersWithMeta(fd.id, best.ids);
+          state.flashPendingReset[fd.id] = false;
           state.lastWrongByFlashDeck[fd.id] = best.ids.slice();
           state.activeFlashDeckId = fd.id;
           state.quizMode = 'flashcard';
@@ -7179,7 +7233,7 @@
         }
         var cardEl = document.getElementById('qcard-' + deck.id + '-' + qId);
         var qObj = null;
-        for (var i = 0; i < deck.questions.length; i++) if (deck.questions[i].id === qId) { qObj = deck.questions[i]; break; }
+        for (var i = 0; i < deck.questions.length; i++) if (String(deck.questions[i].id) === String(qId)) { qObj = deck.questions[i]; break; }
         if (!cardEl || !qObj) { renderTabQuiz(); return; }
         cardEl.outerHTML = buildQuestionCardHTML(deck, qObj);
         var s = computeDeckStats(deck);
@@ -9029,7 +9083,7 @@
           var wIds = (sr && Array.isArray(sr.wrongQIds) && sr.wrongQIds.length) ? sr.wrongQIds.slice() : getDeckLastWrong(wDeck.id);
           if (!wIds.length) { showToast('سؤال غلطی برای این زیرمبحث ثبت نشده است.', 'info'); return; }
           checkConditionalGate(function () {
-            prepareFreshForReview(wDeck, wCat, true);
+            prepareFreshForReview(wDeck, wCat, true, wIds);
             var catTitle = getCategoryPersianTitle(wDeck, wCat);
             state.quizMode = 'qbank'; state.activeDeckId = wDeck.id;
             state.activeBite = { deckId: wDeck.id, qIds: wIds, label: 'مرور غلط‌های: ' + catTitle, reason: 'فقط سؤالات غلط دور قبل' };
@@ -9050,7 +9104,7 @@
         if (act === 'start-fresh-round') { v6Ui.studyMenuOpen = false; 
           var fDk = getDeckById(el.getAttribute('data-deck'));
           if (!fDk) return;
-          state.answersByDeck[fDk.id] = {};
+          clearDeckAnswersWithMeta(fDk.id, null);
           state.deckPendingReset[fDk.id] = false;
           state.activeBite = null;
           state.quizFilter = 'all';
@@ -9059,11 +9113,16 @@
         }
 
         if (act === 'select-opt') {
-          var dId = el.getAttribute('data-deck'), qId = Number(el.getAttribute('data-qid')), optIdx = Number(el.getAttribute('data-opt'));
+          if (el.classList && el.classList.contains('locked')) return;
+          var dId = el.getAttribute('data-deck'), rawQId = el.getAttribute('data-qid'), optIdx = Number(el.getAttribute('data-opt'));
           var dk = getDeckById(dId);
           if (!dk) return;
+          var qObjSel = null;
+          for (var qsIdx = 0; qsIdx < dk.questions.length; qsIdx++) {
+            if (String(dk.questions[qsIdx].id) === String(rawQId)) { qObjSel = dk.questions[qsIdx]; break; }
+          }
+          var qId = qObjSel ? qObjSel.id : Number(rawQId);
           var ans = getDeckAnswers(dId);
-          if (ans[qId] !== undefined) return;
           ans[qId] = optIdx;
           recordDeckAnswerMeta(dId, qId, optIdx);
           if (state.quizFilter === 'unanswered' || state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[dId + '::' + qId] = true;
@@ -9072,13 +9131,10 @@
           state.everAnsweredByDeck[dId][qId] = true;
 
           var isCorrQ = false;
-          for (var qi = 0; qi < dk.questions.length; qi++) {
-            if (dk.questions[qi].id === qId) {
-              isCorrQ = (optIdx === dk.questions[qi].correct);
-              recordAutoReviewOutcome('q', dk.id, qId, isCorrQ);
-              updateSubcatSRFor(dk, dk.questions[qi].category, false);
-              break;
-            }
+          if (qObjSel) {
+            isCorrQ = (optIdx === qObjSel.correct);
+            recordAutoReviewOutcome('q', dk.id, qId, isCorrQ);
+            updateSubcatSRFor(dk, qObjSel.category, false);
           }
 
           var isFreshToday = recordDailyAnswerStat('q::' + dId + '::' + qId, isCorrQ);
@@ -9367,7 +9423,7 @@
         if (act === 'start-fresh-flash-round') { v6Ui.studyMenuOpen = false; 
           var ffDk = getFlashDeckById(el.getAttribute('data-fdeck'));
           if (!ffDk) return;
-          state.flashAnswersByDeck[ffDk.id] = {};
+          clearFlashAnswersWithMeta(ffDk.id, null);
           state.flashPendingReset[ffDk.id] = false;
           flashFlippedMap = {};
           state.flashFilter = 'all';
@@ -9566,7 +9622,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.4', app: 'BehdadPlanner_v6.8.4', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.5', app: 'BehdadPlanner_v6.8.5', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
