@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v6.8.3</title>
+  <title>Behdad Planner — v6.8.4</title>
   <style>
     /* =====================================================================
        v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
@@ -1972,12 +1972,253 @@
       }
     }
 
+
+    /* =====================================================================
+       v6.8.4 REPORT HEATMAP PALETTES, KEYWORD HIGHLIGHTS, FOCUS TIMER & DON'T KNOW
+       ===================================================================== */
+    .hm-cell {
+      width: 26px;
+      height: 26px;
+      font-size: 10px;
+    }
+    /* Palette 1 (Default — Cohesive with Dual Rings: Violet Study, Amber Workout, Emerald Both) */
+    .hm-wrap.hm-pal-rings .hm-cell.hm-both { background: #10b981; border-color: #6ee7b7; color: #022c22; box-shadow: 0 0 10px rgba(16, 185, 129, 0.55); }
+    .hm-wrap.hm-pal-rings .hm-cell.hm-study { background: #8b5cf6; border-color: #c4b5fd; color: #ffffff; box-shadow: 0 0 10px rgba(139, 92, 246, 0.55); }
+    .hm-wrap.hm-pal-rings .hm-cell.hm-work { background: #f59e0b; border-color: #fde68a; color: #451a03; box-shadow: 0 0 10px rgba(245, 158, 11, 0.50); }
+    html.light .hm-wrap.hm-pal-rings .hm-cell.hm-study { background: #7c3aed; border-color: #a78bfa; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-rings .hm-cell.hm-both { background: #059669; border-color: #34d399; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-rings .hm-cell.hm-work { background: #d97706; border-color: #fbbf24; color: #ffffff; box-shadow: none; }
+
+    /* Palette 2 (Ocean / Coral) */
+    .hm-wrap.hm-pal-ocean .hm-cell.hm-both { background: #14b8a6; border-color: #5eead4; color: #042f2e; box-shadow: 0 0 10px rgba(20, 184, 166, 0.55); }
+    .hm-wrap.hm-pal-ocean .hm-cell.hm-study { background: #06b6d4; border-color: #67e8f9; color: #083344; box-shadow: 0 0 10px rgba(6, 182, 212, 0.55); }
+    .hm-wrap.hm-pal-ocean .hm-cell.hm-work { background: #fb7185; border-color: #fecdd3; color: #4c0519; box-shadow: 0 0 10px rgba(251, 113, 133, 0.50); }
+    html.light .hm-wrap.hm-pal-ocean .hm-cell.hm-both { background: #0d9488; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-ocean .hm-cell.hm-study { background: #0284c7; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-ocean .hm-cell.hm-work { background: #e11d48; color: #ffffff; box-shadow: none; }
+
+    /* Palette 3 (Minimal Indigo / Gold) */
+    .hm-wrap.hm-pal-minimal .hm-cell.hm-both { background: #eab308; border-color: #fef08a; color: #422006; box-shadow: 0 0 10px rgba(234, 179, 8, 0.55); }
+    .hm-wrap.hm-pal-minimal .hm-cell.hm-study { background: #6366f1; border-color: #a5b4fc; color: #ffffff; box-shadow: 0 0 9px rgba(99, 102, 241, 0.50); }
+    .hm-wrap.hm-pal-minimal .hm-cell.hm-work { background: #c084fc; border-color: #e9d5ff; color: #3b0764; box-shadow: 0 0 9px rgba(192, 132, 252, 0.45); }
+    html.light .hm-wrap.hm-pal-minimal .hm-cell.hm-both { background: #ca8a04; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-minimal .hm-cell.hm-study { background: #4f46e5; color: #ffffff; box-shadow: none; }
+    html.light .hm-wrap.hm-pal-minimal .hm-cell.hm-work { background: #9333ea; color: #ffffff; box-shadow: none; }
+
+    .hm-pal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .hm-pal-btn {
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-inner);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .hm-pal-btn.active {
+      border-color: var(--accent-1);
+      color: var(--text-strong);
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    /* Smart Keyword Highlighting inside Question Stems & Flashcards (OFF during Re-review!) */
+    .kw-neg, .kw-key, .kw-num, .kw-book {
+      background: transparent;
+      padding: 0 3px;
+      border-radius: 5px;
+      font-weight: 900;
+    }
+    .kw-neg {
+      color: #fda4af;
+      background: rgba(244, 63, 94, 0.17);
+      border-bottom: 1.5px solid rgba(251, 113, 133, 0.65);
+      font-size: 1.04em;
+    }
+    .kw-key {
+      color: #fcd34d;
+      background: rgba(245, 158, 11, 0.16);
+      font-size: 1.03em;
+    }
+    .kw-num {
+      color: #67e8f9;
+      font-weight: 900;
+    }
+    .kw-book {
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.24);
+      border-bottom: 1.5px solid rgba(192, 132, 252, 0.72);
+      font-size: 1.04em;
+    }
+    html.light .kw-neg { color: #be123c; background: #ffe4e6; border-bottom-color: #e11d48; }
+    html.light .kw-key { color: #b45309; background: #fef3c7; }
+    html.light .kw-num { color: #0369a1; }
+    html.light .kw-book { color: #6d28d9; background: #ede9fe; border-bottom-color: #7c3aed; }
+
+    /* Subtle Low-Distraction Focus Minute Counter in Fullscreen Mode */
+    .focus-timer-pill {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 75;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.78;
+      pointer-events: none;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    body.focus-mode .focus-timer-pill { display: inline-flex; }
+    html.dark .focus-timer-pill {
+      background: rgba(15, 15, 30, 0.72);
+      border: 1.5px solid rgba(45, 212, 191, 0.48);
+      color: #99f6e4;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+    }
+    html.light .focus-timer-pill {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid #0d9488;
+      color: #0f766e;
+      box-shadow: 0 4px 16px rgba(30, 27, 46, 0.12);
+    }
+
+    /* "I Don't Know" Option Button */
+    .btn-dontknow {
+      width: 100%;
+      margin-top: 6px;
+      min-height: 44px;
+      border-style: dashed !important;
+      color: var(--text-soft) !important;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    html.dark .btn-dontknow:hover {
+      border-color: rgba(251, 191, 36, 0.65) !important;
+      color: #fde68a !important;
+      background: rgba(245, 158, 11, 0.10) !important;
+    }
+    html.light .btn-dontknow:hover {
+      border-color: #d97706 !important;
+      color: #b45309 !important;
+      background: #fffbeb !important;
+    }
+
+
+    /* v6.8.4 OFFLINE MEDICAL ABBREVIATION DICTIONARY (TAP-TO-DEFINE) */
+    .med-abbr {
+      display: inline;
+      direction: ltr;
+      unicode-bidi: isolate;
+      border-bottom: 1.5px dotted rgba(56, 189, 248, 0.72);
+      border-radius: 3px;
+      padding: 0 2px;
+      cursor: help;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .med-abbr:hover, .med-abbr:focus {
+      background: rgba(56, 189, 248, 0.16);
+      outline: none;
+    }
+    html.light .med-abbr {
+      border-bottom-color: #0284c7;
+    }
+    html.light .med-abbr:hover {
+      background: rgba(2, 132, 199, 0.10);
+    }
+
+    .abbr-popover {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 88;
+      width: min(460px, calc(100vw - 24px));
+      padding: 13px 15px;
+      border-radius: 16px;
+      text-align: right;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52);
+    }
+    body.focus-mode .abbr-popover { bottom: 60px; }
+    html.dark .abbr-popover {
+      background: rgba(14, 16, 32, 0.94);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      color: #eef2ff;
+    }
+    html.light .abbr-popover {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.6px solid #0284c7;
+      color: #1e1b2e;
+      box-shadow: 0 12px 30px rgba(30, 27, 46, 0.16);
+    }
+    .abbr-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .abbr-pop-code {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      background: rgba(56, 189, 248, 0.18);
+      color: #7dd3fc;
+      direction: ltr;
+    }
+    html.light .abbr-pop-code { background: #e0f2fe; color: #0369a1; }
+    .abbr-pop-en {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-soft);
+      direction: ltr;
+      text-align: left;
+      margin-bottom: 5px;
+      line-height: 1.45;
+    }
+    .abbr-pop-fa {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-strong);
+      line-height: 1.72;
+    }
+
   </style>
 </head>
 <body>
 
   <div id="toast" class="toast is-hidden"></div>
+  <div id="abbrPopover" class="abbr-popover is-hidden fade-in" role="dialog" aria-label="معنی مخفف پزشکی">
+    <div class="abbr-pop-head">
+      <span id="abbrPopCode" class="abbr-pop-code">ESWL</span>
+      <button type="button" class="btn btn-xs" style="min-height:34px;min-width:34px;padding:4px 9px;" data-action="close-abbr-popover" aria-label="بستن">✕</button>
+    </div>
+    <div id="abbrPopEn" class="abbr-pop-en"></div>
+    <div id="abbrPopFa" class="abbr-pop-fa"></div>
+  </div>
   <div id="focusProgressStrip" class="focus-progress-strip" aria-hidden="true"><div id="focusProgressFill" class="focus-progress-fill" style="width:0%;"></div></div>
+  <div id="focusTimerPill" class="focus-timer-pill" aria-live="off" title="تمرکز پیوسته فعلی">🧠 ۰د</div>
   <button type="button" id="exitFocusBtn" class="exit-focus-fab" data-action="toggle-focus-mode" title="بازگرداندن هدر و نوار پایین" aria-label="خروج از حالت تمام‌صفحه">✕ خروج از تمام‌صفحه</button>
 
   <!-- Hidden File Inputs -->
@@ -3064,6 +3305,7 @@
       function setFocusMode(on) {
         v6Ui.focusMode = Boolean(on);
         if (document.body) document.body.classList.toggle('focus-mode', v6Ui.focusMode);
+        updateAutoStudyBadgeUI();
       }
       // v6.5 Stepped Bucket-Style Focus Timer + ✨ Gemini 2-min Exception
       // 0-14m: 15s touch buffer | 15-29m: 1m | 30-44m: 2m | 45-59m: 3m | 60m+: 4m max cumulative
@@ -3178,12 +3420,18 @@
       }
       function updateAutoStudyBadgeUI() {
         var b = document.getElementById('autoStudyLiveBadge');
-        if (!b) return;
         var tMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
-        if (b.getAttribute('data-full-label') === '1') {
-          b.textContent = '⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins);
-        } else {
-          b.textContent = formatStudyShort(tMins);
+        if (b) {
+          if (b.getAttribute('data-full-label') === '1') {
+            b.textContent = '⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins);
+          } else {
+            b.textContent = formatStudyShort(tMins);
+          }
+        }
+        var fp = document.getElementById('focusTimerPill');
+        if (fp) {
+          var focusMins = Math.floor((autoStudy.currentSessionSec || 0) / 60);
+          fp.textContent = '🧠 ' + (focusMins > 0 ? formatStudyShort(focusMins) : '۰د');
         }
       }
       function flushAutoStudyBuffer() {
@@ -3829,8 +4077,8 @@
         // Strictly EXCLUDE device-local settings (theme, context, workoutEquip, reportPeriod, settings, gate flags, lastBackupJ)
         return {
           backupType: 'progress_only',
-          version: '6.8.3',
-          app: 'BehdadPlanner_v6.8.3',
+          version: '6.8.4',
+          app: 'BehdadPlanner_v6.8.4',
           deviceId: getDeviceId(),
           updatedAt: Number(state.progressUpdatedAt) || Date.now(),
           exportedAt: new Date().toISOString(),
@@ -5655,6 +5903,8 @@
       }
 
       function handleAppBackNavigation() {
+        var _ap = document.getElementById('abbrPopover');
+        if (_ap && !_ap.classList.contains('is-hidden')) { hideAbbrPopover(); pushNavHistory(); return; }
         if (v6Ui.focusMode) { setFocusMode(false); pushNavHistory(); return; }
         if (anyModalOpen()) { closeAllModals(); pushNavHistory(); return; }
         if (v6Ui.studyMenuOpen) { v6Ui.studyMenuOpen = false; renderTabQuiz(); pushNavHistory(); return; }
@@ -5693,8 +5943,161 @@
         return { streak: streak, todayDone: todayDone, dailyGoal: 20, rescueGoal: 5, workedToday: workedToday };
       }
 
+      var HM_PALETTE_KEY = 'behdad_hm_palette_v1';
+      var KW_HL_MODE_KEY = 'behdad_kw_hl_mode_v1';
+
+      var HM_PALETTES = {
+        rings:   { label: 'بنفش / سبز', both: '#10b981', study: '#8b5cf6', work: '#f59e0b' },
+        ocean:   { label: 'فیروزه‌ای / مرجانی', both: '#14b8a6', study: '#06b6d4', work: '#fb7185' },
+        minimal: { label: 'نیلی / طلایی', both: '#eab308', study: '#6366f1', work: '#c084fc' }
+      };
+
+      function getHeatmapPalette() {
+        try {
+          var v = window.localStorage.getItem(HM_PALETTE_KEY);
+          if (v && HM_PALETTES[v]) return v;
+        } catch (e) {}
+        return 'rings';
+      }
+      function setHeatmapPalette(pal) {
+        if (!HM_PALETTES[pal]) return;
+        try { window.localStorage.setItem(HM_PALETTE_KEY, pal); } catch (e) {}
+      }
+
+      function getKeywordHighlightPref() {
+        try {
+          var v = window.localStorage.getItem(KW_HL_MODE_KEY);
+          if (v === 'on' || v === 'off' || v === 'auto') return v;
+        } catch (e) {}
+        return 'auto';
+      }
+      function cycleKeywordHighlightPref() {
+        var cur = getKeywordHighlightPref();
+        var next = cur === 'auto' ? 'on' : (cur === 'on' ? 'off' : 'auto');
+        try { window.localStorage.setItem(KW_HL_MODE_KEY, next); } catch (e) {}
+        return next;
+      }
+
+      function isDeckInReReview(kind, deckObj) {
+        if (!deckObj) return false;
+        if (kind === 'qbank') {
+          if (state.quizFilter === 'prev_wrong' || state.quizFilter === 'wrong') return true;
+          if (state.quizFilter === 'bite' && state.activeBite && state.activeBite.label && state.activeBite.label.indexOf('مرور') !== -1) return true;
+          if (state.deckPendingReset && state.deckPendingReset[deckObj.id]) return true;
+          if (state.lastWrongByDeck && Array.isArray(state.lastWrongByDeck[deckObj.id]) && state.lastWrongByDeck[deckObj.id].length > 0) return true;
+        } else {
+          if (state.flashFilter === 'prev_wrong' || state.flashFilter === 'again') return true;
+          if (state.flashPendingReset && state.flashPendingReset[deckObj.id]) return true;
+          if (state.lastWrongByFlashDeck && Array.isArray(state.lastWrongByFlashDeck[deckObj.id]) && state.lastWrongByFlashDeck[deckObj.id].length > 0) return true;
+        }
+        var rh = state.roundHistory || [];
+        for (var i = 0; i < rh.length; i++) {
+          if (rh[i] && rh[i].deckId === deckObj.id) return true;
+        }
+        return false;
+      }
+
+      function shouldHighlightKeywords(kind, deckObj) {
+        var pref = getKeywordHighlightPref();
+        if (pref === 'on') return true;
+        if (pref === 'off') return false;
+        return !isDeckInReReview(kind, deckObj);
+      }
+
+      function formatHighlightableText(rawText, enableHighlight) {
+        var txt = String(rawText === undefined || rawText === null ? '' : rawText);
+        if (!enableHighlight) {
+          // Strip explicit ==keyword== markers cleanly so re-review is 100% plain exam text!
+          return escapeHtml(txt.replace(/==([^=]+)==/g, '$1'));
+        }
+        var safe = escapeHtml(txt);
+        var bookMarks = [];
+        // 1) Explicit book-marked keywords: ==کلمه==
+        safe = safe.replace(/==([^=]+)==/g, function (_m, inner) {
+          var tok = '\u0001BM' + bookMarks.length + '\u0002';
+          bookMarks.push('<mark class="kw-book">' + inner + '</mark>');
+          return tok;
+        });
+
+        // 2) High-impact negative / trap cues (Persian medical exam traps)
+        var negRe = /(به‌جز|به\s+جز|بجز|نادرست|غلط|صحیح\s+نیست|درست\s+نیست|صادق\s+نیست|مطرح\s+نیست|کنترااندیکاسیون|ممنوعیت|ممنوع|کمترین|کم‌ترین|غیرمحتمل‌ترین|غیرمحتمل|به‌ندرت|به\s+ندرت|نمی‌باشد|نمیباشد|نمی‌شود|نمیشود|نیست(?=\s|[؟\.\،\!]|$))/g;
+        safe = safe.replace(negRe, function (m) {
+          var tok = '\u0001BM' + bookMarks.length + '\u0002';
+          bookMarks.push('<mark class="kw-neg">' + m + '</mark>');
+          return tok;
+        });
+
+        // 3) Priority / superlative clinical exam cues
+        var keyRe = /(شایع‌ترین|شایعترین|اولین\s+اقدام|اقدام\s+اولیه|مناسب‌ترین|مناسبترین|بهترین|مهم‌ترین|مهمترین|استاندارد\s+طلایی|تشخیص\s+قطعی|درمان\s+انتخابی|خط\s+اول|ارجح‌ترین|ارجح|حساس‌ترین|ویژه‌ترین|قطعی‌ترین|محتمل‌ترین|اصلی‌ترین|اورژانسی|فوری|کلاسیک|پاتوگنومونیک)/g;
+        safe = safe.replace(keyRe, function (m) {
+          var tok = '\u0001BM' + bookMarks.length + '\u0002';
+          bookMarks.push('<mark class="kw-key">' + m + '</mark>');
+          return tok;
+        });
+
+        // 4) Key clinical measurements (BP, %, age/duration/dosage)
+        var numRe = /([۰-۹0-9]{2,3}\/[۰-۹0-9]{2,3}|[۰-۹0-9]+(?:\.[۰-۹0-9]+)?\s*(?:%|٪|ساله|ماهه|هفته|روزه|ساعت|میلی‌گرم|میلی‌لیتر|سانتی‌متر|میلی‌متر|mg|ml|cm|mm|mmHg|mEq|bpm)(?=\s|[؟\.\،\)\/]|$))/gi;
+        safe = safe.replace(numRe, function (m) {
+          var tok = '\u0001BM' + bookMarks.length + '\u0002';
+          bookMarks.push('<span class="kw-num">' + m + '</span>');
+          return tok;
+        });
+
+        for (var i = 0; i < bookMarks.length; i++) {
+          safe = safe.replace('\u0001BM' + i + '\u0002', bookMarks[i]);
+        }
+        return safe;
+      }
+
+      var MED_ABBR_DICT = {"ESWL":["Extracorporeal Shock Wave Lithotripsy","سنگ‌شکنی برون‌اندامی با امواج شوکی"],"SWL":["Shock Wave Lithotripsy","سنگ‌شکنی با امواج شوکی (مشابه ESWL)"],"PCNL":["Percutaneous Nephrolithotomy","خارج‌کردن سنگ کلیه از راه پوست (پشت کمر)"],"PNL":["Percutaneous Nephrolithotomy","جراحی سنگ کلیه از راه پوست"],"URS":["Ureteroscopy","یورتروسکوپی (آندوسکوپی حالب برای سنگ یا تنگی)"],"RIRS":["Retrograde Intrarenal Surgery","جراحی رتروگراد داخل کلیوی با یورتروسکوپ منعطف"],"TUL":["Transurethral Lithotripsy","سنگ‌شکنی از طریق مجرای ادرار"],"TURP":["Transurethral Resection of the Prostate","تراشیدن پروستات از راه مجرای ادرار (درمان استاندارد BPH)"],"TURBT":["Transurethral Resection of Bladder Tumor","تراشیدن و نمونه‌برداری تومور مثانه از راه مجرا"],"BPH":["Benign Prostatic Hyperplasia","بزرگ‌شدن خوش‌خیم پروستات"],"LUTS":["Lower Urinary Tract Symptoms","علائم دستگاه ادراری تحتانی (انسدادی و تحریکی)"],"PSA":["Prostate-Specific Antigen","آنتی‌ژن اختصاصی پروستات"],"DRE":["Digital Rectal Examination","معاینه رکتال با انگشت (بررسی پروستات و تون اسفنکتر)"],"TRUS":["Transrectal Ultrasound","سونوگرافی ترانس‌رکتال (برای بیوپسی و حجم پروستات)"],"KUB":["Kidney, Ureter, and Bladder (X-ray)","گرافی ساده شکم از کلیه، حالب و مثانه"],"IVP":["Intravenous Pyelogram","پیلوگرافی داخل‌وریدی (عکس رنگی سیستم ادراری)"],"IVU":["Intravenous Urography","اوروگرافی داخل‌وریدی (بررسی آناتومی و عملکرد کلیه)"],"VCUG":["Voiding Cystourethrogram","سیستویورتروگرافی حین ادرار (تشخیص قطعی VUR و PUV)"],"RUG":["Retrograde Urethrogram","یورتروگرافی رتروگراد (تشخیص آسیب و تنگی مجرای قدامی)"],"CTU":["CT Urography","سی‌تی اوروگرافی با کنتراست (استاندارد بررسی هماچوری)"],"MRU":["Magnetic Resonance Urography","ام‌آرآی سیستم ادراری (بدون اشعه؛ مناسب بارداری و کودکان)"],"DMSA":["Dimercaptosuccinic Acid Scan","اسکن هسته‌ای DMSA (بررسی اسکار قشر کلیه پس از پیلونفریت)"],"DTPA":["Diethylenetriamine Pentaacetic Acid","اسکن هسته‌ای DTPA (بررسی GFR و انسداد کلیوی)"],"MAG3":["Mercaptoacetyltriglycine Scan","اسکن هسته‌ای کلیه برای افتراق انسداد واقعی از هیدرونفروز"],"UTI":["Urinary Tract Infection","عفونت دستگاه ادراری"],"CAUTI":["Catheter-Associated Urinary Tract Infection","عفونت ادراری ناشی از سوند فولی"],"PVR":["Post-Void Residual","حجم ادرار باقیمانده در مثانه پس از تخلیه"],"OAB":["Overactive Bladder","مثانه بیش‌فعال (فوریت ادراری با یا بدون بی‌اختیاری)"],"SUI":["Stress Urinary Incontinence","بی‌اختیاری ادراری استرسی (حین سرفه، عطسه یا خنده)"],"UUI":["Urge Urinary Incontinence","بی‌اختیاری ادراری فوریتی"],"IPSS":["International Prostate Symptom Score","پرسشنامه استاندارد شدت علائم پروستات"],"RCC":["Renal Cell Carcinoma","کارسینوم سلول کلیوی (شایع‌ترین بدخیمی کلیه)"],"TCC":["Transitional Cell Carcinoma","کارسینوم سلول انتقالی (یوروتلیال مثانه و حالب)"],"UTUC":["Upper Tract Urothelial Carcinoma","کارسینوم یوروتلیال سیستم ادراری فوقانی (لگنچه و حالب)"],"CIS":["Carcinoma In Situ","کارسینوم درجا (تومور سطحی پرخطر در مثانه)"],"BCG":["Bacillus Calmette-Guérin","واکسن ب‌ث‌ژ (تزریق داخل مثانه در سرطان سطحی مثانه / واکسن سل)"],"ADT":["Androgen Deprivation Therapy","درمان محرومیت از آندروژن (در سرطان پیشرفته پروستات)"],"CRPC":["Castration-Resistant Prostate Cancer","سرطان پروستات مقاوم به اخته‌سازی هورمونی"],"UPJO":["Ureteropelvic Junction Obstruction","تنگی محل اتصال لگنچه به حالب (شایع‌ترین علت هیدرونفروز جنینی)"],"UVJO":["Ureterovesical Junction Obstruction","تنگی محل اتصال حالب به مثانه"],"VUR":["Vesicoureteral Reflux","ریفلاکس ادرار از مثانه به حالب"],"PUV":["Posterior Urethral Valves","دریچه پیشابراه خلفی (شایع‌ترین علت انسداد خروجی مثانه در نوزاد پسر)"],"ADPKD":["Autosomal Dominant Polycystic Kidney Disease","بیماری کلیه پلی‌کیستیک اتوزومال غالب"],"ARPKD":["Autosomal Recessive Polycystic Kidney Disease","بیماری کلیه پلی‌کیستیک اتوزومال مغلوب (دوران نوزادی)"],"MCDK":["Multicystic Dysplastic Kidney","کلیه دیسپلاستیک مولتی‌کیستیک (بدون عملکرد)"],"CIC":["Clean Intermittent Catheterization","سوندگذاری متناوب تمیز (درمان اصلی مثانه نوروژنیک)"],"BXO":["Balanitis Xerotica Obliterans","لیکن اسکلروزوس حشفه و پیشابراه (علت فیموزیس و تنگی مئاتوس)"],"RPLND":["Retroperitoneal Lymph Node Dissection","تخلیه غدد لنفاوی خلف صفاق (در تومورهای بیضه)"],"NSGCT":["Non-Seminomatous Germ Cell Tumor","تومور سلول زایا غیرسمینومایی بیضه"],"GCT":["Germ Cell Tumor","تومور سلول زایا (شایع‌ترین تومور بیضه در جوانان)"],"HCG":["Human Chorionic Gonadotropin","هورمون بتا-hCG (تست بارداری و تومورمارکر بیضه/تروفوبلاست)"],"BHCG":["Beta-Human Chorionic Gonadotropin","زیرواحد بتای هورمون hCG (بارداری، مول و تومور بیضه)"],"AFP":["Alpha-Fetoprotein","آلفا-فتوپروتئین (تومورمارکر کبد و تومورهای غیرسمینومایی بیضه)"],"LDH":["Lactate Dehydrogenase","لاکتات دهیدروژناز (مارکر تخریب سلولی، همولیز و تومور بیضه)"],"UA":["Urinalysis / Unstable Angina","آزمایش کامل ادرار / آنژین ناپایدار قلبی"],"UC":["Urine Culture / Ulcerative Colitis","کشت ادرار / کولیت اولسروز"],"US":["Ultrasound / Ultrasonography","سونوگرافی"],"CPR":["Cardiopulmonary Resuscitation","احیای قلبی-ریوی"],"ACLS":["Advanced Cardiovascular Life Support","احیای پیشرفته قلبی-عروقی"],"BLS":["Basic Life Support","احیای پایه قلبی-ریوی"],"ATLS":["Advanced Trauma Life Support","پروتکل پیشرفته مدیریت تروما"],"PALS":["Pediatric Advanced Life Support","احیای پیشرفته کودکان"],"ABCDE":["Airway, Breathing, Circulation, Disability, Exposure","ترتیب ارزیابی اولیه بیمار بدحال و تروما"],"GCS":["Glasgow Coma Scale","مقیاس کمای گلاسگو (۳ تا ۱۵ برای ارزیابی سطح هوشیاری)"],"AVPU":["Alert, Voice, Pain, Unresponsive","مقیاس سریع سطح هوشیاری (هوشیار، صدا، درد، بی‌پاسخ)"],"RSI":["Rapid Sequence Intubation","لوله‌گذاری تراشه با توالی سریع"],"ETT":["Endotracheal Tube","لوله تراشه (داخل نای)"],"LMA":["Laryngeal Mask Airway","ماسک حنجره‌ای (راه هوایی سوپراگلوتیک)"],"BVM":["Bag-Valve-Mask","آمبوبگ (تهویه با کیسه و ماسک)"],"PEEP":["Positive End-Expiratory Pressure","فشار مثبت انتهای بازدم در ونتیلاتور"],"CPAP":["Continuous Positive Airway Pressure","فشار مثبت مداوم راه هوایی"],"BiPAP":["Bilevel Positive Airway Pressure","تهویه غیرتهاجمی با دو سطح فشار (دم و بازدم)"],"NIV":["Non-Invasive Ventilation","تهویه مکانیکی غیرتهاجمی (بدون لوله‌گذاری)"],"ROSC":["Return of Spontaneous Circulation","بازگشت گردش خون خودبه‌خودی پس از احیا"],"VF":["Ventricular Fibrillation","فیبریلاسیون بطنی (ریتم شوک‌پذیر ایست قلبی)"],"VT":["Ventricular Tachycardia","تاکیکاردی بطنی"],"PEA":["Pulseless Electrical Activity","فعالیت الکتریکی بدون نبض (ریتم غیرشوک‌پذیر)"],"SVT":["Supraventricular Tachycardia","تاکیکاردی فوق‌بطنی"],"PSVT":["Paroxysmal Supraventricular Tachycardia","تاکیکاردی فوق‌بطنی حمله‌ای"],"WPW":["Wolff-Parkinson-White Syndrome","سندرم ولف-پارکینسون-وایت (مسیر فرعی و موج دلتا)"],"AED":["Automated External Defibrillator","دستگاه شوک خودکار خارجی"],"FAST":["Focused Assessment with Sonography for Trauma","سونوگرافی سریع اورژانس برای یافتن خونریزی داخلی در تروما"],"eFAST":["Extended FAST","سونوگرافی FAST توسعه‌یافته (شامل بررسی پنوموتوراکس و هموتوراکس)"],"DPL":["Diagnostic Peritoneal Lavage","لاواژ تشخیصی صفاق در ترومای شکم"],"ICP":["Intracranial Pressure","فشار داخل جمجمه"],"CPP":["Cerebral Perfusion Pressure","فشار پرفیوژن مغزی (MAP منهای ICP)"],"MAP":["Mean Arterial Pressure","فشار شریانی متوسط"],"CVP":["Central Venous Pressure","فشار ورید مرکزی"],"SIRS":["Systemic Inflammatory Response Syndrome","سندرم پاسخ التهابی سیستمیک"],"SOFA":["Sequential Organ Failure Assessment","معیار ارزیابی نارسایی ارگان‌ها در سپسیس"],"qSOFA":["Quick SOFA","معیار سریع بالینی سپسیس (فشار≤۱۰۰، تنفس≥۲۲، تغییر هوشیاری)"],"MODS":["Multiple Organ Dysfunction Syndrome","سندرم اختلال عملکرد چندارگانی"],"ARDS":["Acute Respiratory Distress Syndrome","سندرم دیسترس تنفسی حاد"],"TRALI":["Transfusion-Related Acute Lung Injury","آسیب حاد ریوی ناشی از تزریق خون"],"TACO":["Transfusion-Associated Circulatory Overload","اضافه‌بار گردش خون ناشی از تزریق خون"],"DIC":["Disseminated Intravascular Coagulation","انعقاد منتشر داخل عروقی"],"DKA":["Diabetic Ketoacidosis","کتواسیدوز دیابتی"],"HHS":["Hyperosmolar Hyperglycemic State","حالت هیپراسمولار هیپرگلیسمیک (عمدتاً در دیابت نوع ۲)"],"ABG":["Arterial Blood Gas","گازومتری خون شریانی"],"VBG":["Venous Blood Gas","گازومتری خون وریدی"],"NAC":["N-Acetylcysteine","ان-استیل‌سیستئین (آنتی‌دوت مسمومیت استامینوفن)"],"COHb":["Carboxyhemoglobin","کربوکسی‌هموگلوبین (مسمومیت با مونوکسید کربن)"],"MetHb":["Methemoglobin","مت‌هموگلوبین (سیانوز مقاوم به اکسیژن؛ درمان: متیلن بلو)"],"NMS":["Neuroleptic Malignant Syndrome","سندرم بدخیم نورولپتیک (تب بالا و سفتی لوله‌سربی با آنتی‌سایکوتیک)"],"TCA":["Tricyclic Antidepressant","ضدافسردگی سه‌حلقه‌ای (مسمومیت با QRS پهن؛ درمان: بی‌کربنات)"],"TCAs":["Tricyclic Antidepressants","ضدافسردگی‌های سه‌حلقه‌ای"],"SSRI":["Selective Serotonin Reuptake Inhibitor","مهارکننده انتخابی بازجذب سروتونین"],"SNRI":["Serotonin-Norepinephrine Reuptake Inhibitor","مهارکننده بازجذب سروتونین-نوراپی‌نفرین"],"MAOI":["Monoamine Oxidase Inhibitor","مهارکننده مونوآمین اکسیداز"],"CCB":["Calcium Channel Blocker","مسدودکننده کانال کلسیم"],"NSAID":["Non-Steroidal Anti-Inflammatory Drug","داروی ضدالتهاب غیراستروئیدی"],"NSAIDs":["Non-Steroidal Anti-Inflammatory Drugs","داروهای ضدالتهاب غیراستروئیدی"],"ASA":["Acetylsalicylic Acid (Aspirin)","آسپرین"],"DOAC":["Direct Oral Anticoagulant","ضدانعقاد خوراکی مستقیم (مثل ریواروکسابان و آپیکسابان)"],"NOAC":["Novel/Non-Vitamin K Oral Anticoagulant","ضدانعقاد خوراکی جدید (معادل DOAC)"],"LMWH":["Low-Molecular-Weight Heparin","هپارین با وزن مولکولی پایین (انوکساپارین)"],"UFH":["Unfractionated Heparin","هپارین معمولی (غیرجزئی)"],"tPA":["Tissue Plasminogen Activator","فعال‌کننده پلاسمینوژن بافتی (داروی ترومبولیتیک/آلتپلاز)"],"rtPA":["Recombinant Tissue Plasminogen Activator","آلتپلاز نوترکیب (درمان ترومبولیتیک سکته ایسکمیک حاد)"],"PRBC":["Packed Red Blood Cells","گلبول قرمز فشرده (پک‌سل)"],"FFP":["Fresh Frozen Plasma","پلاسمای تازه منجمد (دارای فاکتورهای انعقادی)"],"MTP":["Metatarsophalangeal Joint / Massive Transfusion Protocol","مفصل متاتارسوفالانژیال پا (محل شایع نقرس) / پروتکل تزریق خون وسیع"],"TBI":["Traumatic Brain Injury","آسیب تروماتیک مغزی"],"SAH":["Subarachnoid Hemorrhage","خونریزی ساب‌آراکنوئید (سردرد رعدآسا)"],"SDH":["Subdural Hematoma","هماتوم ساب‌دورال (هلالی‌شکل؛ پارگی وریدهای پل‌زننده)"],"EDH":["Epidural Hematoma","هماتوم اپیدورال (عدسی‌شکل؛ شریان مننژیال میانی)"],"ICH":["Intracerebral Hemorrhage","خونریزی داخل پارانشیم مغز"],"TIA":["Transient Ischemic Attack","حمله ایسکمیک گذرای مغزی"],"CVA":["Cerebrovascular Accident (Stroke)","سکته مغزی"],"NIHSS":["NIH Stroke Scale","معیار سنجش شدت سکته مغزی"],"SBP":["Systolic Blood Pressure / Spontaneous Bacterial Peritonitis","فشار خون سیستولیک / پریتونیت باکتریال خودبه‌خودی (در سیروز)"],"DBP":["Diastolic Blood Pressure","فشار خون دیاستولیک"],"BP":["Blood Pressure / Bullous Pemphigoid","فشار خون / پمفیگوئید بولوز"],"HR":["Heart Rate","ضربان قلب"],"RR":["Respiratory Rate / Relative Risk","تعداد تنفس در دقیقه / خطر نسبی (در اپیدمیولوژی)"],"SpO2":["Peripheral Capillary Oxygen Saturation","درصد اشباع اکسیژن خون در پالس‌اکسیمتری"],"FiO2":["Fraction of Inspired Oxygen","درصد اکسیژن هوای دمی"],"EtCO2":["End-Tidal Carbon Dioxide","دی‌اکسید کربن انتهای بازدم (کاپنوگرافی)"],"PaO2":["Partial Pressure of Arterial Oxygen","فشار جزئی اکسیژن در خون شریانی"],"PaCO2":["Partial Pressure of Arterial CO2","فشار جزئی دی‌اکسید کربن در خون شریانی"],"IV":["Intravenous","داخل‌وریدی"],"IM":["Intramuscular","داخل‌عضلانی"],"IO":["Intraosseous","داخل‌استخوانی (مسیر اورژانسی تزریق در صورت نبود رگ)"],"SC":["Subcutaneous","زیرجلدی"],"SQ":["Subcutaneous","زیرجلدی"],"PO":["Per Os (By Mouth)","خوراکی"],"PR":["Per Rectum","مقعدی / رکتال"],"SL":["Sublingual","زیرزبانی"],"NGT":["Nasogastric Tube","لوله بینی-معدی (ان‌جی تیوب)"],"ICU":["Intensive Care Unit","بخش مراقبت‌های ویژه"],"CCU":["Coronary Care Unit","بخش مراقبت‌های ویژه قلبی"],"NICU":["Neonatal Intensive Care Unit","بخش مراقبت‌های ویژه نوزادان"],"PICU":["Pediatric Intensive Care Unit","بخش مراقبت‌های ویژه کودکان"],"ED":["Emergency Department / Erectile Dysfunction","بخش اورژانس / اختلال نعوظ"],"ER":["Emergency Room","اتاق اورژانس"],"ORIF":["Open Reduction and Internal Fixation","جااندازی باز و تثبیت داخلی شکستگی (پلاک و پیچ)"],"CRPP":["Closed Reduction and Percutaneous Pinning","جااندازی بسته و پین‌گذاری از راه پوست"],"CRIF":["Closed Reduction and Internal Fixation","جااندازی بسته و تثبیت داخلی"],"IMN":["Intramedullary Nail","میخ داخل‌کانالی استخوان (تثبیت شکستگی تنه استخوان بلند)"],"DHS":["Dynamic Hip Screw","پیچ دینامیک هیپ (درمان شکستگی اینترتروکانتریک ران)"],"THA":["Total Hip Arthroplasty","تعویض کامل مفصل ران"],"THR":["Total Hip Replacement","تعویض کامل مفصل ران"],"TKA":["Total Knee Arthroplasty","تعویض کامل مفصل زانو"],"TKR":["Total Knee Replacement","تعویض کامل مفصل زانو"],"ACL":["Anterior Cruciate Ligament","رباط صلیبی قدامی زانو"],"PCL":["Posterior Cruciate Ligament","رباط صلیبی خلفی زانو"],"MCL":["Medial Collateral Ligament","رباط طرفی داخلی زانو"],"LCL":["Lateral Collateral Ligament","رباط طرفی خارجی زانو"],"PLC":["Posterolateral Corner","گوشه خلفی‌خارجی زانو"],"SLAP":["Superior Labrum Anterior to Posterior","پارگی لابروم فوقانی مفصل شانه"],"TFCC":["Triangular Fibrocartilage Complex","کمپلکس فیبروغضروفی مثلثی مچ دست"],"PIP":["Proximal Interphalangeal Joint","مفصل بین‌بندی نزدیک (پروگزیمال)"],"DIP":["Distal Interphalangeal Joint","مفصل بین‌بندی دور (دیستال)"],"MCP":["Metacarpophalangeal Joint","مفصل متاکارپوفالانژیال دست"],"CMC":["Carpometacarpal Joint","مفصل کارپومتاکارپال"],"ACJ":["Acromioclavicular Joint","مفصل آکرومیوکلاویکولار شانه"],"SIJ":["Sacroiliac Joint","مفصل ساکروایلیاک"],"TMJ":["Temporomandibular Joint","مفصل گیجگاهی-فکی"],"ROM":["Range of Motion","دامنه حرکتی مفصل"],"CRT":["Capillary Refill Time / Cardiac Resynchronization Therapy","زمان پرشدن مویرگی / درمان همگام‌سازی قلبی"],"ABI":["Ankle-Brachial Index","شاخص مچ‌پا به بازو (ارزیابی خون‌رسانی شریانی اندام تحتانی)"],"CTS":["Carpal Tunnel Syndrome","سندرم تونل کارپال (گیرکردن عصب مدین در مچ دست)"],"DDH":["Developmental Dysplasia of the Hip","دیسپلازی تکاملی مفصل ران در نوزادان"],"SCFE":["Slipped Capital Femoral Epiphysis","لغزش اپی‌فیز سر فمور (نوجوان چاق با لنگش)"],"LCPD":["Legg-Calvé-Perthes Disease","بیماری پرتس (نکروز آواسکولار سر فمور در کودکان ۴ تا ۸ سال)"],"CTEV":["Congenital Talipes Equinovarus (Clubfoot)","پاچنبری مادرزادی"],"OA":["Osteoarthritis","آرتروز (استئوآرتریت)"],"RA":["Rheumatoid Arthritis","آرتریت روماتوئید"],"AS":["Ankylosing Spondylitis / Aortic Stenosis","اسپوندیلیت آنکیلوزان / تنگی دریچه آئورت"],"PsA":["Psoriatic Arthritis","آرتریت پسوریاتیک"],"JIA":["Juvenile Idiopathic Arthritis","آرتریت ایدیوپاتیک جوانان"],"CPPD":["Calcium Pyrophosphate Deposition Disease","رسوب پیروفسفات کلسیم (نقرس کاذب)"],"AVN":["Avascular Necrosis","نکروز آواسکولار (سیاه‌شدن سر استخوان به دلیل قطع خون‌رسانی)"],"CRPS":["Complex Regional Pain Syndrome","سندرم درد ناحیه‌ای پیچیده"],"FES":["Fat Embolism Syndrome","سندرم آمبولی چربی (پتشی، هیپوکسی و گیجی پس از شکستگی فمور)"],"DEXA":["Dual-Energy X-ray Absorptiometry","سنجش تراکم استخوان (استاندارد تشخیص استئوپروز)"],"DXA":["Dual-Energy X-ray Absorptiometry","سنجش تراکم استخوان"],"BMD":["Bone Mineral Density","تراکم مواد معدنی استخوان"],"PTH":["Parathyroid Hormone","هورمون پاراتیروئید"],"ALP":["Alkaline Phosphatase","آلکالن فسفاتاز (مارکر استخوانی و صفراوی)"],"ESR":["Erythrocyte Sedimentation Rate","سرعت رسوب گلبول قرمز (مارکر التهابی)"],"CRP":["C-Reactive Protein","پروتئین واکنشی C (مارکر التهاب و عفونت حاد)"],"RF":["Rheumatoid Factor","فاکتور روماتوئید"],"ANA":["Antinuclear Antibody","آنتی‌بادی ضد هسته (آزمایش غربالگری لوپوس)"],"EMG":["Electromyography","نوار عضله (الکترومیوگرافی)"],"NCV":["Nerve Conduction Velocity","نوار عصب (سرعت هدایت عصبی)"],"NCS":["Nerve Conduction Study","مطالعه هدایت عصبی"],"MRI":["Magnetic Resonance Imaging","تصویربرداری تشدید مغناطیسی (ام‌آرآی)"],"MRA":["MR Angiography / Mineralocorticoid Receptor Antagonist","آنژیوگرافی با ام‌آرآی / آنتاگونیست آلدوسترون (اسپیرونولاکتون)"],"CT":["Computed Tomography","سی‌تی اسکن"],"CTA":["CT Angiography","سی‌تی آنژیوگرافی (استاندارد تشخیص آمبولی ریه و دیسکسیون)"],"DVT":["Deep Vein Thrombosis","ترومبوز ورید عمقی"],"PE":["Pulmonary Embolism / Physical Exam / Preeclampsia","آمبولی ریه / معاینه بالینی / پره‌اکلامپسی"],"PTE":["Pulmonary Thromboembolism","ترومبوآمبولی ریه"],"ECG":["Electrocardiogram","نوار قلب (الکتروکاردیوگرام)"],"EKG":["Electrocardiogram","نوار قلب"],"ACS":["Acute Coronary Syndrome","سندرم کرونری حاد (UA، NSTEMI، STEMI)"],"STEMI":["ST-Elevation Myocardial Infarction","سکته قلبی با صعود قطعه ST"],"NSTEMI":["Non-ST-Elevation Myocardial Infarction","سکته قلبی بدون صعود ST (با تروپونین مثبت)"],"MI":["Myocardial Infarction","سکته قلبی (انفارکتوس میوکارد)"],"HF":["Heart Failure","نارسایی قلبی"],"CHF":["Congestive Heart Failure","نارسایی احتقانی قلب"],"HFrEF":["Heart Failure with Reduced Ejection Fraction","نارسایی قلبی با کسر جهشی کاهش‌یافته (EF≤۴۰٪)"],"HFpEF":["Heart Failure with Preserved Ejection Fraction","نارسایی قلبی با کسر جهشی حفظ‌شده (EF≥۵۰٪)"],"EF":["Ejection Fraction","کسر جهشی بطن چپ"],"LVEF":["Left Ventricular Ejection Fraction","کسر جهشی بطن چپ"],"LVH":["Left Ventricular Hypertrophy","هیپرتروفی بطن چپ"],"RVH":["Right Ventricular Hypertrophy","هیپرتروفی بطن راست"],"AF":["Atrial Fibrillation","فیبریلاسیون دهلیزی (ریتم نامنظم نامنظم بدون موج P)"],"AFib":["Atrial Fibrillation","فیبریلاسیون دهلیزی"],"AFL":["Atrial Flutter","فلاتر دهلیزی (نمای دندانه‌اره‌ای)"],"LBBB":["Left Bundle Branch Block","بلوک شاخه چپ قلب"],"RBBB":["Right Bundle Branch Block","بلوک شاخه راست قلب"],"PCI":["Percutaneous Coronary Intervention","آنژیوپلاستی و استنت‌گذاری کرونری"],"CABG":["Coronary Artery Bypass Grafting","جراحی پیوند عروق کرونر قلب (قلب باز)"],"ICD":["Implantable Cardioverter-Defibrillator","دفیبریلاتور قابل کاشت (شوک داخلی قلب)"],"IE":["Infective Endocarditis","آندوکاردیت عفونی"],"MS":["Multiple Sclerosis / Mitral Stenosis","بیماری ام‌اس (مولتیپل اسکلروزیس) / تنگی دریچه میترال"],"MR":["Mitral Regurgitation","نارسایی دریچه میترال"],"AR":["Aortic Regurgitation","نارسایی دریچه آئورت"],"TR":["Tricuspid Regurgitation","نارسایی دریچه سه‌لتی"],"VSD":["Ventricular Septal Defect","نقص دیواره بین‌بطنی (شایع‌ترین نقص مادرزادی قلب)"],"ASD":["Atrial Septal Defect / Autism Spectrum Disorder","نقص دیواره بین‌دهلیزی / اختلال طیف اوتیسم"],"PDA":["Patent Ductus Arteriosus","مجرای شریانی باز (سوفل مداوم ماشینی)"],"TOF":["Tetralogy of Fallot","تترالوژی فالوت (شایع‌ترین بیماری قلبی سیانوتیک کودکان)"],"TGA":["Transposition of the Great Arteries","جابجایی شریان‌های بزرگ (سیانوز نوزاد در بدو تولد)"],"HTN":["Hypertension","پرفشاری خون"],"PAD":["Peripheral Artery Disease","بیماری شریانی محیطی (لنگش متناوب)"],"AAA":["Abdominal Aortic Aneurysm","آنوریسم آئورت شکمی"],"BNP":["B-Type Natriuretic Peptide","پپتید ناتریورتیک نوع B (مارکر تشخیص نارسایی قلبی)"],"LDL":["Low-Density Lipoprotein","کلسترول بد (LDL)"],"HDL":["High-Density Lipoprotein","کلسترول خوب (HDL)"],"TG":["Triglycerides","تری‌گلیسرید"],"ACEI":["Angiotensin-Converting Enzyme Inhibitor","مهارکننده آنزیم مبدل آنژیوتانسین (کاپتوپریل، انالاپریل)"],"ARB":["Angiotensin II Receptor Blocker","مسدودکننده گیرنده آنژیوتانسین (لوزارتان، والزارتان)"],"SGLT2":["Sodium-Glucose Cotransporter-2 Inhibitor","مهارکننده SGLT2 (امپاگلیفلوزین — مفید در دیابت، HF و CKD)"],"COPD":["Chronic Obstructive Pulmonary Disease","بیماری انسدادی مزمن ریه"],"FEV1":["Forced Expiratory Volume in 1 Second","حجم بازدمی پرفشار در ثانیه اول (اسپیرومتری)"],"FVC":["Forced Vital Capacity","ظرفیت حیاتی پرفشار در اسپیرومتری"],"DLCO":["Diffusing Capacity of the Lungs for CO","ظرفیت انتشار ریوی مونوکسید کربن"],"PFT":["Pulmonary Function Test","آزمون عملکرد ریه (اسپیرومتری)"],"IPF":["Idiopathic Pulmonary Fibrosis","فیبروز ریوی ایدیوپاتیک"],"ILD":["Interstitial Lung Disease","بیماری بینابینی ریه"],"OSA":["Obstructive Sleep Apnea","آپنه انسدادی خواب"],"PAH":["Pulmonary Arterial Hypertension","پرفشاری شریان ریوی"],"CAP":["Community-Acquired Pneumonia","پنومونی اکتسابی از جامعه"],"HAP":["Hospital-Acquired Pneumonia","پنومونی اکتسابی از بیمارستان (بعد ۴۸ ساعت بستری)"],"VAP":["Ventilator-Associated Pneumonia","پنومونی مرتبط با ونتیلاتور"],"TB":["Tuberculosis","بیماری سل"],"PPD":["Purified Protein Derivative","تست پوستی توبرکولین (تست مانتو برای سل)"],"IGRA":["Interferon-Gamma Release Assay","تست خونی تشخیص سل نهفته (کوانتی‌فرون)"],"BAL":["Bronchoalveolar Lavage","لاواژ برونکوآلوئولار (شستشو و نمونه‌برداری حین برونکوسکوپی)"],"SABA":["Short-Acting Beta-Agonist","بتاآگونیست کوتاه‌اثر استنشاقی (سالبوتامول)"],"LABA":["Long-Acting Beta-Agonist","بتاآگونیست طولانی‌اثر استنشاقی (سالمترول، فورموترول)"],"SAMA":["Short-Acting Muscarinic Antagonist","آنتی‌کولینرژیک کوتاه‌اثر (ایپراتروپیوم)"],"LAMA":["Long-Acting Muscarinic Antagonist","آنتی‌کولینرژیک طولانی‌اثر (تیوتروپیوم)"],"ICS":["Inhaled Corticosteroid","کورتون استنشاقی"],"CXR":["Chest X-Ray","گرافی ساده قفسه سینه"],"HRCT":["High-Resolution Computed Tomography","سی‌تی اسکن با وضوح بالا (تشخیص برونشکتازی و ILD)"],"GERD":["Gastroesophageal Reflux Disease","بیماری ریفلاکس معده به مری"],"PUD":["Peptic Ulcer Disease","بیماری زخم پپتیک (معده و اثنی‌عشر)"],"UGIB":["Upper Gastrointestinal Bleeding","خونریزی دستگاه گوارش فوقانی"],"LGIB":["Lower Gastrointestinal Bleeding","خونریزی دستگاه گوارش تحتانی"],"IBD":["Inflammatory Bowel Disease","بیماری التهابی روده (کرون و کولیت اولسروز)"],"IBS":["Irritable Bowel Syndrome","سندرم روده تحریک‌پذیر"],"SIBO":["Small Intestinal Bacterial Overgrowth","رشد بیش‌ازحد باکتری در روده باریک"],"PSC":["Primary Sclerosing Cholangitis","کلانژیت اسکلروزان اولیه (مرتبط با کولیت اولسروز)"],"PBC":["Primary Biliary Cholangitis","کلانژیت صفراوی اولیه (AMA مثبت در زنان میانسال)"],"NAFLD":["Non-Alcoholic Fatty Liver Disease","کبد چرب غیرالکلی"],"NASH":["Non-Alcoholic Steatohepatitis","استئاتوهپاتیت غیرالکلی"],"HCC":["Hepatocellular Carcinoma","کارسینوم هپاتوسلولار (سرطان اولیه کبد)"],"HRS":["Hepatorenal Syndrome","سندرم هپاتورنال (نارسایی کلیه در سیروز پیشرفته)"],"SAAG":["Serum-Ascites Albumin Gradient","گرادیان آلبومین سرم به آسیت (≥۱.۱ نشانه پرفشاری پورت)"],"MELD":["Model for End-Stage Liver Disease","معیار شدت نارسایی کبد و اولویت پیوند کبد"],"ERCP":["Endoscopic Retrograde Cholangiopancreatography","آندوسکوپی تشخیصی-درمانی مجاری صفراوی و پانکراس"],"MRCP":["Magnetic Resonance Cholangiopancreatography","ام‌آرآی غیرتهاجمی مجاری صفراوی و پانکراس"],"EUS":["Endoscopic Ultrasound","آندوسونوگرافی (بررسی عمق تومورهای گوارشی و پانکراس)"],"EGD":["Esophagogastroduodenoscopy","آندوسکوپی دستگاه گوارش فوقانی"],"PEG":["Percutaneous Endoscopic Gastrostomy","لوله تغذیه معده از راه پوست با آندوسکوپی"],"TPN":["Total Parenteral Nutrition","تغذیه کامل وریدی"],"CBD":["Common Bile Duct","مجرای صفراوی مشترک"],"RUQ":["Right Upper Quadrant","ربع فوقانی راست شکم"],"LUQ":["Left Upper Quadrant","ربع فوقانی چپ شکم"],"RLQ":["Right Lower Quadrant","ربع تحتانی راست شکم"],"LLQ":["Left Lower Quadrant","ربع تحتانی چپ شکم"],"SBO":["Small Bowel Obstruction","انسداد روده باریک"],"LBO":["Large Bowel Obstruction","انسداد روده بزرگ"],"FAP":["Familial Adenomatous Polyposis","پولیپوز آدنوماتوز خانوادگی (جهش ژن APC)"],"HNPCC":["Hereditary Nonpolyposis Colorectal Cancer (Lynch)","سندرم لینچ (سرطان ارثی کولون غیرپولیپوز)"],"CEA":["Carcinoembryonic Antigen","آنتی‌ژن کارسینوامبریونیک (پیگیری سرطان کولون)"],"PPI":["Proton Pump Inhibitor","مهارکننده پمپ پروتون (امپرازول، پنتوپرازول)"],"AST":["Aspartate Aminotransferase (SGOT)","آنزیم کبدی/عضلانی AST"],"ALT":["Alanine Aminotransferase (SGPT)","آنزیم اختصاصی‌تر کبدی ALT"],"GGT":["Gamma-Glutamyl Transferase","آنزیم گاما-گلوتامیل ترانسفراز (تأیید منشأ کبدی-صفراوی ALP)"],"PT":["Prothrombin Time","زمان پروترومبین (مسیر خارجی انعقاد و پایش وارفارین)"],"PTT":["Partial Thromboplastin Time","زمان ترومبوپلاستین نسبی (مسیر داخلی و پایش هپارین)"],"aPTT":["Activated Partial Thromboplastin Time","زمان ترومبوپلاستین نسبی فعال‌شده (پایش هپارین)"],"INR":["International Normalized Ratio","نسبت بین‌المللی استانداردشده انعقاد (پایش وارفارین)"],"GI":["Gastrointestinal","دستگاه گوارش"],"GU":["Genitourinary","دستگاه ادراری-تناسلی"],"DM":["Diabetes Mellitus","دیابت شیرین"],"T1DM":["Type 1 Diabetes Mellitus","دیابت نوع ۱ (وابسته به انسولین)"],"T2DM":["Type 2 Diabetes Mellitus","دیابت نوع ۲"],"GDM":["Gestational Diabetes Mellitus","دیابت بارداری"],"HbA1c":["Glycated Hemoglobin A1c","هموگلوبین گلیکوزیله (میانگین قند خون ۳ ماه گذشته)"],"A1C":["Hemoglobin A1c","میانگین قند خون ۳ ماه اخیر"],"FBS":["Fasting Blood Sugar","قند خون ناشتا"],"OGTT":["Oral Glucose Tolerance Test","تست تحمل گلوکز خوراکی"],"TSH":["Thyroid-Stimulating Hormone","هورمون محرک تیروئید"],"FT4":["Free Thyroxine (Free T4)","هورمون تیروکسین آزاد (T4 آزاد)"],"FNA":["Fine-Needle Aspiration","نمونه‌برداری با سوزن ظریف (استاندارد ندول تیروئید)"],"FNAC":["Fine-Needle Aspiration Cytology","سیتولوژی نمونه‌برداری با سوزن ظریف"],"MEN":["Multiple Endocrine Neoplasia","سندرم نئوپلازی متعدد غدد درون‌ریز (نوع ۱ و ۲)"],"ACTH":["Adrenocorticotropic Hormone","هورمون آدرنوکورتیکوتروپ (محرک قشر آدرنال)"],"ADH":["Antidiuretic Hormone (Vasopressin)","هورمون ضدادراری (وازوپرسین)"],"SIADH":["Syndrome of Inappropriate ADH Secretion","سندرم ترشح نامناسب ADH (هیپوناترمی یوولمیک)"],"DI":["Diabetes Insipidus","دیابت بی‌مزه (پرادراری رقیق و پرنوشی)"],"CAH":["Congenital Adrenal Hyperplasia","هیپرپلازی مادرزادی آدرنال (شایع‌ترین: کمبود ۲۱-هیدروکسیلاز)"],"PCOS":["Polycystic Ovary Syndrome","سندرم تخمدان پلی‌کیستیک"],"AKI":["Acute Kidney Injury","آسیب حاد کلیه"],"CKD":["Chronic Kidney Disease","بیماری مزمن کلیه"],"ESRD":["End-Stage Renal Disease","بیماری کلیوی مرحله نهایی (نیازمند دیالیز یا پیوند)"],"ATN":["Acute Tubular Necrosis","نکروز حاد توبولی (کست‌های قهوه‌ای گلی؛ شایع‌ترین AKI داخل‌کلیوی)"],"AIN":["Acute Interstitial Nephritis","نفریت بینابینی حاد (تب، راش، ائوزینوفیلی پس از دارو)"],"HUS":["Hemolytic Uremic Syndrome","سندرم همولیتیک اورمیک (کم‌خونی، ترومبوسیتوپنی، AKI پس از اسهال)"],"TTP":["Thrombotic Thrombocytopenic Purpura","پورپورای ترومبوتیک ترومبوسیتوپنیک (کمبود ADAMTS13)"],"FSGS":["Focal Segmental Glomerulosclerosis","گلومرولواسکلروز فوکال سگمنتال (سندرم نفروتیک)"],"RTA":["Renal Tubular Acidosis","اسیدوز توبولی کلیوی (انواع ۱، ۲ و ۴)"],"GFR":["Glomerular Filtration Rate","نرخ فیلتراسیون گلومرولی کلیه"],"eGFR":["Estimated GFR","نرخ تخمینی فیلتراسیون گلومرولی"],"BUN":["Blood Urea Nitrogen","نیتروژن اوره خون"],"FENa":["Fractional Excretion of Sodium","دفع کسری سدیم (<۱٪ پره‌رنال، >۲٪ ATN)"],"SLE":["Systemic Lupus Erythematosus","لوپوس اریتماتوز سیستمیک"],"APS":["Antiphospholipid Syndrome","سندرم آنتی‌فسفولیپید (ترومبوز و سقط مکرر)"],"ANCA":["Anti-Neutrophil Cytoplasmic Antibody","آنتی‌بادی سیتوپلاسمی ضد نوتروفیل (واسکولیت‌ها)"],"CBC":["Complete Blood Count","شمارش کامل سلول‌های خون"],"WBC":["White Blood Cell","گلبول سفید خون"],"RBC":["Red Blood Cell","گلبول قرمز خون"],"MCV":["Mean Corpuscular Volume","حجم متوسط گلبول قرمز (تقسیم‌بندی کم‌خونی‌ها)"],"RDW":["Red Cell Distribution Width","پهنای توزیع اندازه گلبول قرمز"],"ANC":["Absolute Neutrophil Count","شمارش مطلق نوتروفیل‌ها (نوتروپنی تب‌دار <۵۰۰)"],"IDA":["Iron Deficiency Anemia","کم‌خونی فقر آهن"],"TIBC":["Total Iron-Binding Capacity","ظرفیت کل اتصال به آهن"],"G6PD":["Glucose-6-Phosphate Dehydrogenase","کمبود آنزیم فاویسم (همولیز اکسیداتیو)"],"PNH":["Paroxysmal Nocturnal Hemoglobinuria","هموگلوبینوری حمله‌ای شبانه"],"ALL":["Acute Lymphoblastic Leukemia","لوسمی لنفوبلاستیک حاد (شایع‌ترین بدخیمی کودکان)"],"AML":["Acute Myeloid Leukemia","لوسمی میلوئیدی حاد (میله‌های Auer)"],"CLL":["Chronic Lymphocytic Leukemia","لوسمی لنفوسیتی مزمن (سلول‌های لکه‌ای Smudge)"],"CML":["Chronic Myeloid Leukemia","لوسمی میلوئیدی مزمن (کروموزوم فیلادلفیا BCR-ABL)"],"MDS":["Myelodysplastic Syndrome","سندرم میلودیسپلاستیک"],"MM":["Multiple Myeloma","مولتیپل میلوما (CRAB: کلسیم، کلیه، آنمی، استخوان)"],"HL":["Hodgkin Lymphoma","لنفوم هوچکین (سلول‌های رید-اشترنبرگ)"],"NHL":["Non-Hodgkin Lymphoma","لنفوم غیرهوچکین"],"ITP":["Immune Thrombocytopenia","ترومبوسیتوپنی ایمنی"],"HIT":["Heparin-Induced Thrombocytopenia","ترومبوسیتوپنی ناشی از هپارین (خطر شدید ترومبوز)"],"VWD":["Von Willebrand Disease","بیماری فون‌ویلبراند (شایع‌ترین اختلال خونریزی‌دهنده ارثی)"],"PET":["Positron Emission Tomography","اسکن پت (بررسی متابولیسم و مرحله‌بندی تومورها)"],"CNS":["Central Nervous System","دستگاه عصبی مرکزی (مغز و نخاع)"],"PNS":["Peripheral Nervous System","دستگاه عصبی محیطی"],"UMN":["Upper Motor Neuron","نورون حرکتی فوقانی (هیپررفلکسی و بابینسکی مثبت)"],"LMN":["Lower Motor Neuron","نورون حرکتی تحتانی (آتروفی، فاسیکولاسیون و هیپورفلکسی)"],"CSF":["Cerebrospinal Fluid","مایع مغزی-نخاعی"],"LP":["Lumbar Puncture","پونکسیون کمری (کشیدن مایع مغزی-نخاعی)"],"EEG":["Electroencephalogram","نوار مغز (الکتروانسفالوگرام)"],"GBS":["Guillain-Barré Syndrome / Group B Streptococcus","سندرم گیلن‌باره (فلج بالارونده) / استرپتوکوک گروه B"],"CIDP":["Chronic Inflammatory Demyelinating Polyneuropathy","پلی‌نوروپاتی دمیلینه‌کننده التهابی مزمن"],"MG":["Myasthenia Gravis","میاستنی گراویس (ضعف عضلانی نوسانی و پتوز بدترشونده در عصر)"],"LEMS":["Lambert-Eaton Myasthenic Syndrome","سندرم میاستنیک لامبرت-ایتون (بهبود قدرت با تکرار؛ مرتبط با SCLC)"],"ALS":["Amyotrophic Lateral Sclerosis","اسکلروز جانبی آمیوتروفیک (درگیری همزمان UMN و LMN)"],"NPH":["Normal Pressure Hydrocephalus","هیدروسفالی با فشار نرمال (سه‌گانه اختلال راه رفتن، دمانس، بی‌اختیاری)"],"IIH":["Idiopathic Intracranial Hypertension","پرفشاری ایدیوپاتیک داخل جمجمه (سودوتومور سربری)"],"BPPV":["Benign Paroxysmal Positional Vertigo","سرگیجه وضعیتی حمله‌ای خوش‌خیم (تست دیکس-هالپایک و مانور اپلی)"],"HSV":["Herpes Simplex Virus","ویروس هرپس سیمپلکس (تبخال و آنسفالیت لوب تمپورال)"],"VZV":["Varicella-Zoster Virus","ویروس آبله‌مرغان و زونا"],"CMV":["Cytomegalovirus","سیتومگالوویروس"],"EBV":["Epstein-Barr Virus","ویروس اپشتین-بار (مونونوکلئوز عفونی)"],"HIV":["Human Immunodeficiency Virus","ویروس نقص ایمنی انسانی"],"AIDS":["Acquired Immunodeficiency Syndrome","سندرم نقص ایمنی اکتسابی"],"HPV":["Human Papillomavirus","ویروس پاپیلومای انسانی (زگیل تناسلی و سرطان سرویکس)"],"HBV":["Hepatitis B Virus","ویروس هپاتیت B"],"HCV":["Hepatitis C Virus","ویروس هپاتیت C"],"MRSA":["Methicillin-Resistant Staphylococcus aureus","استافیلوکوک اورئوس مقاوم به متی‌سیلین (درمان: وانکومایسین)"],"VRE":["Vancomycin-Resistant Enterococcus","انتروکوک مقاوم به وانکومایسین"],"ESBL":["Extended-Spectrum Beta-Lactamase","باکتری تولیدکننده بتالاکتاماز وسیع‌الطیف (درمان: کارباپنم)"],"CRKP":["Carbapenem-Resistant Klebsiella pneumoniae","کلبسیلا پنومونیه مقاوم به کارباپنم"],"CRE":["Carbapenem-Resistant Enterobacterales","انتروباکترال‌های مقاوم به کارباپنم"],"MDD":["Major Depressive Disorder","اختلال افسردگی اساسی"],"GAD":["Generalized Anxiety Disorder","اختلال اضطراب فراگیر"],"OCD":["Obsessive-Compulsive Disorder","اختلال وسواس فکری-عملی"],"PTSD":["Post-Traumatic Stress Disorder","اختلال استرس پس از سانحه"],"ADHD":["Attention-Deficit/Hyperactivity Disorder","اختلال نقص توجه و بیش‌فعالی"],"ECT":["Electroconvulsive Therapy","درمان با الکتروشوک (مؤثرترین درمان افسردگی شدید/مقاوم)"],"CBT":["Cognitive Behavioral Therapy","درمان شناختی-رفتاری"],"EPS":["Extrapyramidal Symptoms","عوارض اکستراپیرامیدال داروهای آنتی‌سایکوتیک"],"LMP":["Last Menstrual Period","تاریخ اولین روز آخرین قاعدگی"],"EDD":["Estimated Date of Delivery","تاریخ تخمینی زایمان"],"HELLP":["Hemolysis, Elevated Liver enzymes, Low Platelets","سندرم هلپ (عوارض شدید پره‌اکلامپسی)"],"PROM":["Prelabor Rupture of Membranes","پارگی کیسه آب پیش از شروع دردهای زایمان"],"PPROM":["Preterm Prelabor Rupture of Membranes","پارگی زودرس کیسه آب قبل از هفته ۳۷ بارداری"],"IUGR":["Intrauterine Growth Restriction","محدودیت رشد داخل رحمی جنین"],"FGR":["Fetal Growth Restriction","محدودیت رشد جنین"],"IUFD":["Intrauterine Fetal Demise","مرگ جنین داخل رحم"],"PPH":["Postpartum Hemorrhage","خونریزی پس از زایمان (شایع‌ترین علت: آتونی رحم)"],"AUB":["Abnormal Uterine Bleeding","خونریزی غیرطبیعی رحمی (PALM-COEIN)"],"PID":["Pelvic Inflammatory Disease","بیماری التهابی لگن"],"TOA":["Tubo-Ovarian Abscess","آبسه لوله‌ای-تخمدانی"],"STI":["Sexually Transmitted Infection","عفونت مقاربتی"],"CIN":["Cervical Intraepithelial Neoplasia","نئوپلازی داخل اپیتلیالی دهانه رحم"],"LSIL":["Low-Grade Squamous Intraepithelial Lesion","ضایعه پیش‌سرطانی درجه پایین سرویکس"],"HSIL":["High-Grade Squamous Intraepithelial Lesion","ضایعه پیش‌سرطانی درجه بالا سرویکس"],"LEEP":["Loop Electrosurgical Excision Procedure","برداشتن ضایعه دهانه رحم با حلقه الکتریکی"],"OCP":["Oral Contraceptive Pill","قرص خوراکی پیشگیری از بارداری"],"IUD":["Intrauterine Device","دستگاه داخل‌رحمی پیشگیری از بارداری"],"IVF":["In Vitro Fertilization","لقاح آزمایشگاهی"],"NST":["Non-Stress Test","تست بدون استرس (ارزیابی سلامت جنین با ضربان قلب)"],"BPP":["Biophysical Profile","پروفایل بیوفیزیکال جنین"],"FHR":["Fetal Heart Rate","ضربان قلب جنین"],"VBAC":["Vaginal Birth After Cesarean","زایمان طبیعی پس از سزارین قبلی"],"AMH":["Anti-Müllerian Hormone","هورمون آنتی‌مولرین (شاخص ذخیره تخمدانی)"],"APGAR":["Appearance, Pulse, Grimace, Activity, Respiration","نمره آپگار نوزاد در دقیقه ۱ و ۵ (۰ تا ۱۰)"],"RDS":["Respiratory Distress Syndrome","سندرم دیسترس تنفسی نوزاد (کمبود سورفاکتانت در نوزاد نارس)"],"TTN":["Transient Tachypnea of the Newborn","تاکی‌پنه گذرای نوزاد (تاخیر جذب مایع ریه؛ شایع در سزارین)"],"MAS":["Meconium Aspiration Syndrome","سندرم آسپیراسیون مکونیوم"],"NEC":["Necrotizing Enterocolitis","انتروکولیت نکروزان در نوزاد نارس (پنوماتوزیس اینتستینالیس)"],"IVH":["Intraventricular Hemorrhage","خونریزی داخل بطنی مغز در نوزاد نارس"],"ROP":["Retinopathy of Prematurity","رتینوپاتی نوزادان نارس"],"SIDS":["Sudden Infant Death Syndrome","سندرم مرگ ناگهانی شیرخوار"],"HSP":["Henoch-Schönlein Purpura (IgA Vasculitis)","پورپورای هنوخ-شوئن‌لاین (واسکولیت IgA کودکان)"],"PSGN":["Post-Streptococcal Glomerulonephritis","گلومرولونفریت پس از استرپتوکوک (کمپلمان C3 پایین)"],"PKU":["Phenylketonuria","فنیل‌کتونوری (بیماری متابولیک غربالگری بدو تولد)"],"TORCH":["Toxoplasma, Other, Rubella, CMV, HSV","مجموعه عفونت‌های مادرزادی دوران بارداری"],"ENT":["Ear, Nose, and Throat (Otolaryngology)","گوش، حلق و بینی"],"AOM":["Acute Otitis Media","اوتیت میانی حاد (عفونت گوش میانی)"],"OME":["Otitis Media with Effusion","اوتیت میانی همراه با تجمع مایع (بدون عفونت حاد)"],"CSOM":["Chronic Suppurative Otitis Media","اوتیت میانی چرکی مزمن"],"URTI":["Upper Respiratory Tract Infection","عفونت دستگاه تنفسی فوقانی"],"SNHL":["Sensorineural Hearing Loss","کاهش شنوایی حسی-عصبی"],"CHL":["Conductive Hearing Loss","کاهش شنوایی انتقالی"],"FESS":["Functional Endoscopic Sinus Surgery","جراحی آندوسکوپیک عملکردی سینوس‌ها"],"IOP":["Intraocular Pressure","فشار داخل چشم (نرمال ۱۰ تا ۲۱ میلی‌متر جیوه)"],"POAG":["Primary Open-Angle Glaucoma","گلوکوم اولیه با زاویه باز (آب سیاه مزمن)"],"PACG":["Primary Angle-Closure Glaucoma","گلوکوم حاد با زاویه بسته (اورژانس چشم با درد شدید و هاله نور)"],"AMD":["Age-Related Macular Degeneration","دژنراسیون ماکولا مرتبط با سن"],"CRAO":["Central Retinal Artery Occlusion","انسداد شریان مرکزی شبکیه (نمای لکه گیلاسی Cherry-red spot)"],"CRVO":["Central Retinal Vein Occlusion","انسداد ورید مرکزی شبکیه (نمای خون و رعد Blood & thunder)"],"RAPD":["Relative Afferent Pupillary Defect","نقص نسبی مردمکی آوران (مردمک مارکوس-گان؛ آسیب عصب اپتیک)"],"OCT":["Optical Coherence Tomography","توموگرافی انسجام نوری (تصویربرداری دقیق لایه‌های شبکیه)"],"BCC":["Basal Cell Carcinoma","کارسینوم سلول بازال (شایع‌ترین سرطان پوست؛ حاشیه مرواریدی)"],"SCC":["Squamous Cell Carcinoma","کارسینوم سلول سنگفرشی"],"SJS":["Stevens-Johnson Syndrome","سندرم استیونز-جانسون (جداشدن <۱۰٪ اپیدرم با درگیری مخاط)"],"TEN":["Toxic Epidermal Necrolysis","نکرولیز سمی اپیدرم (جداشدن >۳۰٪ سطح پوست؛ اورژانس پوست)"],"DRESS":["Drug Reaction with Eosinophilia & Systemic Symptoms","واکنش دارویی همراه با ائوزینوفیلی و علائم سیستمیک"],"CBR":["Crude Birth Rate","میزان موالید خام"],"CDR":["Crude Death Rate","میزان مرگ‌ومیر خام"],"TFR":["Total Fertility Rate","میزان باروری کل (میانگین فرزندان هر زن در سن باروری)"],"IMR":["Infant Mortality Rate","میزان مرگ‌ومیر شیرخواران (زیر ۱ سال به ازای ۱۰۰۰ تولد زنده)"],"NMR":["Neonatal Mortality Rate","میزان مرگ‌ومیر نوزادان (زیر ۲۸ روز)"],"MMR":["Maternal Mortality Ratio / Measles-Mumps-Rubella","نسبت مرگ‌ومیر مادران / واکسن سرخک-اوریون-سرخجه"],"NNT":["Number Needed to Treat","تعداد بیماران لازم برای درمان (عکس ARR)"],"NNH":["Number Needed to Harm","تعداد بیماران لازم برای ایجاد یک عارضه"],"ARR":["Absolute Risk Reduction","کاهش خطر مطلق"],"RRR":["Relative Risk Reduction","کاهش خطر نسبی"],"PPV":["Positive Predictive Value","ارزش اخباری مثبت (وابسته به شیوع بیماری)"],"NPV":["Negative Predictive Value","ارزش اخباری منفی"],"RCT":["Randomized Controlled Trial","کارآزمایی بالینی تصادفی‌شده کنترل‌شده"],"WHO":["World Health Organization","سازمان جهانی بهداشت"],"BMI":["Body Mass Index","شاخص توده بدنی (وزن تقسیم بر مجذور قد به متر)"],"BSA":["Body Surface Area","مساحت سطح بدن (در محاسبه سوختگی و دوز داروها)"]};
+      var MED_ABBR_STRICT_UPPER = {"ALL":1,"MAP":1,"MEN":1,"PAD":1,"PEA":1,"PEG":1,"PET":1,"TEN":1,"WHO":1,"US":1,"AS":1,"MS":1,"AR":1,"MR":1,"PR":1,"ED":1,"ER":1,"DI":1,"PE":1,"MI":1,"RA":1,"OA":1,"IE":1,"UA":1,"UC":1,"BP":1,"HR":1,"RR":1,"PT":1,"TB":1,"HF":1,"AF":1,"VF":1,"VT":1,"IV":1,"IM":1,"IO":1,"SC":1,"SQ":1,"PO":1,"SL":1,"LP":1,"CT":1,"DM":1,"EF":1,"GI":1,"GU":1,"HL":1,"MM":1,"RF":1,"TG":1,"TR":1,"MG":1};
+
+      function lookupMedicalAbbr(rawTok) {
+        if (!rawTok) return null;
+        if (MED_ABBR_DICT[rawTok]) return { key: rawTok, entry: MED_ABBR_DICT[rawTok] };
+        var up = rawTok.toUpperCase();
+        if (!MED_ABBR_DICT[up]) return null;
+        if (MED_ABBR_STRICT_UPPER[up] && rawTok !== up) return null;
+        return { key: up, entry: MED_ABBR_DICT[up] };
+      }
+
+      function linkMedicalAbbrs(htmlStr) {
+        if (!htmlStr) return '';
+        var parts = String(htmlStr).split(/(<[^>]+>)/g);
+        for (var i = 0; i < parts.length; i += 2) {
+          if (!parts[i] || !/[A-Za-z]/.test(parts[i])) continue;
+          parts[i] = parts[i].replace(/\b([A-Za-z][A-Za-z0-9]{1,8})\b/g, function (m) {
+            var hit = lookupMedicalAbbr(m);
+            if (!hit) return m;
+            return '<span class="med-abbr" role="button" tabindex="0" data-action="show-abbr" data-abbr="' + hit.key + '">' + m + '</span>';
+          });
+        }
+        return parts.join('');
+      }
+
+      function formatClinicalText(rawText, enableHighlight) {
+        return linkMedicalAbbrs(formatHighlightableText(rawText, Boolean(enableHighlight)));
+      }
+
+      function showAbbrPopover(abbrKey) {
+        var hit = lookupMedicalAbbr(abbrKey);
+        var pop = document.getElementById('abbrPopover');
+        if (!hit || !pop) return;
+        document.getElementById('abbrPopCode').textContent = hit.key;
+        document.getElementById('abbrPopEn').textContent = hit.entry[0];
+        document.getElementById('abbrPopFa').textContent = hit.entry[1];
+        pop.classList.remove('is-hidden');
+      }
+
+      function hideAbbrPopover() {
+        var pop = document.getElementById('abbrPopover');
+        if (pop) pop.classList.add('is-hidden');
+      }
+
       function build30DayHeatmapHTML() {
         var today = getTodayJStr();
+        var palId = getHeatmapPalette();
+        var pal = HM_PALETTES[palId] || HM_PALETTES.rings;
         var workSet = {};
         for (var w = 0; w < state.workouts.length; w++) workSet[state.workouts[w].dateJ] = true;
         var studySet = {};
@@ -5719,13 +6122,19 @@
             + (hasW ? ' • ورزش ✓' : '');
           cells += '<div class="' + cls + '" title="' + escapeHtml(ttl) + '">' + toFaDigits(p ? p.jd : '') + '</div>';
         }
+        var palBtns = Object.keys(HM_PALETTES).map(function (pk) {
+          return '<button type="button" class="hm-pal-btn' + (pk === palId ? ' active' : '') + '" data-action="set-hm-palette" data-pal="' + pk + '">' + HM_PALETTES[pk].label + '</button>';
+        }).join('');
         return (
-          '<div class="heatmap-grid">' + cells + '</div>' +
-          '<div class="hm-legend">' +
-            '<span><i class="hm-dot" style="background:#10b981;"></i>درس + ورزش</span>' +
-            '<span><i class="hm-dot" style="background:#3b82f6;"></i>فقط درس</span>' +
-            '<span><i class="hm-dot" style="background:#f59e0b;"></i>فقط ورزش</span>' +
-            '<span><i class="hm-dot" style="background:var(--bg-inner);border:1px solid var(--border-main);"></i>خالی</span>' +
+          '<div class="hm-wrap hm-pal-' + palId + '">' +
+            '<div class="heatmap-grid">' + cells + '</div>' +
+            '<div class="hm-legend">' +
+              '<span><i class="hm-dot" style="background:' + pal.both + ';"></i>درس + ورزش</span>' +
+              '<span><i class="hm-dot" style="background:' + pal.study + ';"></i>فقط درس</span>' +
+              '<span><i class="hm-dot" style="background:' + pal.work + ';"></i>فقط ورزش</span>' +
+              '<span><i class="hm-dot" style="background:var(--bg-inner);border:1px solid var(--border-main);"></i>خالی</span>' +
+            '</div>' +
+            '<div class="hm-pal-bar">' + palBtns + '</div>' +
           '</div>'
         );
       }
@@ -6077,14 +6486,16 @@
         var optsTxt = '';
         for (var j = 0; j < q.options.length; j++) optsTxt += q.options[j].label + ') ' + q.options[j].text + '\n';
         var wrongNote = '';
-        if (userChoice !== undefined && userChoice !== q.correct && q.options[userChoice]) {
+        if (userChoice === -1) {
+          wrongNote = '\n🤷 من این سؤال را بلد نبودم (گزینه «نمی‌دانم» زدم) — لطفاً از پایه و خیلی شفاف توضیح بده.';
+        } else if (userChoice !== undefined && userChoice !== q.correct && q.options[userChoice]) {
           wrongNote = '\n❌ گزینه اشتباهی که من انتخاب کردم: گزینه ' + q.options[userChoice].label + ' (' + q.options[userChoice].text + ') — لطفاً دقیق بگو چرا این گزینه تله بوده یا غلط است.';
         }
         return (
           '📌 ' + deck.title + ' — سؤال ' + toFaDigits(q.id) + ' (' + catTitle + ')\n\n' +
           'لطفاً این سؤال را برایم کامل، روان، از پایه و با توضیح ریشه و معنای اصطلاحات تخصصی آموزش بده؛ انگار اولین بار است می‌خوانم.\n' +
           'حتماً همراه با متن:\n۱) یک تصویر/دیاگرام آموزشی مرتبط بیاور.\n۲) یک رمز یا Mnemonic کوتاه و به‌یادماندنی بساز.\n۳) شفاف بگو چرا گزینه صحیح درست است و چرا هرکدام از گزینه‌های دیگر غلط هستند.\n\n' +
-          '📝 متن سؤال:\n' + q.stem + '\n\nگزینه‌ها:\n' + optsTxt +
+          '📝 متن سؤال:\n' + String(q.stem || '').replace(/==([^=]+)==/g, '$1') + '\n\nگزینه‌ها:\n' + optsTxt +
           '\n✅ پاسخ صحیح: گزینه ' + correctOpt.label + ' — ' + correctOpt.text + wrongNote
         );
       }
@@ -6790,7 +7201,11 @@
         var catObj = { title: q.category, icon: '' };
         for (var c = 0; c < deck.categories.length; c++) if (deck.categories[c].id === q.category) { catObj = deck.categories[c]; break; }
 
-        var statusBadge = isAns ? (userChoice === q.correct ? '<span class="badge badge-master">✓</span>' : '<span class="badge badge-weak">✕</span>') : '';
+        var isDontKnow = (userChoice === -1);
+        var hlOn = shouldHighlightKeywords('qbank', deck);
+        var statusBadge = isAns
+          ? (userChoice === q.correct ? '<span class="badge badge-master">✓</span>' : (isDontKnow ? '<span class="badge badge-review">🤷 نمی‌دانستم</span>' : '<span class="badge badge-weak">✕</span>'))
+          : '';
         var optsHtml = '';
         for (var oi = 0; oi < q.options.length; oi++) {
           var opt = q.options[oi], cls = 'opt-card', stTxt = '';
@@ -6802,16 +7217,16 @@
           var clickAttr = isAns ? '' : ' data-action="select-opt" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" data-opt="' + oi + '"';
           optsHtml +=
             '<div class="' + cls + '"' + clickAttr + '>' +
-              '<div class="opt-top"><div class="opt-main"><span class="opt-letter">' + escapeHtml(opt.label) + '</span><span style="font-size:13.8px;line-height:1.72;">' + escapeHtml(opt.text) + '</span></div>' + stTxt + '</div>' +
-              (isAns ? '<div class="opt-analysis fade-in">' + escapeHtml(opt.analysis) + '</div>' : '') +
+              '<div class="opt-top"><div class="opt-main"><span class="opt-letter">' + escapeHtml(opt.label) + '</span><span style="font-size:13.8px;line-height:1.72;">' + formatClinicalText(opt.text, false) + '</span></div>' + stTxt + '</div>' +
+              (isAns ? '<div class="opt-analysis fade-in">' + formatClinicalText(opt.analysis, false) + '</div>' : '') +
             '</div>';
         }
         var explainHtml = isAns ? (
-          '<div class="tip-box fade-in"><div style="font-weight:900;color:var(--tip-title);margin-bottom:4px;">⚡ نکته امتحانی</div><div>' + escapeHtml(q.tip) + '</div></div>' +
+          '<div class="tip-box fade-in"><div style="font-weight:900;color:var(--tip-title);margin-bottom:4px;">⚡ نکته امتحانی</div><div>' + formatClinicalText(q.tip, false) + '</div></div>' +
           (q.summary ? (
             '<details class="summary-box fade-in">' +
               '<summary class="summary-toggle"><span>📖 توضیح کاربردی بر اساس جزوه</span></summary>' +
-              '<div class="summary-body">' + escapeHtml(q.summary) + '</div>' +
+              '<div class="summary-body">' + formatClinicalText(q.summary, false) + '</div>' +
             '</details>'
           ) : '')
         ) : '';
@@ -6831,8 +7246,9 @@
                 '</div>'
               ) : '') +
             '</div>' +
-            '<h3 class="q-stem">' + escapeHtml(q.stem) + '</h3>' +
+            '<h3 class="q-stem">' + formatClinicalText(q.stem, hlOn) + '</h3>' +
             '<div>' + optsHtml + '</div>' +
+            (!isAns ? '<button type="button" class="btn btn-neutral btn-dontknow" data-action="select-opt" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" data-opt="-1">🤷 نمی‌دانم — نمایش پاسخ و ثبت در صف مرور</button>' : '') +
             explainHtml +
             '<div class="q-footer-clean">' +
               '<span class="q-exam-meta">' + escapeHtml(q.exam || '') + '</span>' +
@@ -7304,12 +7720,12 @@
                 '</div>' +
                 '<div class="fc-face-front" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
                   '<div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:5px;">سوال</div>' +
-                  '<div style="font-size:14.5px;font-weight:800;color:var(--text-strong);line-height:1.85;">' + escapeHtml(cd.front) + '</div>' +
+                  '<div style="font-size:14.5px;font-weight:800;color:var(--text-strong);line-height:1.85;">' + formatClinicalText(cd.front, shouldHighlightKeywords('flashcard', fDeck)) + '</div>' +
                 '</div>' +
                 (isFlipped ? (
                   '<div class="fc-face-back fade-in" style="cursor:pointer;" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
                     '<div style="font-size:11px;font-weight:800;color:#2dd4bf;margin-bottom:5px;">پاسخ</div>' +
-                    '<div>' + escapeHtml(cd.back) + '</div>' +
+                    '<div>' + formatClinicalText(cd.back, false) + '</div>' +
                   '</div>' +
                   '<div class="fc-grade-row fade-in">' +
                     '<button type="button" class="btn ' + (grade === 'known' ? 'btn-emerald' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="known">✓ بلد بودم</button>' +
@@ -7320,8 +7736,12 @@
           }
         }
 
+        var kwPrefF = getKeywordHighlightPref();
+        var kwActiveF = shouldHighlightKeywords('flashcard', fDeck);
+        var kwLblF = kwPrefF === 'auto' ? ('خودکار (' + (kwActiveF ? 'روشن' : 'خاموش در مرور') + ')') : (kwPrefF === 'on' ? 'همیشه روشن' : 'خاموش');
         var overflowMenuHtml = v6Ui.studyMenuOpen ? (
           '<div class="study-overflow-menu fade-in">' +
+            '<button type="button" class="btn btn-sm" data-action="cycle-kw-hl">🎨 هایلایت کلمات: ' + kwLblF + '</button>' +
             '<button type="button" class="btn btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('plus', 'sz-14 ic-violet') + ' افزودن کارت جدید</button>' +
             (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
             '<button type="button" class="btn btn-sm" data-action="export-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('download', 'sz-14 ic-emerald') + ' خروجی JSON بسته</button>' +
@@ -7430,8 +7850,12 @@
           for (var qi = 0; qi < filtered.length; qi++) qListHtml += buildQuestionCardHTML(deck, filtered[qi]);
         }
 
+        var kwPrefQ = getKeywordHighlightPref();
+        var kwActiveQ = shouldHighlightKeywords('qbank', deck);
+        var kwLblQ = kwPrefQ === 'auto' ? ('خودکار (' + (kwActiveQ ? 'روشن' : 'خاموش در مرور') + ')') : (kwPrefQ === 'on' ? 'همیشه روشن' : 'خاموش');
         var overflowMenuHtml = v6Ui.studyMenuOpen ? (
           '<div class="study-overflow-menu fade-in">' +
+            '<button type="button" class="btn btn-sm" data-action="cycle-kw-hl">🎨 هایلایت کلمات: ' + kwLblQ + '</button>' +
             '<button type="button" class="btn btn-amber btn-sm" data-action="open-tips" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('notes', 'sz-14 ic-amber') + ' نکات شب امتحان</button>' +
             (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
             (!deck.builtin ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف فصل</button>' : '') +
@@ -8002,6 +8426,7 @@
          9. SMART COURSE -> CHAPTER -> SUBTOPIC PICKER & MODALS
          ===================================================================== */
       function closeAllModals() {
+        hideAbbrPopover();
         var modals = document.querySelectorAll('.modal-overlay');
         for (var i = 0; i < modals.length; i++) {
           modals[i].classList.add('is-hidden');
@@ -8244,6 +8669,11 @@
           if (rawTarget && rawTarget.classList && rawTarget.classList.contains('modal-overlay')) {
             closeAllModals();
             return;
+          }
+          // Close medical abbreviation popover if tapping outside it
+          var abbrPopEl = document.getElementById('abbrPopover');
+          if (abbrPopEl && !abbrPopEl.classList.contains('is-hidden') && rawTarget && rawTarget.closest && !rawTarget.closest('#abbrPopover') && !rawTarget.closest('.med-abbr')) {
+            hideAbbrPopover();
           }
           // Close overflow ⋮ menu if clicking outside .study-top-actions
           if (v6Ui.studyMenuOpen && rawTarget && rawTarget.closest && !rawTarget.closest('.study-top-actions')) {
@@ -9136,7 +9566,7 @@
         if (act === 'export-backup') {
           state.lastBackupJ = getTodayJStr();
           saveState();
-          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.3', app: 'BehdadPlanner_v6.8.3', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+          var ok = downloadBlob(JSON.stringify({ vaultVersion: '6.8.4', app: 'BehdadPlanner_v6.8.4', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
           if (state.activeTab === 'review') renderTabReview();
           showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
         }
@@ -9295,6 +9725,10 @@
           saveState(); renderAll();
           showToast('موارد تکمیل‌شده از سبد پاک شدند.', 'info'); return;
         }
+        if (act === 'set-hm-palette') { setHeatmapPalette(el.getAttribute('data-pal') || 'rings'); renderTabReview(); return; }
+        if (act === 'cycle-kw-hl') { var np = cycleKeywordHighlightPref(); v6Ui.studyMenuOpen = false; renderTabQuiz(); showToast(np === 'auto' ? '🎨 هایلایت کلمات: حالت خودکار (دور اول روشن، بررسی دوباره خاموش)' : (np === 'on' ? '🎨 هایلایت کلمات: همیشه روشن' : '🎨 هایلایت کلمات: خاموش'), 'info'); return; }
+        if (act === 'show-abbr') { showAbbrPopover(el.getAttribute('data-abbr') || el.textContent); return; }
+        if (act === 'close-abbr-popover') { hideAbbrPopover(); return; }
         if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
         if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
         if (act === 'copy-gist-id') {
