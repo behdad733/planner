@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v6.8.5';
+const CACHE_NAME = 'behdad-planner-v6.8.6';
 const ASSETS = [
   './',
   './index.html',
