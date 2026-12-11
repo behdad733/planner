@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v7.0.0';
+const CACHE_NAME = 'behdad-planner-v7.0.1';
 const ASSETS = [
   './',
   './index.html',
@@ -6,17 +6,17 @@ const ASSETS = [
   './Behdad_Vault.json',
   './icon-192.png',
   './icon-512.png',
-  './css/theme.css?v=7.0.0',
-  './css/components.css?v=7.0.0',
-  './js/core.js?v=7.0.0',
-  './js/icons.js?v=7.0.0',
-  './js/dict.js?v=7.0.0',
-  './js/sync.js?v=7.0.0',
-  './js/study.js?v=7.0.0',
-  './js/workout.js?v=7.0.0',
-  './js/planner.js?v=7.0.0',
-  './js/ui.js?v=7.0.0',
-  './js/app.js?v=7.0.0'
+  './css/theme.css?v=7.0.1',
+  './css/components.css?v=7.0.1',
+  './js/core.js?v=7.0.1',
+  './js/icons.js?v=7.0.1',
+  './js/dict.js?v=7.0.1',
+  './js/sync.js?v=7.0.1',
+  './js/study.js?v=7.0.1',
+  './js/workout.js?v=7.0.1',
+  './js/planner.js?v=7.0.1',
+  './js/ui.js?v=7.0.1',
+  './js/app.js?v=7.0.1'
 ];
 
 self.addEventListener('install', (event) => {
@@ -80,7 +80,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First with exact URL match first (keeps versioned ?v=7.0.0 modules in sync), then ignoreSearch fallback
+  // Cache-First with exact URL match first (keeps versioned ?v=7.0.1 modules in sync), then ignoreSearch fallback
   event.respondWith(
     caches.match(event.request).then((exactCached) =>
       exactCached || caches.match(event.request, { ignoreSearch: true })
