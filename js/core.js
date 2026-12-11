@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
+   Behdad Planner v7.0.1 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
    تاریخ شمسی، مدیریت state، ذخیره localStorage/IndexedDB، تایمر تمرکز و ابزارهای پایه
    ===================================================================== */
 'use strict';
@@ -155,24 +155,30 @@ var DEFAULT_EXAMS = [
   { id: 'ex_preintern', title: 'آزمون جامع پره‌انترنی', shortName: 'جامع پره‌انترنی', dateJ: '1405-11-15', cls: 'exam-cd-purple', courses: ['all'] }
 ];
 
-// Full Iranian Medical Externship / Pre-Internship Courses
+// Full Iranian Medical Externship / Pre-Internship Courses (Internal Medicine split by subspecialty)
 var COURSES = [
-  { id: 'urology', title: 'ارولوژی', icon: '🩺', examLabel: '۲۵ آذر', kw: ['ارولوژی', 'uro', 'پروستات', 'کلیه', 'مثانه', 'بیضه', 'تورشن', 'پریاپیسم', 'uti'] },
-  { id: 'emergency', title: 'طب اورژانس', icon: '🚑', examLabel: '۲۵ آذر', kw: ['اورژانس', 'emerg', 'مسمومیت', 'احیا', 'cpr', 'تروما'] },
-  { id: 'ortho', title: 'ارتوپدی', icon: '🦴', examLabel: '۲۵ دی', kw: ['ارتوپد', 'ortho', 'شکستگی', 'مفصل', 'دررفتگی', 'استخوان'] },
-  { id: 'internal', title: 'داخلی', icon: '🫀', examLabel: '۱۵ بهمن', kw: ['داخلی', 'internal', 'قلب', 'ریه', 'گوارش', 'غدد', 'نفرولوژی', 'روماتولوژی', 'خون'] },
-  { id: 'surgery', title: 'جراحی عمومی', icon: '🔪', examLabel: '۱۵ بهمن', kw: ['جراحی', 'surgery', 'آپاندیس', 'فتق', 'صفرا', 'پستان', 'تیروئید'] },
-  { id: 'pediatrics', title: 'اطفال', icon: '👶', examLabel: '۱۵ بهمن', kw: ['اطفال', 'کودک', 'نوزاد', 'pediat', 'واکسن'] },
-  { id: 'obgyn', title: 'زنان و زایمان', icon: '🤰', examLabel: '۱۵ بهمن', kw: ['زنان', 'زایمان', 'obgyn', 'اندومتریوز', 'endometriosis', 'بارداری', 'حاملگی', 'پره اکلامپسی'] },
-  { id: 'neurology', title: 'نورولوژی', icon: '🧠', examLabel: '۱۵ بهمن', kw: ['نورولوژی', 'مغز', 'اعصاب', 'neuro', 'سکته', 'صرع', 'سردرد'] },
-  { id: 'psychiatry', title: 'روانپزشکی', icon: '🧩', examLabel: '۱۵ بهمن', kw: ['روانپزشکی', 'psych', 'افسردگی', 'اسکیزوفرنی', 'اضطراب'] },
-  { id: 'ent', title: 'گوش، حلق و بینی (ENT)', icon: '👂', examLabel: '۱۵ بهمن', kw: ['ent', 'گوش', 'حلق', 'بینی', 'سینوزیت', 'حنجره'] },
-  { id: 'ophthalmology', title: 'چشم‌پزشکی', icon: '👁️', examLabel: '۱۵ بهمن', kw: ['چشم', 'ophthalm', 'گلوکوم', 'کاتاراکت', 'شبکیه'] },
-  { id: 'dermatology', title: 'پوست', icon: '🧴', examLabel: '۱۵ بهمن', kw: ['پوست', 'derm', 'اگزما', 'پسوریازیس'] },
-  { id: 'infectious', title: 'عفونی', icon: '🦠', examLabel: '۱۵ بهمن', kw: ['عفونی', 'infect', 'تب', 'مننژیت', 'سل', 'آنتی‌بیوتیک'] },
-  { id: 'radiology', title: 'رادیولوژی', icon: '🩻', examLabel: '۱۵ بهمن', kw: ['رادیولوژی', 'radiol', 'تصویربرداری'] },
-  { id: 'social_med', title: 'پزشکی اجتماعی', icon: '📊', examLabel: '۱۵ بهمن', kw: ['اجتماعی', 'اپیدمیولوژی', 'آمار', 'بهداشت', 'جمعیت', 'دموگرافی', 'اصول جمعیت'] },
-  { id: 'forensic', title: 'پزشکی قانونی و اخلاق', icon: '⚖️', examLabel: '۱۵ بهمن', kw: ['قانونی', 'اخلاق', 'forensic'] }
+  { id: 'urology', title: 'ارولوژی', icon: '🩺', examLabel: '۲۵ آذر', primaryKw: ['ارولوژی', 'اورولوژی', 'urology', 'uro'], kw: ['پروستات', 'مثانه', 'بیضه', 'تورشن', 'پریاپیسم', 'سنگ کلیه', 'سنگ ادراری', 'حالب', 'پیشابراه', 'هماچوری', 'تومور کلیه', 'سرطان کلیه', 'uti'] },
+  { id: 'emergency', title: 'طب اورژانس', icon: '🚑', examLabel: '۲۵ آذر', primaryKw: ['طب اورژانس', 'اورژانس', 'emergency', 'emerg'], kw: ['مسمومیت', 'احیا', 'cpr', 'تروما', 'راه هوایی', 'انتوباسیون'] },
+  { id: 'ortho', title: 'ارتوپدی', icon: '🦴', examLabel: '۲۵ دی', primaryKw: ['ارتوپدی', 'ارتوپد', 'orthopedics', 'ortho'], kw: ['شکستگی', 'دررفتگی', 'استخوان', 'مفصل', 'آرتروپلاستی'] },
+  { id: 'cardiology', title: 'قلب و عروق', icon: '🫀', examLabel: '۱۵ بهمن', primaryKw: ['قلب و عروق', 'قلب', 'کاردیولوژی', 'cardiology', 'cardio'], kw: ['نارسایی قلبی', 'آریتمی', 'فشار خون', 'پرفشاری خون', 'دریچه', 'آنژین', 'سکته قلبی', 'اکوکاردیوگرافی', 'پریکارد', 'میوکارد', 'آندوکاردیت', 'ecg', 'ekg', 'stemi', 'nstemi', 'acs'] },
+  { id: 'pulmonology', title: 'ریه', icon: '🫁', examLabel: '۱۵ بهمن', primaryKw: ['ریه', 'ریوی', 'pulmonology', 'pulmo', 'respiratory'], kw: ['تنفس', 'آسم', 'پنومونی', 'آمبولی ریه', 'پلور', 'برونش', 'اسپیرومتری', 'برونشکتازی', 'سارکوئیدوز', 'copd', 'asthma', 'ild'] },
+  { id: 'gastro', title: 'گوارش و کبد', icon: '🩺', examLabel: '۱۵ بهمن', primaryKw: ['گوارش', 'گوارش و کبد', 'کبد', 'gastroenterology', 'gastro', 'hepatology'], kw: ['معده', 'مری', 'روده', 'کولیت', 'کرون', 'پانکراس', 'سیروز', 'هپاتیت', 'آندوسکوپی', 'زخم پپتیک', 'صفراوی', 'زردی', 'آسیت', 'gerd', 'ibd', 'ibs'] },
+  { id: 'nephrology', title: 'نفرولوژی', icon: '🧪', examLabel: '۱۵ بهمن', primaryKw: ['نفرولوژی', 'nephrology', 'nephro'], kw: ['گلومرول', 'نفروتیک', 'نفریتیک', 'نارسایی کلیه', 'آسیب حاد کلیه', 'دیالیز', 'اسید و باز', 'آب و الکترولیت', 'الکترولیت', 'هیپوناترمی', 'هیپرکالمی', 'اسیدوز', 'آلکالوز', 'aki', 'ckd', 'esrd', 'rta'] },
+  { id: 'endocrinology', title: 'غدد و متابولیسم', icon: '🧬', examLabel: '۱۵ بهمن', primaryKw: ['غدد', 'متابولیسم', 'endocrinology', 'endo'], kw: ['دیابت', 'تیروئید', 'آدرنال', 'هیپوفیز', 'پاراتیروئید', 'کوشینگ', 'آدیسون', 'استئوپروز', 'پوکی استخوان', 'فئوکروموسیتوما', 'دیس‌لیپیدمی', 'هیپوگلیسمی', 'dka', 'hhs'] },
+  { id: 'hematology', title: 'هماتولوژی و انکولوژی', icon: '🩸', examLabel: '۱۵ بهمن', primaryKw: ['هماتولوژی', 'انکولوژی', 'hematology', 'hemato', 'heme', 'oncology', 'onco'], kw: ['خون', 'کم‌خونی', 'کم خونی', 'آنمی', 'anemia', 'لوسمی', 'لنفوم', 'میلوما', 'پلاکت', 'انعقاد', 'هموفیلی', 'ترومبوز', 'تزریق خون', 'تالاسمی', 'dic', 'itp', 'ttp'] },
+  { id: 'rheumatology', title: 'روماتولوژی', icon: '🦴', examLabel: '۱۵ بهمن', primaryKw: ['روماتولوژی', 'rheumatology', 'rheum'], kw: ['لوپوس', 'آرتریت روماتوئید', 'واسکولیت', 'نقرس', 'اسپوندیلیت', 'اسکلرودرمی', 'شوگرن', 'بهجت', 'پلی‌میوزیت', 'sle', 'anca'] },
+  { id: 'surgery', title: 'جراحی عمومی', icon: '🔪', examLabel: '۱۵ بهمن', primaryKw: ['جراحی عمومی', 'جراحی', 'surgery'], kw: ['آپاندیس', 'فتق', 'صفرا', 'پستان'] },
+  { id: 'pediatrics', title: 'اطفال', icon: '👶', examLabel: '۱۵ بهمن', primaryKw: ['اطفال', 'کودکان', 'pediatrics', 'pediat'], kw: ['کودک', 'نوزاد', 'واکسن'] },
+  { id: 'obgyn', title: 'زنان و زایمان', icon: '🤰', examLabel: '۱۵ بهمن', primaryKw: ['زنان و زایمان', 'زنان', 'زایمان', 'obgyn', 'gynecology', 'obstetrics'], kw: ['اندومتریوز', 'endometriosis', 'بارداری', 'حاملگی', 'پره اکلامپسی'] },
+  { id: 'neurology', title: 'نورولوژی', icon: '🧠', examLabel: '۱۵ بهمن', primaryKw: ['نورولوژی', 'مغز و اعصاب', 'neurology', 'neuro'], kw: ['مغز', 'اعصاب', 'سکته', 'صرع', 'سردرد'] },
+  { id: 'psychiatry', title: 'روانپزشکی', icon: '🧩', examLabel: '۱۵ بهمن', primaryKw: ['روانپزشکی', 'psychiatry', 'psych'], kw: ['افسردگی', 'اسکیزوفرنی', 'اضطراب'] },
+  { id: 'ent', title: 'گوش، حلق و بینی (ENT)', icon: '👂', examLabel: '۱۵ بهمن', primaryKw: ['گوش، حلق و بینی', 'گوش و حلق و بینی', 'ent', 'otolaryngology'], kw: ['گوش', 'حلق', 'بینی', 'سینوزیت', 'حنجره'] },
+  { id: 'ophthalmology', title: 'چشم‌پزشکی', icon: '👁️', examLabel: '۱۵ بهمن', primaryKw: ['چشم‌پزشکی', 'چشم پزشکی', 'چشم', 'ophthalmology', 'ophthalm'], kw: ['گلوکوم', 'کاتاراکت', 'شبکیه'] },
+  { id: 'dermatology', title: 'پوست', icon: '🧴', examLabel: '۱۵ بهمن', primaryKw: ['پوست', 'درماتولوژی', 'dermatology', 'derm'], kw: ['اگزما', 'پسوریازیس'] },
+  { id: 'infectious', title: 'عفونی', icon: '🦠', examLabel: '۱۵ بهمن', primaryKw: ['عفونی', 'infectious', 'infect'], kw: ['تب', 'مننژیت', 'سل', 'آنتی‌بیوتیک'] },
+  { id: 'radiology', title: 'رادیولوژی', icon: '🩻', examLabel: '۱۵ بهمن', primaryKw: ['رادیولوژی', 'radiology', 'radiol'], kw: ['تصویربرداری'] },
+  { id: 'social_med', title: 'پزشکی اجتماعی', icon: '📊', examLabel: '۱۵ بهمن', primaryKw: ['پزشکی اجتماعی', 'اجتماعی', 'اپیدمیولوژی', 'اصول جمعیت'], kw: ['آمار', 'بهداشت', 'جمعیت', 'دموگرافی'] },
+  { id: 'forensic', title: 'پزشکی قانونی و اخلاق', icon: '⚖️', examLabel: '۱۵ بهمن', primaryKw: ['پزشکی قانونی', 'قانونی', 'اخلاق پزشکی', 'forensic'], kw: ['اخلاق'] }
 ];
 
 var BUILTIN_GUIDES = [];
@@ -192,8 +198,14 @@ var GEMINI_BASE_URL = 'https://gemini.google.com/app';
 
 var GEMINI_TAB_NAME = 'ghadamebadi_gemini_chat';
 
-function mapLegacyTrack(t) {
-  if (t === 'preintern') return 'internal';
+function mapLegacyTrack(t, hintText) {
+  if (t === 'internal' || t === 'preintern') {
+    if (hintText && typeof detectCourseFromText === 'function') {
+      var guessed = detectCourseFromText(hintText);
+      if (guessed) return guessed;
+    }
+    return 'cardiology';
+  }
   for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === t) return t;
   return 'urology';
 }

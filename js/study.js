@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — QBank, Flashcards, Study Guides & Importer (js/study.js)
+   Behdad Planner v7.0.1 — QBank, Flashcards, Study Guides & Importer (js/study.js)
    موتور آزمون کیوبی، فلش‌کارت، جزوه HTML، مرور هوشمند، هایلایت کتاب و جمینای
    ===================================================================== */
 'use strict';
@@ -818,7 +818,7 @@ function buildStatusReportPrompt() {
   }).join('\n') : '- هنوز زیرمبحثی تست زده نشده است.';
 
   return (
-    '📊 گزارش وضعیت «Behdad Planner — v7.0.0» (' + formatJFull(today) + ')\n\n' +
+    '📊 گزارش وضعیت «Behdad Planner — v7.0.1» (' + formatJFull(today) + ')\n\n' +
     '🎯 روزشمار امتحانات:\n' + cdLines + '\n\n' +
     '📝 عملکرد تجمیعی:\n' +
     '- کل تست‌های زده‌شده: ' + toFaDigits(life.totalAnswered) + ' (امروز: ' + toFaDigits(life.todayCount) + ') | دقت کل: ' + toFaDigits(life.accuracy) + '٪\n' +
@@ -919,29 +919,42 @@ function extractBalancedArrayJS(text, varName) {
 
 function detectCourseFromText(str) {
   var s = String(str || '').toLowerCase();
-  // Pass 1: Match Persian/non-ASCII keywords first (higher precision for Persian titles/files)
-  for (var i = 0; i < COURSES.length; i++) {
-    var kw = COURSES[i].kw;
-    for (var j = 0; j < kw.length; j++) {
-      var token = kw[j];
-      if (!/^[a-z0-9]+$/i.test(token) && s.indexOf(token) !== -1) return COURSES[i].id;
-    }
-  }
-  // Pass 2: Match ASCII keywords with strict word-boundary for short tokens (e.g. ent, uti, cpr, uro)
-  for (var i2 = 0; i2 < COURSES.length; i2++) {
-    var kw2 = COURSES[i2].kw;
-    for (var j2 = 0; j2 < kw2.length; j2++) {
-      var t2 = kw2[j2];
-      if (/^[a-z0-9]+$/i.test(t2)) {
-        if (t2.length <= 4) {
-          if (new RegExp('\\b' + t2 + '\\b', 'i').test(s)) return COURSES[i2].id;
-        } else if (s.indexOf(t2) !== -1) {
-          return COURSES[i2].id;
+  function matchTokens(list, asciiMode) {
+    if (!Array.isArray(list)) return false;
+    for (var j = 0; j < list.length; j++) {
+      var token = list[j];
+      var isAscii = /^[a-z0-9]+$/i.test(token);
+      if (asciiMode && !isAscii) continue;
+      if (!asciiMode && isAscii) continue;
+      if (isAscii) {
+        if (token.length <= 4) {
+          if (new RegExp('(?:^|[^a-z0-9])' + token + '(?:$|[^a-z0-9])', 'i').test(s)) return true;
+        } else if (s.indexOf(token) !== -1) {
+          return true;
         }
+      } else if (s.indexOf(token) !== -1) {
+        return true;
       }
     }
+    return false;
   }
-  return 'internal';
+  // Pass 0: Match exact Persian specialty names first (e.g. نفرولوژی، هماتولوژی، غدد، گوارش، روماتولوژی، ریه، قلب)
+  for (var p0 = 0; p0 < COURSES.length; p0++) {
+    if (matchTokens(COURSES[p0].primaryKw, false)) return COURSES[p0].id;
+  }
+  // Pass 1: Match exact ASCII specialty names (e.g. nephrology, hemato, endo, gastro, rheum, pulmo, cardio)
+  for (var p1 = 0; p1 < COURSES.length; p1++) {
+    if (matchTokens(COURSES[p1].primaryKw, true)) return COURSES[p1].id;
+  }
+  // Pass 2: Match secondary Persian organ/topic keywords
+  for (var i = 0; i < COURSES.length; i++) {
+    if (matchTokens(COURSES[i].kw, false)) return COURSES[i].id;
+  }
+  // Pass 3: Match secondary ASCII keywords with strict word-boundary for short tokens
+  for (var i2 = 0; i2 < COURSES.length; i2++) {
+    if (matchTokens(COURSES[i2].kw, true)) return COURSES[i2].id;
+  }
+  return 'cardiology';
 }
 
 function importHtmlQuizFile(fileName, content, forcedCourse) {

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — Event Delegation & App Bootstrap (js/app.js)
+   Behdad Planner v7.0.1 — Event Delegation & App Bootstrap (js/app.js)
    مدیریت کلیک‌ها، ورودی‌ها، چرخه حیات و راه‌اندازی اپ (init)
    ===================================================================== */
 'use strict';
@@ -819,7 +819,7 @@ function handleAction(act, el) {
   if (act === 'export-backup') {
     state.lastBackupJ = getTodayJStr();
     saveState();
-    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.0', app: 'BehdadPlanner_v7.0.0', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.1', app: 'BehdadPlanner_v7.0.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
     if (state.activeTab === 'review') renderTabReview();
     showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
   }
@@ -936,7 +936,7 @@ function handleAction(act, el) {
     var mTxt = (document.getElementById('wbManualInp').value || '').trim();
     if (!mTxt) { showToast('عنوان مبحث دستی را وارد کن.', 'error'); return; }
     if (!Array.isArray(state.weeklyBasket)) state.weeklyBasket = [];
-    state.weeklyBasket.push({ id: 'wb_m_' + Date.now(), kind: 'manual', refId: '', course: 'internal', title: mTxt, done: false });
+    state.weeklyBasket.push({ id: 'wb_m_' + Date.now(), kind: 'manual', refId: '', course: state.selectedQuizCourse || 'cardiology', title: mTxt, done: false });
     document.getElementById('wbManualInp').value = '';
     saveState(); renderTabCalendar();
     showToast('🧺 به سبد این هفته اضافه شد!', 'success');
