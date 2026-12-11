@@ -1,0 +1,92 @@
+/* =====================================================================
+   Behdad Planner v7.0.0 — Theme Engine (css/theme.css)
+   Color variables, dark/light palettes, ambient canvas & base typography
+   ===================================================================== */
+
+/* =====================================================================
+   v6.2 CLEAN UNIFIED STYLESHEET — DARK GLASSMORPHISM & VIBRANT PAPER LIGHT
+   Optimized blur(10px) for smooth Tablet/Mobile performance • Centered Symmetry
+   ===================================================================== */
+:root, html.dark {
+  --bg-canvas: #06060d;
+  --bg-card: rgba(255, 255, 255, 0.042);
+  --bg-inner: rgba(255, 255, 255, 0.032);
+  --bg-hover: rgba(255, 255, 255, 0.075);
+  --bg-sticky: rgba(10, 10, 20, 0.84);
+  --border-main: rgba(255, 255, 255, 0.095);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text-main: #eef2ff;
+  --text-strong: #ffffff;
+  --text-muted: #94a3b8;
+  --text-soft: #cbd5e1;
+  --accent-1: #8b5cf6;
+  --accent-2: #14b8a6;
+  --shadow-card: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --input-bg: rgba(8, 8, 18, 0.85);
+  --opt-neutral-bg: rgba(12, 10, 25, 0.78);
+  --summary-bg: rgba(49, 46, 129, 0.34);
+  --summary-title: #a5b4fc;
+  --tip-bg: linear-gradient(270deg, rgba(245, 158, 11, 0.15), rgba(245, 158, 11, 0.04));
+  --tip-title: #fcd34d;
+  --tip-text: #fef3c7;
+}
+
+html.light {
+  --bg-canvas: #f3f0e8;
+  --bg-card: #ffffff;
+  --bg-inner: #f8f6f1;
+  --bg-hover: #efeae0;
+  --bg-sticky: rgba(255, 255, 255, 0.94);
+  --border-main: #e4ddd0;
+  --border-strong: #cfc6b5;
+  --text-main: #1e1b2e;
+  --text-strong: #110e1f;
+  --text-muted: #64607a;
+  --text-soft: #3f3a56;
+  --accent-1: #6d28d9;
+  --accent-2: #0d9488;
+  --shadow-card: 0 6px 20px rgba(30, 27, 46, 0.06);
+  --input-bg: #fcfbf8;
+  --opt-neutral-bg: #f6f4ef;
+  --summary-bg: #f3f0ff;
+  --summary-title: #4c1d95;
+  --tip-bg: linear-gradient(270deg, #fef3c7, #fffbeb);
+  --tip-title: #b45309;
+  --tip-text: #78350f;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  padding: 0 0 96px 0;
+  font-family: 'Vazirmatn', 'Vazir', 'IRANSans', 'Segoe UI', 'Noto Naskh Arabic', Tahoma, Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  min-height: 100vh;
+  line-height: 1.68;
+  direction: rtl;
+}
+html.dark body {
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.11), transparent 38%),
+    radial-gradient(circle at 82% 16%, rgba(168, 85, 247, 0.13), transparent 40%),
+    radial-gradient(circle at 50% 85%, rgba(236, 72, 153, 0.06), transparent 44%);
+  background-attachment: fixed;
+}
+html.light body {
+  background-image:
+    radial-gradient(circle at 14% 6%, rgba(124, 58, 237, 0.07), transparent 36%),
+    radial-gradient(circle at 86% 14%, rgba(13, 148, 136, 0.07), transparent 36%);
+}
+
+button, input, textarea, select, label { font-family: inherit; }
+.is-hidden { display: none !important; }
+.fade-in { animation: fadeIn 0.18s ease-out forwards; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
