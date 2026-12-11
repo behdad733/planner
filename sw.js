@@ -1,11 +1,22 @@
-const CACHE_NAME = 'behdad-planner-v6.8.6';
+const CACHE_NAME = 'behdad-planner-v7.0.0';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './Behdad_Vault.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './css/theme.css?v=7.0.0',
+  './css/components.css?v=7.0.0',
+  './js/core.js?v=7.0.0',
+  './js/icons.js?v=7.0.0',
+  './js/dict.js?v=7.0.0',
+  './js/sync.js?v=7.0.0',
+  './js/study.js?v=7.0.0',
+  './js/workout.js?v=7.0.0',
+  './js/planner.js?v=7.0.0',
+  './js/ui.js?v=7.0.0',
+  './js/app.js?v=7.0.0'
 ];
 
 self.addEventListener('install', (event) => {
@@ -69,9 +80,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First with safe background waitUntil refresh for static assets & vault
+  // Cache-First with exact URL match first (keeps versioned ?v=7.0.0 modules in sync), then ignoreSearch fallback
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+    caches.match(event.request).then((exactCached) =>
+      exactCached || caches.match(event.request, { ignoreSearch: true })
+    ).then((cached) => {
       const netFetch = fetch(event.request)
         .then((res) => {
           if (res && res.ok) {
