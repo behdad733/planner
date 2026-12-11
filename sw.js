@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v7.0.1';
+const CACHE_NAME = 'behdad-planner-v7.0.2';
 const ASSETS = [
   './',
   './index.html',
@@ -6,17 +6,17 @@ const ASSETS = [
   './Behdad_Vault.json',
   './icon-192.png',
   './icon-512.png',
-  './css/theme.css?v=7.0.1',
-  './css/components.css?v=7.0.1',
-  './js/core.js?v=7.0.1',
-  './js/icons.js?v=7.0.1',
-  './js/dict.js?v=7.0.1',
-  './js/sync.js?v=7.0.1',
-  './js/study.js?v=7.0.1',
-  './js/workout.js?v=7.0.1',
-  './js/planner.js?v=7.0.1',
-  './js/ui.js?v=7.0.1',
-  './js/app.js?v=7.0.1'
+  './css/theme.css?v=7.0.2',
+  './css/components.css?v=7.0.2',
+  './js/core.js?v=7.0.2',
+  './js/icons.js?v=7.0.2',
+  './js/dict.js?v=7.0.2',
+  './js/sync.js?v=7.0.2',
+  './js/study.js?v=7.0.2',
+  './js/workout.js?v=7.0.2',
+  './js/planner.js?v=7.0.2',
+  './js/ui.js?v=7.0.2',
+  './js/app.js?v=7.0.2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -59,10 +59,10 @@ self.addEventListener('fetch', (event) => {
   if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
   if (reqUrl.origin !== self.location.origin) return;
 
-  // Network-First with 2s timeout for app launches (instant updates online, fast offline fallback!)
+  // Network-First with 4.5s timeout for app launches (reliable on mobile networks, fast offline fallback)
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetchWithTimeout(event.request, 2000)
+      fetchWithTimeout(new Request(event.request, { cache: 'no-cache' }), 4500)
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
@@ -80,28 +80,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-First with exact URL match first (keeps versioned ?v=7.0.1 modules in sync), then ignoreSearch fallback
+  // Exact-version Cache-First: if exact ?v=X.Y.Z is cached, serve it;
+  // otherwise FETCH FROM NETWORK FIRST (never serve stale version via ignoreSearch while online!),
+  // and only fall back to ignoreSearch if offline.
   event.respondWith(
-    caches.match(event.request).then((exactCached) =>
-      exactCached || caches.match(event.request, { ignoreSearch: true })
-    ).then((cached) => {
-      const netFetch = fetch(event.request)
+    caches.match(event.request).then((exactCached) => {
+      if (exactCached) return exactCached;
+      return fetch(new Request(event.request, { cache: 'no-cache' }))
         .then((res) => {
           if (res && res.ok) {
             const clone = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(event.request, clone));
+            event.waitUntil(caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)));
           }
           return res;
         })
-        .catch(() => null);
-
-      if (cached) {
-        event.waitUntil(netFetch);
-        return cached;
-      }
-      return netFetch.then(
-        (res) => res || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-      );
+        .catch(() =>
+          caches.match(event.request, { ignoreSearch: true }).then(
+            (fallback) => fallback || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+          )
+        );
     })
   );
 });
