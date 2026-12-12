@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.1 — Event Delegation & App Bootstrap (js/app.js)
+   Behdad Planner v7.0.3 — Event Delegation & App Bootstrap (js/app.js)
    مدیریت کلیک‌ها، ورودی‌ها، چرخه حیات و راه‌اندازی اپ (init)
    ===================================================================== */
 'use strict';
@@ -429,9 +429,30 @@ function handleAction(act, el) {
       return;
     }
 
+    // SMART NOTICE when all High-Yield (⚡ شب امتحان) questions are answered while chapter is not 100% done (answers NOT cleared)
+    var hyCompletedNow = false, hyTotalNow = 0, hyCorrectNow = 0;
+    if (qObjSel && qObjSel.highYield && stNow.answered < stNow.total) {
+      var hyAnsweredNow = 0;
+      for (var hyi = 0; hyi < dk.questions.length; hyi++) {
+        var hyq = dk.questions[hyi];
+        if (hyq && hyq.highYield) {
+          hyTotalNow++;
+          if (ans[hyq.id] !== undefined) {
+            hyAnsweredNow++;
+            if (ans[hyq.id] === hyq.correct) hyCorrectNow++;
+          }
+        }
+      }
+      if (hyTotalNow > 0 && hyAnsweredNow >= hyTotalNow) hyCompletedNow = true;
+    }
+
     saveState();
     renderHeaderAndCountdowns();
     updateSingleQuestionInDOM(dk, qId);
+    if (hyCompletedNow) {
+      var hyAccNow = Math.round((hyCorrectNow / hyTotalNow) * 100);
+      showToast('⚡ همه ' + toFaDigits(hyTotalNow) + ' سؤال شب امتحان تمام شد (دقت ' + toFaDigits(hyAccNow) + '٪)! از منوی ⋮ ← «ثبت دور» برای ثبت دور و آپدیت مرور زیرمباحث استفاده کن.', 'success');
+    }
     return;
   }
 
@@ -471,6 +492,21 @@ function handleAction(act, el) {
   }
   if (act === 'open-tips') { v6Ui.studyMenuOpen = false; openTipsModal(el.getAttribute('data-deck'), 'hy'); return; }
   if (act === 'set-tips-mode') { openTipsModal(tipsModalState.deckId, el.getAttribute('data-mode')); return; }
+
+  if (act === 'open-save-round') {
+    v6Ui.studyMenuOpen = false;
+    var srDeck = getDeckById(el.getAttribute('data-deck'));
+    if (!srDeck) return;
+    var stSr = computeDeckStats(srDeck);
+    if (stSr.answered === 0) { showToast('ابتدا حداقل به یک سؤال پاسخ بده.', 'error'); return; }
+    saveRoundTarget = { kind: 'qbank', id: srDeck.id };
+    document.getElementById('saveRoundText').textContent =
+      'فصل «' + srDeck.shortTitle + '»: ' + toFaDigits(stSr.answered) + ' از ' + toFaDigits(stSr.total) +
+      ' سؤال (' + toFaDigits(stSr.correct) + ' درست، ' + toFaDigits(stSr.wrong) + ' غلط — دقت ' + toFaDigits(stSr.accuracy || 0) + '٪). با ثبت دور، مرور زیرمباحث در تقویم آپدیت می‌شود.';
+    renderTabQuiz();
+    document.getElementById('saveRoundModal').classList.remove('is-hidden');
+    return;
+  }
 
   if (act === 'confirm-save-round') {
     if (saveRoundTarget.kind === 'flashcard') {
@@ -819,7 +855,7 @@ function handleAction(act, el) {
   if (act === 'export-backup') {
     state.lastBackupJ = getTodayJStr();
     saveState();
-    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.1', app: 'BehdadPlanner_v7.0.1', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.3', app: 'BehdadPlanner_v7.0.3', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
     if (state.activeTab === 'review') renderTabReview();
     showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
   }

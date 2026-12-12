@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — UI Renderers & Modals (js/ui.js)
+   Behdad Planner v7.0.3 — UI Renderers & Modals (js/ui.js)
    رندر ۴ تب اصلی (امروز، آکادمی، تقویم، کارنامه)، نمودارها و مودال‌ها
    ===================================================================== */
 'use strict';
@@ -671,7 +671,7 @@ function buildQuestionCardHTML(deck, q) {
     var clickAttr = isAns ? '' : ' data-action="select-opt" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" data-opt="' + oi + '"';
     optsHtml +=
       '<div class="' + cls + '"' + clickAttr + '>' +
-        '<div class="opt-top"><div class="opt-main"><span class="opt-letter">' + escapeHtml(opt.label) + '</span><span class="opt-text">' + formatClinicalText(opt.text, hlOn) + '</span></div>' + stTxt + '</div>' +
+        '<div class="opt-top"><div class="opt-main"><span class="opt-letter">' + escapeHtml(getOptionLabel(opt, oi)) + '</span><span class="opt-text">' + formatClinicalText(opt.text, hlOn) + '</span></div>' + stTxt + '</div>' +
         (isAns ? '<div class="opt-analysis fade-in">' + formatClinicalText(opt.analysis, getKeywordHighlightPref() !== 'off') + '</div>' : '') +
       '</div>';
   }
@@ -1329,6 +1329,7 @@ function renderTabQuiz() {
     '<div class="study-overflow-menu fade-in">' +
       '<button type="button" class="btn btn-sm" data-action="cycle-kw-hl">🎨 هایلایت کتاب: ' + kwLblQ + '</button>' +
       '<button type="button" class="btn btn-amber btn-sm" data-action="open-tips" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('notes', 'sz-14 ic-amber') + ' نکات شب امتحان</button>' +
+      (s.answered > 0 && !isPendingReset ? '<button type="button" class="btn btn-emerald btn-sm" data-action="open-save-round" data-deck="' + escapeHtml(deck.id) + '">💾 ثبت دور</button>' : '') +
       (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
       (!deck.builtin ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف فصل</button>' : '') +
     '</div>'

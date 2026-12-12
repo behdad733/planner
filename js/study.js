@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.1 — QBank, Flashcards, Study Guides & Importer (js/study.js)
+   Behdad Planner v7.0.3 — QBank, Flashcards, Study Guides & Importer (js/study.js)
    موتور آزمون کیوبی، فلش‌کارت، جزوه HTML، مرور هوشمند، هایلایت کتاب و جمینای
    ===================================================================== */
 'use strict';
@@ -15,7 +15,35 @@ function getCategoryPersianTitle(deck, catId) {
   return deck ? (deck.shortTitle || deck.title || 'مرور فصل') : 'مرور فصل';
 }
 
-function getAllDecks() { return BUILTIN_DECKS.concat(state.customDecks || []); }
+var DEFAULT_OPT_LABELS = ['الف', 'ب', 'ج', 'د'];
+
+function getOptionLabel(opt, idx) {
+  if (opt && opt.label !== undefined && opt.label !== null && String(opt.label).trim() !== '') {
+    return String(opt.label).trim();
+  }
+  return DEFAULT_OPT_LABELS[idx] || String(idx + 1);
+}
+
+function ensureDeckOptionLabels(deck) {
+  if (!deck || !Array.isArray(deck.questions)) return deck;
+  for (var qi = 0; qi < deck.questions.length; qi++) {
+    var q = deck.questions[qi];
+    if (!q || !Array.isArray(q.options)) continue;
+    for (var oi = 0; oi < q.options.length; oi++) {
+      var opt = q.options[oi];
+      if (opt && (opt.label === undefined || opt.label === null || String(opt.label).trim() === '')) {
+        opt.label = DEFAULT_OPT_LABELS[oi] || String(oi + 1);
+      }
+    }
+  }
+  return deck;
+}
+
+function getAllDecks() {
+  var all = BUILTIN_DECKS.concat(state.customDecks || []);
+  for (var i = 0; i < all.length; i++) ensureDeckOptionLabels(all[i]);
+  return all;
+}
 
 function getAllFlashDecks() { return Array.isArray(state.flashDecks) ? state.flashDecks : []; }
 
@@ -709,6 +737,7 @@ function shouldHighlightKeywords(kind, deckObj) {
 function stripExplicitHighlightMarkers(rawText) {
   return String(rawText === undefined || rawText === null ? '' : rawText)
     .replace(/==([^=]+)==/g, '$1')
+    .replace(/\*\*([^*]+?)\*\*/g, '$1')
     .replace(/<mark(?:\s+[^>]*)?>([\s\S]*?)<\/mark>/gi, '$1')
     .replace(/<span\s+[^>]*class=["'][^"']*(?:kw-|hl|highlight|book)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi, '$1');
 }
@@ -732,6 +761,8 @@ function formatHighlightableText(rawText, enableHighlight) {
     var rep = enableHighlight ? ('<mark class="kw-book">' + bookMarks[i] + '</mark>') : bookMarks[i];
     safe = safe.replace('\u0001BM' + i + '\u0002', rep);
   }
+  // Safely render **bold** after escapeHtml
+  safe = safe.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
   return safe;
 }
 
@@ -791,19 +822,19 @@ function buildQuestionGeminiPrompt(deck, q) {
   var catTitle = q.category;
   for (var i = 0; i < deck.categories.length; i++) if (deck.categories[i].id === q.category) catTitle = deck.categories[i].title;
   var optsTxt = '';
-  for (var j = 0; j < q.options.length; j++) optsTxt += q.options[j].label + ') ' + stripExplicitHighlightMarkers(q.options[j].text) + '\n';
+  for (var j = 0; j < q.options.length; j++) optsTxt += getOptionLabel(q.options[j], j) + ') ' + stripExplicitHighlightMarkers(q.options[j].text) + '\n';
   var wrongNote = '';
   if (userChoice === -1) {
     wrongNote = '\n🤷 من این سؤال را بلد نبودم (گزینه «نمی‌دانم» زدم) — لطفاً از پایه و خیلی شفاف توضیح بده.';
   } else if (userChoice !== undefined && userChoice !== q.correct && q.options[userChoice]) {
-    wrongNote = '\n❌ گزینه اشتباهی که من انتخاب کردم: گزینه ' + q.options[userChoice].label + ' (' + q.options[userChoice].text + ') — لطفاً دقیق بگو چرا این گزینه تله بوده یا غلط است.';
+    wrongNote = '\n❌ گزینه اشتباهی که من انتخاب کردم: گزینه ' + getOptionLabel(q.options[userChoice], userChoice) + ' (' + stripExplicitHighlightMarkers(q.options[userChoice].text) + ') — لطفاً دقیق بگو چرا این گزینه تله بوده یا غلط است.';
   }
   return (
     '📌 ' + deck.title + ' — سؤال ' + toFaDigits(q.id) + ' (' + catTitle + ')\n\n' +
     'لطفاً این سؤال را برایم کامل، روان، از پایه و با توضیح ریشه و معنای اصطلاحات تخصصی آموزش بده؛ انگار اولین بار است می‌خوانم.\n' +
     'حتماً همراه با متن:\n۱) یک تصویر/دیاگرام آموزشی مرتبط بیاور.\n۲) یک رمز یا Mnemonic کوتاه و به‌یادماندنی بساز.\n۳) شفاف بگو چرا گزینه صحیح درست است و چرا هرکدام از گزینه‌های دیگر غلط هستند.\n\n' +
     '📝 متن سؤال:\n' + stripExplicitHighlightMarkers(q.stem) + '\n\nگزینه‌ها:\n' + optsTxt +
-    '\n✅ پاسخ صحیح: گزینه ' + correctOpt.label + ' — ' + correctOpt.text + wrongNote
+    '\n✅ پاسخ صحیح: گزینه ' + getOptionLabel(correctOpt, q.correct) + ' — ' + stripExplicitHighlightMarkers(correctOpt ? correctOpt.text : '') + wrongNote
   );
 }
 
@@ -818,7 +849,7 @@ function buildStatusReportPrompt() {
   }).join('\n') : '- هنوز زیرمبحثی تست زده نشده است.';
 
   return (
-    '📊 گزارش وضعیت «Behdad Planner — v7.0.1» (' + formatJFull(today) + ')\n\n' +
+    '📊 گزارش وضعیت «Behdad Planner — v7.0.3» (' + formatJFull(today) + ')\n\n' +
     '🎯 روزشمار امتحانات:\n' + cdLines + '\n\n' +
     '📝 عملکرد تجمیعی:\n' +
     '- کل تست‌های زده‌شده: ' + toFaDigits(life.totalAnswered) + ' (امروز: ' + toFaDigits(life.todayCount) + ') | دقت کل: ' + toFaDigits(life.accuracy) + '٪\n' +
@@ -976,7 +1007,17 @@ function importHtmlQuizFile(fileName, content, forcedCourse) {
   var deckId = 'imp_h_' + hashContentStr(title.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + qs.length + '|' + firstStem + '|' + lastStem);
   var shortTitle = title.length > 38 ? title.slice(0, 37) + '…' : title;
   var today = getTodayJStr();
-  for (var i = 0; i < qs.length; i++) qs[i].highYield = Boolean(qs[i].highYield);
+  for (var i = 0; i < qs.length; i++) {
+    qs[i].highYield = Boolean(qs[i].highYield);
+    if (Array.isArray(qs[i].options)) {
+      for (var oi = 0; oi < qs[i].options.length; oi++) {
+        var oItem = qs[i].options[oi];
+        if (oItem && (oItem.label === undefined || oItem.label === null || String(oItem.label).trim() === '')) {
+          oItem.label = DEFAULT_OPT_LABELS[oi] || String(oi + 1);
+        }
+      }
+    }
+  }
 
   var newDeck = {
     id: deckId,
