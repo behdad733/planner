@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.3 — Event Delegation & App Bootstrap (js/app.js)
+   Behdad Planner v7.0.4 — Event Delegation & App Bootstrap (js/app.js)
    مدیریت کلیک‌ها، ورودی‌ها، چرخه حیات و راه‌اندازی اپ (init)
    ===================================================================== */
 'use strict';
@@ -10,8 +10,14 @@
 function bindEvents() {
   document.addEventListener('click', function (ev) {
     var rawTarget = ev.target;
-    // Close modal when tapping dark overlay backdrop outside .modal-box
+    // Close modal when tapping dark overlay backdrop outside .modal-box (or empty lightbox stage)
+    if (rawTarget && rawTarget.id === 'imgLightboxStage') {
+      if (imgLightboxState.dragged) { imgLightboxState.dragged = false; return; }
+      closeImageLightbox();
+      return;
+    }
     if (rawTarget && rawTarget.classList && rawTarget.classList.contains('modal-overlay')) {
+      if (rawTarget.id === 'imgLightboxModal') { closeImageLightbox(); return; }
       closeAllModals();
       return;
     }
@@ -32,6 +38,52 @@ function bindEvents() {
       t = t.parentNode;
     }
   });
+
+  // Lightbox desktop/DeX mouse drag-to-pan, double-click zoom, Escape & resize
+  (function () {
+    var stage = document.getElementById('imgLightboxStage');
+    var lbImg = document.getElementById('imgLightboxImg');
+    var dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+    if (stage) {
+      stage.addEventListener('mousedown', function (e) {
+        if (e.button !== 0 || imgLightboxState.zoom <= 1.01) return;
+        dragging = true; imgLightboxState.dragged = false;
+        sx = e.clientX; sy = e.clientY; sl = stage.scrollLeft; st = stage.scrollTop;
+        stage.classList.add('is-dragging');
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', function (e) {
+        if (!dragging) return;
+        var dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) imgLightboxState.dragged = true;
+        stage.scrollLeft = sl - dx;
+        stage.scrollTop = st - dy;
+      });
+      window.addEventListener('mouseup', function () {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('is-dragging');
+      });
+    }
+    if (lbImg) {
+      lbImg.addEventListener('dblclick', function (e) {
+        e.preventDefault();
+        imgLightboxState.zoom = (imgLightboxState.zoom > 1.1) ? 1 : 2;
+        applyLightboxLayout(imgLightboxState.zoom === 1);
+      });
+    }
+    window.addEventListener('keydown', function (e) {
+      if (!imgLightboxState.open) return;
+      if (e.key === 'Escape') { closeImageLightbox(); }
+      else if (e.key === '+' || e.key === '=') { stepLightboxZoom(1); }
+      else if (e.key === '-') { stepLightboxZoom(-1); }
+      else if (e.key === '0') { imgLightboxState.zoom = 1; applyLightboxLayout(true); }
+      else if (e.key === 'r' || e.key === 'R') { imgLightboxState.rot = (imgLightboxState.rot + 90) % 360; applyLightboxLayout(true); }
+    });
+    window.addEventListener('resize', function () {
+      if (imgLightboxState.open) applyLightboxLayout(false);
+    });
+  })();
 
   document.getElementById('pickerCourseSel').addEventListener('change', populatePickerDecks);
   document.getElementById('pickerDeckSel').addEventListener('change', populatePickerSubcats);
@@ -249,6 +301,12 @@ function handleAction(act, el) {
     showToast('✨ عالیه! ۲ دقیقه کشش سبک ثبت شد و ریتم هفته‌ات حفظ شد.', 'success'); return;
   }
   if (act === 'close-modals') { closeAllModals(); return; }
+  if (act === 'open-img-lightbox') { openImageLightbox(el.getAttribute('data-deck'), el.getAttribute('data-qid'), el.getAttribute('data-slot')); return; }
+  if (act === 'close-img-lightbox') { closeImageLightbox(); return; }
+  if (act === 'lb-zoom-in') { stepLightboxZoom(1); return; }
+  if (act === 'lb-zoom-out') { stepLightboxZoom(-1); return; }
+  if (act === 'lb-zoom-reset') { imgLightboxState.zoom = 1; applyLightboxLayout(true); return; }
+  if (act === 'lb-rotate') { imgLightboxState.rot = (imgLightboxState.rot + 90) % 360; applyLightboxLayout(true); return; }
 
   // TAB 2 HIERARCHY NAVIGATION
   if (act === 'enter-quiz-branch') {
@@ -855,7 +913,7 @@ function handleAction(act, el) {
   if (act === 'export-backup') {
     state.lastBackupJ = getTodayJStr();
     saveState();
-    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.3', app: 'BehdadPlanner_v7.0.3', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.4', app: 'BehdadPlanner_v7.0.4', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
     if (state.activeTab === 'review') renderTabReview();
     showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
   }

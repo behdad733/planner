@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.3 — UI Renderers & Modals (js/ui.js)
+   Behdad Planner v7.0.4 — UI Renderers & Modals (js/ui.js)
    رندر ۴ تب اصلی (امروز، آکادمی، تقویم، کارنامه)، نمودارها و مودال‌ها
    ===================================================================== */
 'use strict';
@@ -649,6 +649,23 @@ function updateSingleQuestionInDOM(deck, qId) {
   if (fRowEl) fRowEl.innerHTML = buildQuizFilterPillsHTML(deck, s);
 }
 
+function buildQuestionImageBlockHTML(deckId, qId, slot, rawSrc, caption) {
+  var safeSrc = isSafeClinicalImageSrc(rawSrc);
+  if (!safeSrc) return '';
+  var isExp = (slot === 'explanation');
+  var altTxt = isExp ? ('تصویر پاسخنامه سؤال ' + toFaDigits(qId)) : ('تصویر بالینی سؤال ' + toFaDigits(qId));
+  var capHtml = caption ? '<div class="q-media-caption">' + formatClinicalText(caption, false) + '</div>' : '';
+  return (
+    '<figure class="q-media-box' + (isExp ? ' is-explain fade-in' : '') + '">' +
+      '<button type="button" class="q-media-trigger" data-action="open-img-lightbox" data-deck="' + escapeHtml(deckId) + '" data-qid="' + escapeHtml(String(qId)) + '" data-slot="' + slot + '" aria-label="بزرگ‌نمایی ' + escapeHtml(altTxt) + '">' +
+        '<img class="q-media-img" src="' + safeSrc + '" alt="' + escapeHtml(altTxt) + '" loading="lazy" decoding="async" />' +
+        '<span class="q-media-hint">🔍 برای بزرگ‌نمایی لمس کنید</span>' +
+      '</button>' +
+      capHtml +
+    '</figure>'
+  );
+}
+
 function buildQuestionCardHTML(deck, q) {
   var ans = getDeckAnswers(deck.id), stars = getDeckStarred(deck.id);
   var userChoice = ans[q.id], isAns = userChoice !== undefined, isStar = stars.indexOf(q.id) !== -1;
@@ -676,8 +693,11 @@ function buildQuestionCardHTML(deck, q) {
       '</div>';
   }
   var explainHl = getKeywordHighlightPref() !== 'off';
+  var stemImgHtml = buildQuestionImageBlockHTML(deck.id, q.id, 'question', q.image, q.imageCaption);
+  var expImgHtml = isAns ? buildQuestionImageBlockHTML(deck.id, q.id, 'explanation', q.explanationImage, q.explanationImageCaption) : '';
   var explainHtml = isAns ? (
     '<div class="tip-box fade-in"><div style="font-weight:900;color:var(--tip-title);margin-bottom:4px;">⚡ نکته امتحانی</div><div>' + formatClinicalText(q.tip, explainHl) + '</div></div>' +
+    expImgHtml +
     (q.summary ? (
       '<details class="summary-box fade-in">' +
         '<summary class="summary-toggle"><span>📖 توضیح کاربردی بر اساس جزوه</span></summary>' +
@@ -702,6 +722,7 @@ function buildQuestionCardHTML(deck, q) {
         ) : '') +
       '</div>' +
       '<h3 class="q-stem">' + formatClinicalText(q.stem, hlOn) + '</h3>' +
+      stemImgHtml +
       '<div>' + optsHtml + '</div>' +
       (!isAns ? '<button type="button" class="btn btn-neutral btn-dontknow" data-action="select-opt" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" data-opt="-1">🤷 نمی‌دانم — نمایش پاسخ و ثبت در صف مرور</button>' : '') +
       explainHtml +
@@ -1838,8 +1859,135 @@ function renderAll() {
 /* =====================================================================
    9. SMART COURSE -> CHAPTER -> SUBTOPIC PICKER & MODALS
    ===================================================================== */
+var LIGHTBOX_ZOOM_STEPS = [0.75, 1, 1.5, 2, 2.5, 3, 3.5];
+
+var imgLightboxState = { open: false, zoom: 1, rot: 0, natW: 0, natH: 0, dragged: false };
+
+function applyLightboxLayout(recenter) {
+  var stage = document.getElementById('imgLightboxStage');
+  var canvas = document.getElementById('imgLightboxCanvas');
+  var img = document.getElementById('imgLightboxImg');
+  var zBtn = document.getElementById('imgLbZoomBtn');
+  if (!stage || !canvas || !img) return;
+
+  var nw = imgLightboxState.natW || img.naturalWidth || 1000;
+  var nh = imgLightboxState.natH || img.naturalHeight || 600;
+  var sw = Math.max(240, stage.clientWidth - 20);
+  var sh = Math.max(200, stage.clientHeight - 20);
+  var swapped = (imgLightboxState.rot % 180) !== 0;
+  var effW = swapped ? nh : nw;
+  var effH = swapped ? nw : nh;
+  var fitScale = Math.min(sw / effW, sh / effH);
+  if (!isFinite(fitScale) || fitScale <= 0) fitScale = 1;
+
+  // Preserve current viewport center when zooming so user stays on the exact ECG lead
+  var prevW = canvas.offsetWidth || 1;
+  var prevH = canvas.offsetHeight || 1;
+  var cxRatio = (stage.scrollLeft + stage.clientWidth / 2) / prevW;
+  var cyRatio = (stage.scrollTop + stage.clientHeight / 2) / prevH;
+
+  var z = imgLightboxState.zoom;
+  var w = Math.max(60, Math.round(nw * fitScale * z));
+  var h = Math.max(60, Math.round(nh * fitScale * z));
+  var boxW = swapped ? h : w;
+  var boxH = swapped ? w : h;
+
+  canvas.style.width = boxW + 'px';
+  canvas.style.height = boxH + 'px';
+  img.style.width = w + 'px';
+  img.style.height = h + 'px';
+  img.style.transform = 'translate(-50%, -50%) rotate(' + imgLightboxState.rot + 'deg)';
+  stage.classList.toggle('is-zoomed', z > 1.01);
+
+  if (zBtn) zBtn.textContent = toFaDigits(Math.round(z * 100)) + '٪';
+
+  if (recenter) {
+    stage.scrollLeft = Math.max(0, Math.round((boxW - stage.clientWidth) / 2));
+    stage.scrollTop = Math.max(0, Math.round((boxH - stage.clientHeight) / 2));
+  } else {
+    stage.scrollLeft = Math.max(0, Math.round(cxRatio * boxW - stage.clientWidth / 2));
+    stage.scrollTop = Math.max(0, Math.round(cyRatio * boxH - stage.clientHeight / 2));
+  }
+}
+
+function stepLightboxZoom(dir) {
+  var cur = imgLightboxState.zoom;
+  var idx = 1;
+  for (var i = 0; i < LIGHTBOX_ZOOM_STEPS.length; i++) {
+    if (Math.abs(LIGHTBOX_ZOOM_STEPS[i] - cur) < 0.05) { idx = i; break; }
+  }
+  var nextIdx = Math.max(0, Math.min(LIGHTBOX_ZOOM_STEPS.length - 1, idx + dir));
+  imgLightboxState.zoom = LIGHTBOX_ZOOM_STEPS[nextIdx];
+  applyLightboxLayout(false);
+}
+
+function openImageLightbox(deckId, qId, slot) {
+  var deck = getDeckById(deckId);
+  if (!deck) return;
+  var q = null;
+  for (var i = 0; i < deck.questions.length; i++) {
+    if (String(deck.questions[i].id) === String(qId)) { q = deck.questions[i]; break; }
+  }
+  if (!q) return;
+  var isExp = (slot === 'explanation');
+  var safeSrc = isSafeClinicalImageSrc(isExp ? q.explanationImage : q.image);
+  if (!safeSrc) return;
+
+  var modal = document.getElementById('imgLightboxModal');
+  var img = document.getElementById('imgLightboxImg');
+  var ttlEl = document.getElementById('imgLbTitle');
+  var capEl = document.getElementById('imgLbCaption');
+  if (!modal || !img) return;
+
+  imgLightboxState.open = true;
+  imgLightboxState.zoom = 1;
+  imgLightboxState.rot = 0;
+  imgLightboxState.natW = 0;
+  imgLightboxState.natH = 0;
+
+  if (ttlEl) ttlEl.textContent = 'سؤال ' + toFaDigits(q.id) + (isExp ? ' — تصویر پاسخنامه' : ' — تصویر بالینی');
+  var capTxt = isExp ? (q.explanationImageCaption || '') : (q.imageCaption || '');
+  if (capEl) {
+    if (capTxt) {
+      capEl.innerHTML = formatClinicalText(capTxt, false);
+      capEl.classList.remove('is-hidden');
+    } else {
+      capEl.innerHTML = '';
+      capEl.classList.add('is-hidden');
+    }
+  }
+
+  img.onload = function () {
+    imgLightboxState.natW = img.naturalWidth || 1000;
+    imgLightboxState.natH = img.naturalHeight || 600;
+    applyLightboxLayout(true);
+  };
+  img.src = safeSrc;
+  modal.classList.remove('is-hidden');
+  pushNavHistory();
+  if (img.complete && img.naturalWidth) {
+    imgLightboxState.natW = img.naturalWidth;
+    imgLightboxState.natH = img.naturalHeight;
+    requestAnimationFrame(function () { applyLightboxLayout(true); });
+  }
+}
+
+function closeImageLightbox() {
+  var modal = document.getElementById('imgLightboxModal');
+  var img = document.getElementById('imgLightboxImg');
+  imgLightboxState.open = false;
+  imgLightboxState.zoom = 1;
+  imgLightboxState.rot = 0;
+  if (modal) modal.classList.add('is-hidden');
+  if (img) {
+    img.onload = null;
+    img.removeAttribute('src');
+  }
+}
+
 function closeAllModals() {
   hideAbbrPopover();
+  closeImageLightbox();
   var modals = document.querySelectorAll('.modal-overlay');
   for (var i = 0; i < modals.length; i++) {
     modals[i].classList.add('is-hidden');

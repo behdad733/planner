@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.3 — QBank, Flashcards, Study Guides & Importer (js/study.js)
+   Behdad Planner v7.0.4 — QBank, Flashcards, Study Guides & Importer (js/study.js)
    موتور آزمون کیوبی، فلش‌کارت، جزوه HTML، مرور هوشمند، هایلایت کتاب و جمینای
    ===================================================================== */
 'use strict';
@@ -16,6 +16,19 @@ function getCategoryPersianTitle(deck, catId) {
 }
 
 var DEFAULT_OPT_LABELS = ['الف', 'ب', 'ج', 'د'];
+
+function isSafeClinicalImageSrc(src) {
+  if (typeof src !== 'string') return '';
+  var s = src.trim();
+  if (!s) return '';
+  if (/^data:image\/(?:webp|png|jpe?g|gif|bmp|avif|svg\+xml);base64,[A-Za-z0-9+\/=\s]+$/i.test(s)) {
+    return s;
+  }
+  if (/^(?:\.\/)?[A-Za-z0-9_\-\/]+\.(?:webp|png|jpe?g|gif|bmp|avif|svg)$/i.test(s) && s.indexOf('..') === -1) {
+    return s;
+  }
+  return '';
+}
 
 function getOptionLabel(opt, idx) {
   if (opt && opt.label !== undefined && opt.label !== null && String(opt.label).trim() !== '') {
@@ -833,7 +846,9 @@ function buildQuestionGeminiPrompt(deck, q) {
     '📌 ' + deck.title + ' — سؤال ' + toFaDigits(q.id) + ' (' + catTitle + ')\n\n' +
     'لطفاً این سؤال را برایم کامل، روان، از پایه و با توضیح ریشه و معنای اصطلاحات تخصصی آموزش بده؛ انگار اولین بار است می‌خوانم.\n' +
     'حتماً همراه با متن:\n۱) یک تصویر/دیاگرام آموزشی مرتبط بیاور.\n۲) یک رمز یا Mnemonic کوتاه و به‌یادماندنی بساز.\n۳) شفاف بگو چرا گزینه صحیح درست است و چرا هرکدام از گزینه‌های دیگر غلط هستند.\n\n' +
-    '📝 متن سؤال:\n' + stripExplicitHighlightMarkers(q.stem) + '\n\nگزینه‌ها:\n' + optsTxt +
+    '📝 متن سؤال:\n' + stripExplicitHighlightMarkers(q.stem) +
+    (isSafeClinicalImageSrc(q.image) ? '\n🖼️ [این سؤال دارای تصویر بالینی/نوار قلب است]' : '') +
+    '\n\nگزینه‌ها:\n' + optsTxt +
     '\n✅ پاسخ صحیح: گزینه ' + getOptionLabel(correctOpt, q.correct) + ' — ' + stripExplicitHighlightMarkers(correctOpt ? correctOpt.text : '') + wrongNote
   );
 }
@@ -849,7 +864,7 @@ function buildStatusReportPrompt() {
   }).join('\n') : '- هنوز زیرمبحثی تست زده نشده است.';
 
   return (
-    '📊 گزارش وضعیت «Behdad Planner — v7.0.3» (' + formatJFull(today) + ')\n\n' +
+    '📊 گزارش وضعیت «Behdad Planner — v7.0.4» (' + formatJFull(today) + ')\n\n' +
     '🎯 روزشمار امتحانات:\n' + cdLines + '\n\n' +
     '📝 عملکرد تجمیعی:\n' +
     '- کل تست‌های زده‌شده: ' + toFaDigits(life.totalAnswered) + ' (امروز: ' + toFaDigits(life.todayCount) + ') | دقت کل: ' + toFaDigits(life.accuracy) + '٪\n' +
@@ -1009,6 +1024,10 @@ function importHtmlQuizFile(fileName, content, forcedCourse) {
   var today = getTodayJStr();
   for (var i = 0; i < qs.length; i++) {
     qs[i].highYield = Boolean(qs[i].highYield);
+    if (typeof qs[i].image === 'string') qs[i].image = qs[i].image.trim();
+    if (typeof qs[i].imageCaption === 'string') qs[i].imageCaption = qs[i].imageCaption.trim();
+    if (typeof qs[i].explanationImage === 'string') qs[i].explanationImage = qs[i].explanationImage.trim();
+    if (typeof qs[i].explanationImageCaption === 'string') qs[i].explanationImageCaption = qs[i].explanationImageCaption.trim();
     if (Array.isArray(qs[i].options)) {
       for (var oi = 0; oi < qs[i].options.length; oi++) {
         var oItem = qs[i].options[oi];

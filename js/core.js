@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.1 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
+   Behdad Planner v7.0.4 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
    تاریخ شمسی، مدیریت state، ذخیره localStorage/IndexedDB، تایمر تمرکز و ابزارهای پایه
    ===================================================================== */
 'use strict';
@@ -1047,6 +1047,12 @@ function anyModalOpen() {
 }
 
 function handleAppBackNavigation() {
+  var _lb = document.getElementById('imgLightboxModal');
+  if (_lb && !_lb.classList.contains('is-hidden')) {
+    if (typeof closeImageLightbox === 'function') closeImageLightbox();
+    else _lb.classList.add('is-hidden');
+    pushNavHistory(); return;
+  }
   var _ap = document.getElementById('abbrPopover');
   if (_ap && !_ap.classList.contains('is-hidden')) { hideAbbrPopover(); pushNavHistory(); return; }
   if (v6Ui.focusMode) { setFocusMode(false); pushNavHistory(); return; }
