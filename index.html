@@ -9,9 +9,9 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v7.0.4</title>
-    <link rel="stylesheet" href="./css/theme.css?v=7.0.4" />
-  <link rel="stylesheet" href="./css/components.css?v=7.0.4" />
+  <title>Behdad Planner — v7.1.0</title>
+    <link rel="stylesheet" href="./css/theme.css?v=7.1.0" />
+  <link rel="stylesheet" href="./css/components.css?v=7.1.0" />
 </head>
 <body>
 
@@ -316,7 +316,7 @@
   <div id="settingsModal" class="modal-overlay is-hidden">
     <div class="modal-box fade-in">
       <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--border-main);">
-        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚙️ تنظیمات و بکاپ <span class="badge badge-violet" dir="ltr">v7.0.4</span></h3>
+        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚙️ تنظیمات و بکاپ <span class="badge badge-violet" dir="ltr">v7.1.0</span></h3>
         <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
       </div>
 
@@ -328,15 +328,6 @@
       <div class="eq-grid-2">
         <button type="button" class="btn btn-primary btn-sm" data-action="settings-open-fc">🗂️ ساخت فلش‌کارت</button>
         <button type="button" class="btn btn-sm" data-action="settings-trigger-fc-import">📂 ایمپورت فلش‌کارت</button>
-      </div>
-
-      <div class="settings-sec-lbl">🔒 سیستم تعهد و قفل شرطی</div>
-      <div class="setting-toggle-row">
-        <div>
-          <div style="font-size:12.5px;font-weight:800;color:var(--text-strong);">قفل شرطی «لقمه درس ↔ ۲ ست ورزش»</div>
-          <div style="font-size:10.5px;color:var(--text-muted);">بعد از هر ۱۰ تست، لقمه بعدی به شرط انجام ۲ ست ورزش باز شود</div>
-        </div>
-        <button type="button" id="gateStudyWorkoutBtn" class="btn btn-xs" data-action="toggle-gate-study-workout">روشن</button>
       </div>
 
       <div class="settings-sec-lbl">🗓️ مدیریت برنامه</div>
@@ -408,26 +399,22 @@
     </div>
   </div>
 
-  <!-- MODAL: CONDITIONAL GATE (قفل شرطی کار واجب یا ۲ ست ورزش) -->
+  <!-- MODAL: URGENT DAILY TASK GATE -->
   <div id="gateLockModal" class="modal-overlay is-hidden">
     <div class="modal-box fade-in" style="border-color:rgba(251,191,36,0.55);">
       <div id="gateLockBody"></div>
     </div>
   </div>
 
-  <!-- MODAL: SMART WEEKLY GOAL PLANNER (هدف هفتگی درس، ورزش و جایزه) -->
+  <!-- MODAL: SMART WEEKLY STUDY GOAL PLANNER -->
   <div id="weeklyGoalModal" class="modal-overlay is-hidden">
     <div class="modal-box fade-in">
-      <h3 style="margin:0 0 8px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🎯 هدف هفتگی هوشمند (درس و ورزش)</h3>
+      <h3 style="margin:0 0 8px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🎯 هدف مطالعه هفتگی</h3>
       <p id="wgAlgoNote" style="margin:0 0 10px 0;font-size:11.5px;color:var(--text-muted);line-height:1.7;"></p>
       <label class="field-lbl" for="wgStudyHoursInp">هدف ساعت مطالعه این هفته (ساعت)</label>
       <input id="wgStudyHoursInp" type="number" min="1" max="80" step="1" class="field-inp" dir="ltr" value="10" />
-      <label class="field-lbl" for="wgWorkDaysInp">هدف تعداد روزهای ورزش این هفته</label>
-      <input id="wgWorkDaysInp" type="number" min="1" max="7" step="1" class="field-inp" dir="ltr" value="4" />
       <label class="field-lbl" for="wgRewardInp">🎁 جایزه بدون عذاب وجدان پایان هفته (اختیاری)</label>
       <input id="wgRewardInp" type="text" class="field-inp" placeholder="مثلاً: ۲ ساعت بازی PS4 یا فیلم آخر شب" />
-      <label class="field-lbl">تقسیم روزهای ورزشی هفته (بدون میز هالتر)</label>
-      <div id="wgSplitEditor" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
         <button type="button" class="btn btn-emerald btn-sm" data-action="save-weekly-goal">تأیید و ثبت هدف هفته</button>
@@ -443,7 +430,7 @@
         <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
       </div>
       <p style="margin:0 0 8px 0;font-size:11.5px;color:var(--text-muted);line-height:1.7;">
-        فصل‌ها، جزوه‌ها یا بسته‌هایی که این هفته می‌خواهی بخوانی تیک بزن (هر زمان طی هفته قابل تغییر است و بدون قفل روی روز خاص، اولویت اول «لقمه الان» می‌شوند):
+        فصل‌های کیوبی که این هفته می‌خواهی بزنی تیک بزن (هر زمان طی هفته قابل تغییر است و اولویت اول «لقمه الان» و سهمیه روزانه می‌شوند):
       </p>
       <label class="field-lbl" for="wbCourseFilterSel">فیلتر بر اساس درس فعال</label>
       <select id="wbCourseFilterSel" class="field-sel"></select>
@@ -496,14 +483,14 @@
     </div>
   </div>
 
-    <script src="./js/core.js?v=7.0.4"></script>
-  <script src="./js/icons.js?v=7.0.4"></script>
-  <script src="./js/dict.js?v=7.0.4"></script>
-  <script src="./js/sync.js?v=7.0.4"></script>
-  <script src="./js/study.js?v=7.0.4"></script>
-  <script src="./js/workout.js?v=7.0.4"></script>
-  <script src="./js/planner.js?v=7.0.4"></script>
-  <script src="./js/ui.js?v=7.0.4"></script>
-  <script src="./js/app.js?v=7.0.4"></script>
+    <script src="./js/core.js?v=7.1.0"></script>
+  <script src="./js/icons.js?v=7.1.0"></script>
+  <script src="./js/dict.js?v=7.1.0"></script>
+  <script src="./js/sync.js?v=7.1.0"></script>
+  <script src="./js/study.js?v=7.1.0"></script>
+  <script src="./js/workout.js?v=7.1.0"></script>
+  <script src="./js/planner.js?v=7.1.0"></script>
+  <script src="./js/ui.js?v=7.1.0"></script>
+  <script src="./js/app.js?v=7.1.0"></script>
 </body>
 </html>

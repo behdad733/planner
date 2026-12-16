@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v7.0.4';
+const CACHE_NAME = 'behdad-planner-v7.1.0';
 const ASSETS = [
   './',
   './index.html',
@@ -6,17 +6,17 @@ const ASSETS = [
   './Behdad_Vault.json',
   './icon-192.png',
   './icon-512.png',
-  './css/theme.css?v=7.0.4',
-  './css/components.css?v=7.0.4',
-  './js/core.js?v=7.0.4',
-  './js/icons.js?v=7.0.4',
-  './js/dict.js?v=7.0.4',
-  './js/sync.js?v=7.0.4',
-  './js/study.js?v=7.0.4',
-  './js/workout.js?v=7.0.4',
-  './js/planner.js?v=7.0.4',
-  './js/ui.js?v=7.0.4',
-  './js/app.js?v=7.0.4'
+  './css/theme.css?v=7.1.0',
+  './css/components.css?v=7.1.0',
+  './js/core.js?v=7.1.0',
+  './js/icons.js?v=7.1.0',
+  './js/dict.js?v=7.1.0',
+  './js/sync.js?v=7.1.0',
+  './js/study.js?v=7.1.0',
+  './js/workout.js?v=7.1.0',
+  './js/planner.js?v=7.1.0',
+  './js/ui.js?v=7.1.0',
+  './js/app.js?v=7.1.0'
 ];
 
 self.addEventListener('install', (event) => {
