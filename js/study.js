@@ -1201,10 +1201,65 @@ function shouldHighlightKeywords(kind, deckObj) {
 
 function stripExplicitHighlightMarkers(rawText) {
   return String(rawText === undefined || rawText === null ? '' : rawText)
-    .replace(/==([^=]+)==/g, '$1')
+    .replace(/==((?:(?!==)[^\n])+?)==/g, '$1')
     .replace(/\*\*([^*]+?)\*\*/g, '$1')
     .replace(/<mark(?:\s+[^>]*)?>([\s\S]*?)<\/mark>/gi, '$1')
     .replace(/<span\s+[^>]*class=["'][^"']*(?:kw-|hl|highlight|book)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi, '$1');
+}
+
+function wrapLtrClean(raw) {
+  var leadMatch = raw.match(/^[ \t]*/);
+  var trailMatch = raw.match(/[ \t]*$/);
+  var lead = leadMatch ? leadMatch[0] : '';
+  var trail = trailMatch ? trailMatch[0] : '';
+  var core = raw.replace(/^[ \t]+|[ \t]+$/g, '');
+  var tail = '';
+  while (core.length > 0) {
+    var lastCh = core.charAt(core.length - 1);
+    if (lastCh === ')') {
+      var openCnt = (core.match(/\(/g) || []).length;
+      var closeCnt = (core.match(/\)/g) || []).length;
+      if (closeCnt > openCnt) {
+        core = core.slice(0, -1);
+        tail = ')' + tail;
+        continue;
+      }
+      break;
+    }
+    if (lastCh === ',' || lastCh === ':' || lastCh === '+' || lastCh === '|' || lastCh === ' ' || lastCh === '\t') {
+      tail = lastCh + tail;
+      core = core.slice(0, -1);
+      continue;
+    }
+    if (lastCh === ';' && !/&(?:lt|gt|amp|quot);$/.test(core)) {
+      tail = ';' + tail;
+      core = core.slice(0, -1);
+      continue;
+    }
+    break;
+  }
+  if (!core) return raw;
+  var finalOpen = (core.match(/\(/g) || []).length;
+  var finalClose = (core.match(/\)/g) || []).length;
+  if (finalOpen !== finalClose) return raw;
+  return lead + '<bdi dir="ltr" class="ltr-val">' + core + '</bdi>' + tail + trail;
+}
+
+function isolateLtrSegment(escapedText) {
+  if (!escapedText) return '';
+  var res = escapedText.replace(
+    /\b(?:[0-9]+-?[A-Za-z]+\s+)?[A-Za-z][A-Za-z0-9\s\-\/\(\)]{0,42}\s*(?::|=|&lt;|&gt;|≤|≥)\s*(?:(?:&lt;|&gt;|≤|≥|±)\s*)?(?:[0-9]|(?:Normal|NL|Negative|Neg|Positive|Pos)\b)[A-Za-z0-9\.\,\-–\/%\sµμ°×\+\(\):=&lt;&gt;≤≥;]*?(?=[،؛\!\؟\n\|]|\s+\+\s|\.(?!\d)|$|\s+[\u0600-\u06FF])/g,
+    wrapLtrClean
+  );
+  var parts = res.split(/(<bdi[^>]*>.*?<\/bdi>)/g);
+  for (var i = 0; i < parts.length; i++) {
+    if (i % 2 === 1) continue;
+    parts[i] = parts[i].replace(
+      /(?:(?:&lt;|&gt;|≤|≥|±)\s*)?[0-9]+(?:[\.\/\-–×][0-9]+)*\s*(?:mmHg|cmH2O|mEq\/[Ll]it|mEq\/[Ll]|mmol\/[Ll]|mg\/d[Ll]|mg\/[Ll]|mg\/day|mg\/week|mg\/wk|µg\/d[Ll]|μg\/d[Ll]|µg\/[Ll]|µg\/day|µg\/d|mcg\/[Ll]|ng\/m[Ll]\/h|ng\/d[Ll]\/h|ng\/m[Ll]|ng\/d[Ll]|ng\/[Ll]|pg\/m[Ll]|mIU\/[Ll]|mIU\/m[Ll]|mIu\/m[Ll]|mIu\/[Ll]|µIU\/m[Ll]|µU\/m[Ll]|µu\/m[Ll]|IU\/[Ll]|IU\/m[Ll]|U\/[Ll]|mOsm\/[Kk]g|mosmol\/kg|mOsm\/[Ll]|mosmol\/[Ll]|g\/d[Ll]|gr\/[Ll]|fL|\/mm³|\/mm3|kg\/m²|cm|mm|kg|m²|mg|mcg|µg|μg|ng|pg|mL|dL|\/min|%)(?![A-Za-z])(?:\s*\((?:NL|nl|Normal|N)[^)]*\))?/g,
+      wrapLtrClean
+    );
+  }
+  return parts.join('');
 }
 
 // Strictly renders ONLY explicit book-marked highlights specified in the HTML quiz/flashcard file (NO auto-detection!)
@@ -1213,18 +1268,23 @@ function formatHighlightableText(rawText, enableHighlight) {
   var bookMarks = [];
   function capture(_m, inner) {
     var tok = '\u0001BM' + bookMarks.length + '\u0002';
-    bookMarks.push(escapeHtml(inner));
+    bookMarks.push(isolateLtrSegment(escapeHtml(inner)));
     return tok;
   }
-  // Extract explicit markers from the HTML file: ==...==, <mark>...</mark>, or highlight <span>
+  // Extract explicit markers from the HTML file: ==...== (safe with single '='), <mark>...</mark>, or highlight <span>
   var staged = txt
-    .replace(/==([^=]+)==/g, capture)
+    .replace(/==((?:(?!==)[^\n])+?)==/g, capture)
     .replace(/<mark(?:\s+[^>]*)?>([\s\S]*?)<\/mark>/gi, capture)
     .replace(/<span\s+[^>]*class=["'][^"']*(?:kw-|hl|highlight|book)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi, capture);
-  var safe = escapeHtml(staged);
+  var escaped = escapeHtml(staged);
+  var segs = escaped.split(/(\u0001BM\d+\u0002)/g);
+  for (var sIdx = 0; sIdx < segs.length; sIdx++) {
+    if (sIdx % 2 === 0) segs[sIdx] = isolateLtrSegment(segs[sIdx]);
+  }
+  var safe = segs.join('');
   for (var i = 0; i < bookMarks.length; i++) {
     var rep = enableHighlight ? ('<mark class="kw-book">' + bookMarks[i] + '</mark>') : bookMarks[i];
-    safe = safe.replace('\u0001BM' + i + '\u0002', rep);
+    safe = safe.replace('\u0001BM' + i + '\u0002', function () { return rep; });
   }
   // Safely render **bold** after escapeHtml
   safe = safe.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
@@ -1299,7 +1359,7 @@ function buildQuestionGeminiPrompt(deck, q) {
     'لطفاً این سؤال را برایم کامل، روان، از پایه و با توضیح ریشه و معنای اصطلاحات تخصصی آموزش بده؛ انگار اولین بار است می‌خوانم.\n' +
     'حتماً همراه با متن:\n۱) یک تصویر/دیاگرام آموزشی مرتبط بیاور.\n۲) یک رمز یا Mnemonic کوتاه و به‌یادماندنی بساز.\n۳) شفاف بگو چرا گزینه صحیح درست است و چرا هرکدام از گزینه‌های دیگر غلط هستند.\n\n' +
     '📝 متن سؤال:\n' + stripExplicitHighlightMarkers(q.stem) +
-    (isSafeClinicalImageSrc(q.image) ? '\n🖼️ [این سؤال دارای تصویر بالینی/نوار قلب است]' : '') +
+    ((isSafeClinicalImageSrc(q.image) || isSafeClinicalImageSrc(q.explanationImage)) ? '\n🖼️ [این سؤال دارای تصویر بالینی/نوار قلب است]' : '') +
     '\n\nگزینه‌ها:\n' + optsTxt +
     '\n✅ پاسخ صحیح: گزینه ' + getOptionLabel(correctOpt, q.correct) + ' — ' + stripExplicitHighlightMarkers(correctOpt ? correctOpt.text : '') + wrongNote
   );
