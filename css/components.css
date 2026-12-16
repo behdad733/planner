@@ -2541,3 +2541,24 @@ html.light .rep-course-body {
   margin-bottom: 8px;
 }
 .rep-weak-row:last-child { margin-bottom: 0; }
+
+/* === v7.1.0 Patch: Multi-line QBank/Flashcard formatting & RTL-safe LTR lab isolation === */
+.q-stem,
+.opt-text,
+.opt-analysis,
+.tip-box,
+.summary-body,
+.tip-sheet-item,
+.fc-front-text,
+.fc-face-back,
+.q-media-caption,
+.img-lightbox-caption {
+  white-space: pre-line;
+}
+
+.ltr-val {
+  display: inline;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
