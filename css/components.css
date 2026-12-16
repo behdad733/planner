@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — UI Components & Layout (css/components.css)
+   Behdad Planner v7.1.0 — UI Components & Layout (css/components.css)
    Header, bottom dock, cards, buttons, quiz/flashcards, calendar, report, modals
    ===================================================================== */
 
@@ -2312,3 +2312,232 @@ html.light .abbr-pop-code { background: #e0f2fe; color: #0369a1; }
   border-top: 1px solid rgba(148, 163, 184, 0.2);
   line-height: 1.7;
 }
+
+/* === v7.1 Stage 3: Leech Badge, Multi-Chapter Divider, Single-Q Nav & Course Quick Bar === */
+.badge-leech {
+  background: rgba(249, 115, 22, 0.18);
+  border: 1px solid rgba(251, 146, 60, 0.52);
+  color: #fdba74;
+}
+html.light .badge-leech {
+  background: #fff7ed;
+  border-color: #fb923c;
+  color: #c2410c;
+}
+.multi-ch-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0 8px 0;
+}
+.multi-ch-divider span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: #c4b5fd;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+html.light .multi-ch-divider span {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #5b21b6;
+}
+.single-q-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-main);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.single-q-counter {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text-strong);
+}
+.course-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* === v7.1 Stage 4: Course & Chapter Accordion Report === */
+.rep-course-acc {
+  border-radius: 15px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-inner);
+  margin-bottom: 8px;
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+.rep-course-acc.is-open {
+  border-color: rgba(167, 139, 250, 0.55);
+}
+.rep-course-head {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: right;
+}
+.rep-course-head:hover { background: var(--bg-hover); }
+.rep-course-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.rep-course-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.rep-course-titles {
+  min-width: 0;
+  flex: 1;
+}
+.rep-course-name {
+  font-size: 13.8px;
+  font-weight: 900;
+  color: var(--text-strong);
+  line-height: 1.4;
+}
+.rep-course-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.rep-course-right {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.rep-course-arrow {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 900;
+}
+.rep-acc-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.rep-acc-pill.acc-good {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+.rep-acc-pill.acc-mid {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fcd34d;
+}
+.rep-acc-pill.acc-weak {
+  background: rgba(244, 63, 94, 0.18);
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  color: #fda4af;
+}
+.rep-acc-pill.acc-none {
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: var(--text-muted);
+}
+html.light .rep-acc-pill.acc-good { background: #d1fae5; color: #047857; border-color: #34d399; }
+html.light .rep-acc-pill.acc-mid { background: #fef3c7; color: #b45309; border-color: #f59e0b; }
+html.light .rep-acc-pill.acc-weak { background: #ffe4e6; color: #be123c; border-color: #fb7185; }
+html.light .rep-acc-pill.acc-none { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+
+.rep-course-body {
+  padding: 10px 10px 8px 10px;
+  border-top: 1px dashed var(--border-strong);
+  background: rgba(0, 0, 0, 0.12);
+}
+html.light .rep-course-body {
+  background: rgba(15, 23, 42, 0.025);
+}
+.rep-ch-row {
+  border-radius: 13px;
+  border: 1px solid var(--border-main);
+  background: var(--bg-card);
+  padding: 10px 11px;
+  margin-bottom: 7px;
+  text-align: right;
+}
+.rep-ch-row:last-child { margin-bottom: 0; }
+.rep-ch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rep-ch-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text-strong);
+  line-height: 1.5;
+  flex: 1;
+  min-width: 0;
+}
+.rep-ch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+.rep-ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.rep-ch-actions .btn { flex: 1; min-width: 78px; }
+
+.rep-weak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-inner);
+  border: 1px solid var(--border-main);
+  margin-bottom: 8px;
+}
+.rep-weak-row:last-child { margin-bottom: 0; }
