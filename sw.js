@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behdad-planner-v7.1.0';
+const CACHE_NAME = 'behdad-planner-v7.1.0a';
 const ASSETS = [
   './',
   './index.html',
@@ -7,12 +7,12 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './css/theme.css?v=7.1.0',
-  './css/components.css?v=7.1.0',
+  './css/components.css?v=7.1.0a',
   './js/core.js?v=7.1.0',
   './js/icons.js?v=7.1.0',
   './js/dict.js?v=7.1.0',
   './js/sync.js?v=7.1.0',
-  './js/study.js?v=7.1.0',
+  './js/study.js?v=7.1.0a',
   './js/workout.js?v=7.1.0',
   './js/planner.js?v=7.1.0',
   './js/ui.js?v=7.1.0',
