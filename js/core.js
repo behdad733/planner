@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.4 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
+   Behdad Planner v7.1.0 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
    تاریخ شمسی، مدیریت state، ذخیره localStorage/IndexedDB، تایمر تمرکز و ابزارهای پایه
    ===================================================================== */
 'use strict';
@@ -254,6 +254,7 @@ function createDefaultState() {
     answersByDeck: {},
     starredByDeck: {},
     lastWrongByDeck: {},      // deckId -> [qId, ...] from previous completed round
+    wrongCountByDeck: {},     // deckId -> { qId: cumulativeWrongCount }
     everAnsweredByDeck: {},   // deckId -> { qId: true } persistent unique coverage
     deckPendingReset: {},     // deckId -> true when auto-completed and ready to reset on next review
     dailyCountsJ: {},         // '1405-09-01' -> number of questions answered that day
@@ -309,6 +310,7 @@ function createDefaultState() {
     archivedCourses: [],
     archivedItems: {},
     weeklyBasket: [],
+    weeklyBasketMode: 'all',
     dailyStatsByDayJ: {},
     progressUpdatedAt: 0,
     ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '' }
@@ -436,6 +438,20 @@ function migrateFromRaw(s) {
     answersByDeck: ansObj,
     starredByDeck: (s.starredByDeck && typeof s.starredByDeck === 'object') ? s.starredByDeck : {},
     lastWrongByDeck: (s.lastWrongByDeck && typeof s.lastWrongByDeck === 'object') ? s.lastWrongByDeck : {},
+    wrongCountByDeck: (function () {
+      var wMap = (s.wrongCountByDeck && typeof s.wrongCountByDeck === 'object') ? s.wrongCountByDeck : {};
+      var aq = (s.autoReviewQueue && typeof s.autoReviewQueue === 'object') ? s.autoReviewQueue : {};
+      var aqk = Object.keys(aq);
+      for (var wi = 0; wi < aqk.length; wi++) {
+        var aqi = aq[aqk[wi]];
+        if (aqi && aqi.kind === 'q' && aqi.deckId && aqi.itemId !== undefined) {
+          if (!wMap[aqi.deckId]) wMap[aqi.deckId] = {};
+          var wc = Number(aqi.wrongCount) || 1;
+          if ((wMap[aqi.deckId][aqi.itemId] || 0) < wc) wMap[aqi.deckId][aqi.itemId] = wc;
+        }
+      }
+      return wMap;
+    })(),
     everAnsweredByDeck: ever,
     deckPendingReset: (s.deckPendingReset && typeof s.deckPendingReset === 'object') ? s.deckPendingReset : {},
     dailyCountsJ: (s.dailyCountsJ && typeof s.dailyCountsJ === 'object') ? s.dailyCountsJ : {},
@@ -496,6 +512,7 @@ function migrateFromRaw(s) {
     archivedCourses: Array.isArray(s.archivedCourses) ? s.archivedCourses : [],
     archivedItems: (s.archivedItems && typeof s.archivedItems === 'object') ? s.archivedItems : {},
     weeklyBasket: Array.isArray(s.weeklyBasket) ? s.weeklyBasket : [],
+    weeklyBasketMode: s.weeklyBasketMode === 'hy' ? 'hy' : 'all',
     dailyStatsByDayJ: (s.dailyStatsByDayJ && typeof s.dailyStatsByDayJ === 'object') ? s.dailyStatsByDayJ : {},
     progressUpdatedAt: Number(s.progressUpdatedAt) || 0,
     lastBackupJ: s.lastBackupJ || '',
@@ -673,7 +690,9 @@ var v6Ui = {
   bulkMode: false,
   bulkSelected: {},
   pinnedFilterQIds: {},
-  pinnedFcIds: {}
+  pinnedFcIds: {},
+  singleQIdx: 0,
+  openReportCourses: {}
 };
 
 function updateFocusProgressBar(pct) {

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.0 — Cloud Sync, True-Merge & Vault Engine (js/sync.js)
+   Behdad Planner v7.1.0 — Cloud Sync, True-Merge & Vault Engine (js/sync.js)
    همگام‌سازی ابری گیت‌هاب (Gist)، ادغام هوشمند، Snapshot/Undo و Vault
    ===================================================================== */
 'use strict';
@@ -323,8 +323,8 @@ function buildProgressSyncPayload() {
   // Strictly EXCLUDE device-local settings (theme, context, workoutEquip, reportPeriod, settings, gate flags, lastBackupJ)
   return {
     backupType: 'progress_only',
-    version: '7.0.0',
-    app: 'BehdadPlanner_v7.0.0',
+    version: '7.1.0',
+    app: 'BehdadPlanner_v7.1.0',
     deviceId: getDeviceId(),
     updatedAt: Number(state.progressUpdatedAt) || Date.now(),
     exportedAt: new Date().toISOString(),
@@ -334,6 +334,8 @@ function buildProgressSyncPayload() {
       answersMetaByDeck: state.answersMetaByDeck || {},
       starredByDeck: state.starredByDeck || {},
       lastWrongByDeck: state.lastWrongByDeck || {},
+      wrongCountByDeck: state.wrongCountByDeck || {},
+      weeklyBasketMode: state.weeklyBasketMode || 'all',
       everAnsweredByDeck: state.everAnsweredByDeck || {},
       deckPendingReset: state.deckPendingReset || {},
       dailyCountsJ: state.dailyCountsJ || {},
@@ -604,6 +606,20 @@ function mergeProgressPayload(remoteParsed, skipSnapshot) {
   state.dailyTasks = mergeItemArraysById(state.dailyTasks, pr.dailyTasks, delMap, function (x) { return x.id; });
   state.exams = mergeItemArraysById(state.exams, pr.exams, delMap, function (x) { return x.id; });
   state.weeklyBasket = mergeItemArraysById(state.weeklyBasket, pr.weeklyBasket, delMap, function (x) { return x.id || (x.kind + '::' + x.refId); });
+  if (pr.weeklyBasketMode === 'hy' || pr.weeklyBasketMode === 'all') {
+    if (remoteTs > localTs) state.weeklyBasketMode = pr.weeklyBasketMode;
+  }
+  if (pr.wrongCountByDeck && typeof pr.wrongCountByDeck === 'object') {
+    var lWC = state.wrongCountByDeck || {};
+    Object.keys(pr.wrongCountByDeck).forEach(function (dk) {
+      if (!lWC[dk]) lWC[dk] = {};
+      var rSub = pr.wrongCountByDeck[dk] || {};
+      Object.keys(rSub).forEach(function (qk) {
+        lWC[dk][qk] = Math.max(Number(lWC[dk][qk]) || 0, Number(rSub[qk]) || 0);
+      });
+    });
+    state.wrongCountByDeck = lWC;
+  }
 
   var lDP = state.dayPlans || {}, rDP = pr.dayPlans || {};
   var dpDays = {};

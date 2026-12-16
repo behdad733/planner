@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.4 — Event Delegation & App Bootstrap (js/app.js)
+   Behdad Planner v7.1.0 — Event Delegation & App Bootstrap (js/app.js)
    مدیریت کلیک‌ها، ورودی‌ها، چرخه حیات و راه‌اندازی اپ (init)
    ===================================================================== */
 'use strict';
@@ -105,22 +105,24 @@ function bindEvents() {
   document.getElementById('htmlImportInput').addEventListener('change', function (e) {
     var files = e.target.files;
     if (!files || !files.length) return;
-    var totalFiles = files.length, doneCnt = 0, okCnt = 0, lastCourse = '', errMsgs = [];
+    var totalFiles = files.length, doneCnt = 0, okCnt = 0, lastCourse = '', lastCourseId = '', errMsgs = [];
     for (var i = 0; i < totalFiles; i++) {
       (function (file) {
         var reader = new FileReader();
         reader.onload = function (ev) {
           var res = importHtmlQuizFile(file.name, ev.target.result, pendingImportCourse);
-          if (res.ok) { okCnt++; lastCourse = res.courseTitle; }
+          if (res.ok) { okCnt++; lastCourse = res.courseTitle; lastCourseId = res.deck ? mapLegacyTrack(res.deck.track) : ''; }
           else errMsgs.push(res.error);
           doneCnt++;
           if (doneCnt === totalFiles) {
             closeAllModals();
             state.quizMode = 'qbank';
-            state.quizView = 'active';
+            if (lastCourseId) state.selectedQuizCourse = lastCourseId;
+            state.quizView = (okCnt > 1) ? 'chapters' : 'active';
             state.activeTab = 'quiz';
+            saveState();
             renderAll();
-            if (okCnt > 0) showToast('✅ ' + toFaDigits(okCnt) + ' آزمون به درس «' + lastCourse + '» اضافه شد!', 'success');
+            if (okCnt > 0) showToast('✅ ' + toFaDigits(okCnt) + ' آزمون به درس «' + lastCourse + '» اضافه و به ترتیب فصل مرتب شد!', 'success');
             if (errMsgs.length) showToast('❌ ' + errMsgs[0], 'error');
           }
         };
@@ -324,7 +326,7 @@ function handleAction(act, el) {
   if (act === 'open-qbank-deck') {
     var _dkId = el.getAttribute('data-deck');
     if (!checkConditionalGate(function () {
-      v6Ui.pinnedFilterQIds = {}; state.quizMode = 'qbank'; state.activeDeckId = _dkId; state.quizFilter = 'all'; state.quizView = 'active';
+      v6Ui.pinnedFilterQIds = {}; v6Ui.singleQIdx = 0; state.quizMode = 'qbank'; state.activeDeckId = _dkId; state.quizFilter = 'all'; state.quizView = 'active';
       pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0);
     })) return;
     return;
@@ -389,7 +391,7 @@ function handleAction(act, el) {
   }
   if (act === 'finish-bite-to-workout') {
     state.activeTab = 'next'; saveState(); renderAll();
-    showToast('🎉 لقمه تمام شد! حالا وقت ۱۰ دقیقه ورزش!', 'success'); window.scrollTo(0, 0); return;
+    showToast('🎉 آفرین! لقمه این نوبت کامل شد.', 'success'); window.scrollTo(0, 0); return;
   }
   if (act === 'ask-workout-photo') {
     sendPromptToGemini(buildWorkoutPhotoPrompt(el.getAttribute('data-exname') || 'تمرین دمبل'), '📸 پرامپت عکس باشگاه تیره کپی شد! در جمینای Paste کن.'); return;
@@ -430,7 +432,12 @@ function handleAction(act, el) {
     pendingImportCourse = document.getElementById('importCourseSel').value || 'auto';
     document.getElementById('htmlImportInput').click(); return;
   }
-  if (act === 'set-qfilter') { v6Ui.pinnedFilterQIds = {}; state.quizFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
+  if (act === 'set-qfilter') { v6Ui.pinnedFilterQIds = {}; v6Ui.singleQIdx = 0; state.quizFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
+  if (act === 'toggle-quiz-layout') { v6Ui.studyMenuOpen = false; v6Ui.singleQIdx = 0; var nl = toggleQuizLayoutPref(); renderTabQuiz(); showToast(nl === 'single' ? '📄 حالت نمایش: تک‌سؤالی' : '📜 حالت نمایش: لیست عمودی', 'info'); return; }
+  if (act === 'single-q-prev') { v6Ui.singleQIdx = Math.max(0, (v6Ui.singleQIdx || 0) - 1); renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'single-q-next') { v6Ui.singleQIdx = (v6Ui.singleQIdx || 0) + 1; renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'start-course-quick-review') { var _cqr = el.getAttribute('data-course'); checkConditionalGate(function () { launchCourseQuickReview(_cqr); }); return; }
+  if (act === 'start-leech-review') { var _lcr = el.getAttribute('data-course') || ''; checkConditionalGate(function () { launchLeechReview(_lcr); }); return; }
   if (act === 'start-fresh-round') { v6Ui.studyMenuOpen = false; 
     var fDk = getDeckById(el.getAttribute('data-deck'));
     if (!fDk) return;
@@ -467,15 +474,7 @@ function handleAction(act, el) {
       updateSubcatSRFor(dk, qObjSel.category, false);
     }
 
-    var isFreshToday = recordDailyAnswerStat('q::' + dId + '::' + qId, isCorrQ);
-    if (isFreshToday) {
-      state.qSinceLastWorkoutGate = (state.qSinceLastWorkoutGate || 0) + 1;
-      var mwChk = getTodayMicroWorkoutState();
-      if (state.settings && state.settings.gateStudyWorkout && !mwChk.isRest && mwChk.nextIdx !== -1 && state.qSinceLastWorkoutGate >= 10) {
-        state.pendingWorkoutGate = true;
-        state.qSinceLastWorkoutGate = 0;
-      }
-    }
+    recordDailyAnswerStat('q::' + dId + '::' + qId, isCorrQ);
     touchAutoStudy();
 
     // AUTO-COMPLETE when all questions of this deck are answered!
@@ -483,7 +482,7 @@ function handleAction(act, el) {
     if (stNow.answered >= stNow.total && !state.deckPendingReset[dk.id]) {
       commitDeckRound(dk, false, true);
       renderAll();
-      showToast('🎉 همه ' + toFaDigits(stNow.total) + ' سؤال تمام شد! فصل خودکار تیک خورد (دقت ' + toFaDigits(stNow.accuracy) + '٪) و مرور زیرمباحث در تقویم چیده شد.', 'success');
+      showToast('🎉 همه ' + toFaDigits(stNow.total) + ' سؤال تمام شد! فصل خودکار تیک خورد (دقت ' + toFaDigits(stNow.accuracy) + '٪) و غلط‌ها به صف مرور رفتند.', 'success');
       return;
     }
 
@@ -509,7 +508,7 @@ function handleAction(act, el) {
     updateSingleQuestionInDOM(dk, qId);
     if (hyCompletedNow) {
       var hyAccNow = Math.round((hyCorrectNow / hyTotalNow) * 100);
-      showToast('⚡ همه ' + toFaDigits(hyTotalNow) + ' سؤال شب امتحان تمام شد (دقت ' + toFaDigits(hyAccNow) + '٪)! از منوی ⋮ ← «ثبت دور» برای ثبت دور و آپدیت مرور زیرمباحث استفاده کن.', 'success');
+      showToast('⚡ همه ' + toFaDigits(hyTotalNow) + ' سؤال شب امتحان تمام شد (دقت ' + toFaDigits(hyAccNow) + '٪)!', 'success');
     }
     return;
   }
@@ -578,7 +577,7 @@ function handleAction(act, el) {
     if (!crDeck) return;
     commitDeckRound(crDeck, true, false);
     closeAllModals(); renderAll();
-    showToast('💾 دور ثبت شد! آمارت در «مرور و بدن» حفظ و مرور زیرمباحث چیده شد.', 'success'); return;
+    showToast('💾 دور ثبت شد و آمارت در کارنامه ذخیره شد.', 'success'); return;
   }
 
   // CUSTOM EXAMS ACTIONS
@@ -708,10 +707,7 @@ function handleAction(act, el) {
     fAns[gcId] = grd;
     recordFlashAnswerMeta(gdId, gcId, grd);
     if (state.flashFilter === 'unseen' || state.flashFilter === 'again') v6Ui.pinnedFcIds[gdId + '::' + gcId] = true;
-    recordDailyAnswerStat('fc::' + gdId + '::' + gcId, grd === 'known');
     touchAutoStudy();
-    recordAutoReviewOutcome('fc', gFD.id, gcId, grd === 'known');
-    updateFlashSRFor(gFD, false);
     var fstNow = computeFlashDeckStats(gFD);
     if (fstNow.answered >= fstNow.total && fstNow.total > 0 && !state.flashPendingReset[gFD.id]) {
       commitFlashRound(gFD, false);
@@ -863,6 +859,28 @@ function handleAction(act, el) {
     }
   }
 
+  if (act === 'toggle-day-plan-done') {
+    var tDate = el.getAttribute('data-date'), tPid = el.getAttribute('data-pid');
+    var tList = getDayPlanList(tDate);
+    for (var tpi = 0; tpi < tList.length; tpi++) {
+      if (tList[tpi].id === tPid) { tList[tpi].done = !tList[tpi].done; break; }
+    }
+    saveState(); renderAll(); return;
+  }
+  if (act === 'set-wb-mode') {
+    state.weeklyBasketMode = (el.getAttribute('data-mode') === 'hy') ? 'hy' : 'all';
+    mentalSkipIdx = 0;
+    saveState(); renderAll();
+    showToast(state.weeklyBasketMode === 'hy' ? '⚡ حالت سبد هفته: موج شب امتحان (واجب‌ها)' : '📚 حالت سبد هفته: کل سؤالات فصل‌های سبد', 'info');
+    return;
+  }
+  if (act === 'toggle-wb-mode') {
+    state.weeklyBasketMode = (state.weeklyBasketMode === 'hy') ? 'all' : 'hy';
+    mentalSkipIdx = 0;
+    saveState(); renderAll();
+    showToast(state.weeklyBasketMode === 'hy' ? '⚡ سبد هفته روی «موج شب امتحان» قرار گرفت.' : '📚 سبد هفته روی «کل سؤالات سبد» قرار گرفت.', 'info');
+    return;
+  }
   if (act === 'del-day-plan') {
     var dDate = el.getAttribute('data-date'), dPid = el.getAttribute('data-pid');
     markDeletedId(dPid);
@@ -876,10 +894,11 @@ function handleAction(act, el) {
   }
   if (act === 'jump-deck') {
     var jDkId = el.getAttribute('data-deck'), jDk = getDeckById(jDkId);
+    var jFilter = el.getAttribute('data-filter') || 'all';
     if (!jDk) return;
     checkConditionalGate(function () {
       if (state.deckPendingReset[jDk.id]) prepareFreshForReview(jDk, null, false);
-      state.quizMode = 'qbank'; state.activeDeckId = jDkId; state.quizFilter = 'all'; state.quizView = 'active';
+      state.quizMode = 'qbank'; state.activeDeckId = jDkId; state.quizFilter = jFilter; state.quizView = 'active';
       state.selectedQuizCourse = mapLegacyTrack(jDk.track); state.activeTab = 'quiz';
       pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
     });
@@ -898,6 +917,25 @@ function handleAction(act, el) {
   }
 
   // TAB 4
+  if (act === 'toggle-report-course') {
+    var rcId = el.getAttribute('data-course');
+    if (!v6Ui.openReportCourses) v6Ui.openReportCourses = {};
+    v6Ui.openReportCourses[rcId] = !v6Ui.openReportCourses[rcId];
+    renderTabReview(); return;
+  }
+  if (act === 'jump-deck-wrong') {
+    var jwId = el.getAttribute('data-deck'), jwDk = getDeckById(jwId);
+    if (!jwDk) return;
+    var jwSt = computeDeckStats(jwDk);
+    var jwFilter = jwSt.wrong > 0 ? 'wrong' : (getDeckLastWrong(jwId).length > 0 ? 'prev_wrong' : 'all');
+    checkConditionalGate(function () {
+      v6Ui.pinnedFilterQIds = {}; v6Ui.singleQIdx = 0;
+      state.quizMode = 'qbank'; state.activeDeckId = jwId; state.quizFilter = jwFilter; state.quizView = 'active';
+      state.selectedQuizCourse = mapLegacyTrack(jwDk.track); state.activeTab = 'quiz';
+      pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+    });
+    return;
+  }
   if (act === 'set-sr-filter') { state.srFilter = el.getAttribute('data-val'); saveState(); renderTabReview(); return; }
   if (act === 'del-round') { var rIdxD = Number(el.getAttribute('data-idx')); var rDelObj = state.roundHistory[rIdxD]; if (rDelObj) markDeletedId(getRoundStableId(rDelObj)); state.roundHistory.splice(rIdxD, 1); saveState(); renderTabReview(); return; }
   if (act === 'export-light-backup') {
@@ -913,7 +951,7 @@ function handleAction(act, el) {
   if (act === 'export-backup') {
     state.lastBackupJ = getTodayJStr();
     saveState();
-    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.0.4', app: 'BehdadPlanner_v7.0.4', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.1.0', app: 'BehdadPlanner_v7.1.0', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
     if (state.activeTab === 'review') renderTabReview();
     showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
   }
@@ -1128,12 +1166,7 @@ function handleAction(act, el) {
     var lbS = state.lastBackupJ || '';
     var bHint = document.getElementById('settingsBackupHint');
     if (bHint) bHint.textContent = lbS ? ('آخرین بکاپ ثبت‌شده: ' + formatJPretty(lbS)) : 'هنوز بکاپ کامل دانلود نشده است.';
-    var gBtn = document.getElementById('gateStudyWorkoutBtn');
-    if (gBtn) {
-      var isOn = state.settings && state.settings.gateStudyWorkout;
-      gBtn.textContent = isOn ? '✓ روشن' : 'خاموش';
-      gBtn.className = 'btn btn-xs ' + (isOn ? 'btn-emerald' : 'btn-neutral');
-    }
+
     updateCloudSyncSettingsUI();
     document.getElementById('settingsModal').classList.remove('is-hidden');
     return;
@@ -1183,7 +1216,7 @@ function handleAction(act, el) {
       if (state.dailyTasks[dti].id === tid) {
         state.dailyTasks[dti].done = !state.dailyTasks[dti].done;
         state.dailyTasks[dti].updatedAt = Date.now();
-        if (state.dailyTasks[dti].done) addRewardCredit(15);
+        
         break;
       }
     }
@@ -1198,12 +1231,12 @@ function handleAction(act, el) {
   if (act === 'gate-complete-task') {
     var gtid = el.getAttribute('data-tid');
     for (var gti = 0; gti < (state.dailyTasks || []).length; gti++) {
-      if (state.dailyTasks[gti].id === gtid) { state.dailyTasks[gti].done = true; state.dailyTasks[gti].updatedAt = Date.now(); addRewardCredit(15); break; }
+      if (state.dailyTasks[gti].id === gtid) { state.dailyTasks[gti].done = true; state.dailyTasks[gti].updatedAt = Date.now(); break; }
     }
     saveState(); closeAllModals();
     var cbT = v6Ui.pendingGateAction; v6Ui.pendingGateAction = null;
     if (typeof cbT === 'function') cbT(); else renderAll();
-    showToast('✓ عالی! کار واجب ثبت شد (+۱۵ دقیقه اعتبار تفریح).', 'success'); return;
+    showToast('✓ عالی! کار واجب انجام شد.', 'success'); return;
   }
   if (act === 'gate-postpone-task') {
     var ptid = el.getAttribute('data-tid'), tmrwJ = addDaysJ(getTodayJStr(), 1);
@@ -1257,16 +1290,10 @@ function handleAction(act, el) {
   if (act === 'open-weekly-goal-modal') { openWeeklyGoalModal(); return; }
   if (act === 'save-weekly-goal') {
     var sh = Math.max(1, Number(document.getElementById('wgStudyHoursInp').value) || 10);
-    var wdCnt = Math.max(1, Math.min(7, Number(document.getElementById('wgWorkDaysInp').value) || 4));
     var rwTxt = (document.getElementById('wgRewardInp').value || '').trim();
-    state.weeklyGoal = { studyHours: sh, workDays: wdCnt, rewardText: rwTxt, confirmedWeekJ: getCurrentWeekDatesJ()[0] };
-    var sels = document.querySelectorAll('.wg-split-sel');
-    if (!state.weeklyWorkoutPlan) state.weeklyWorkoutPlan = {};
-    for (var si = 0; si < sels.length; si++) {
-      state.weeklyWorkoutPlan[Number(sels[si].getAttribute('data-wd'))] = sels[si].value;
-    }
+    state.weeklyGoal = { studyHours: sh, workDays: (state.weeklyGoal && state.weeklyGoal.workDays) || 4, rewardText: rwTxt, confirmedWeekJ: getCurrentWeekDatesJ()[0] };
     saveState(); closeAllModals(); renderAll();
-    showToast('🎯 هدف هفتگی و تقسیم ورزشی ثبت شد!', 'success'); return;
+    showToast('🎯 هدف مطالعه هفتگی ثبت شد!', 'success'); return;
   }
   if (act === 'start-auto-review') { var _incAll = el.getAttribute('data-all') === '1'; checkConditionalGate(function () { launchAutoReviewSession(_incAll); }); return; }
   if (act === 'clear-auto-review') { state.autoReviewQueue = {}; state.autoReviewClearedAt = getMonotonicSyncTs(); saveState(); renderAll(); showToast('صف مرور خودکار پاکسازی شد.', 'info'); return; }

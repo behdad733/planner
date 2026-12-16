@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.4 — UI Renderers & Modals (js/ui.js)
+   Behdad Planner v7.1.0 — UI Renderers & Modals (js/ui.js)
    رندر ۴ تب اصلی (امروز، آکادمی، تقویم، کارنامه)، نمودارها و مودال‌ها
    ===================================================================== */
 'use strict';
@@ -30,7 +30,12 @@ function renderWeeklyBasketPickerList() {
     if (bi.kind !== 'manual') inBasketMap[bi.kind + '::' + bi.refId] = true;
   }
   var rowsHtml = '';
-  var decks = getAllDecks();
+  var decks = getAllDecks().slice();
+  decks.sort(function (a, b) {
+    var ca = mapLegacyTrack(a.track), cb = mapLegacyTrack(b.track);
+    if (ca !== cb) return ca < cb ? -1 : 1;
+    return compareDecksByChapter(a, b);
+  });
   for (var i = 0; i < decks.length; i++) {
     var d = decks[i], cid = mapLegacyTrack(d.track);
     if (isItemArchived(d.id, cid)) continue;
@@ -45,62 +50,16 @@ function renderWeeklyBasketPickerList() {
         '<span class="badge badge-violet">کیوبی</span>' +
       '</div>';
   }
-  var guides = getAllGuides();
-  for (var g = 0; g < guides.length; g++) {
-    var gd = guides[g], gcid = mapLegacyTrack(gd.course);
-    if (isItemArchived(gd.id, gcid)) continue;
-    if (filterC !== 'all' && gcid !== filterC) continue;
-    var gKey = 'guide::' + gd.id, gPicked = Boolean(inBasketMap[gKey]);
-    rowsHtml +=
-      '<div class="basket-pick-item' + (gPicked ? ' picked' : '') + '" data-action="toggle-basket-ref" data-kind="guide" data-refid="' + escapeHtml(gd.id) + '" data-course="' + gcid + '">' +
-        '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
-          '<span class="bulk-chk-pill" style="margin:0;' + (gPicked ? 'background:#d97706;border-color:#fbbf24;' : '') + '">' + (gPicked ? '✓' : '') + '</span>' +
-          '<span style="font-weight:800;color:var(--text-strong);">' + escapeHtml(gd.shortTitle || gd.title) + '</span>' +
-        '</div>' +
-        '<span class="badge badge-review">جزوه</span>' +
-      '</div>';
-  }
-  var fDecks = getAllFlashDecks();
-  for (var f = 0; f < fDecks.length; f++) {
-    var fd = fDecks[f], fcid = mapLegacyTrack(fd.course);
-    if (isItemArchived(fd.id, fcid)) continue;
-    if (filterC !== 'all' && fcid !== filterC) continue;
-    var fKey = 'flashcard::' + fd.id, fPicked = Boolean(inBasketMap[fKey]);
-    rowsHtml +=
-      '<div class="basket-pick-item' + (fPicked ? ' picked' : '') + '" data-action="toggle-basket-ref" data-kind="flashcard" data-refid="' + escapeHtml(fd.id) + '" data-course="' + fcid + '">' +
-        '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
-          '<span class="bulk-chk-pill" style="margin:0;' + (fPicked ? 'background:#059669;border-color:#34d399;' : '') + '">' + (fPicked ? '✓' : '') + '</span>' +
-          '<span style="font-weight:800;color:var(--text-strong);">' + escapeHtml(fd.shortTitle || fd.title) + '</span>' +
-        '</div>' +
-        '<span class="badge badge-master">فلش‌کارت</span>' +
-      '</div>';
-  }
+
   listBox.innerHTML = rowsHtml || '<div style="text-align:center;padding:16px;font-size:12px;color:var(--text-muted);">محتوای فعالی در این درس یافت نشد.</div>';
 }
 
 function openWeeklyGoalModal() {
   var prop = computeSmartWeeklyProposal();
-  var wg = state.weeklyGoal || { studyHours: prop.studyHours, workDays: 4, rewardText: '' };
-  document.getElementById('wgAlgoNote').textContent = prop.note + ' (پیشنهاد الگوریتم: ' + toFaDigits(prop.studyHours) + ' ساعت مطالعه + ' + toFaDigits(prop.workDays) + ' روز ورزش)';
+  var wg = state.weeklyGoal || { studyHours: prop.studyHours, rewardText: '' };
+  document.getElementById('wgAlgoNote').textContent = prop.note + ' (پیشنهاد هوشمند: ' + toFaDigits(prop.studyHours) + ' ساعت مطالعه در هفته)';
   document.getElementById('wgStudyHoursInp').value = wg.studyHours || prop.studyHours;
-  document.getElementById('wgWorkDaysInp').value = wg.workDays || 4;
   document.getElementById('wgRewardInp').value = wg.rewardText || '';
-
-  var splitOpts = Object.keys(SPLIT_META).map(function (k) {
-    return '<option value="' + k + '">' + SPLIT_META[k].icon + ' ' + SPLIT_META[k].title + '</option>';
-  }).join('');
-  var edHtml = '';
-  for (var d = 0; d < 7; d++) {
-    var curSp = (state.weeklyWorkoutPlan && state.weeklyWorkoutPlan[d]) || 'rest';
-    edHtml +=
-      '<div style="text-align:right;">' +
-        '<div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:2px;">' + JALALI_WEEKDAYS[d] + '</div>' +
-        '<select class="field-sel wg-split-sel" data-wd="' + d + '" style="padding:6px 8px;font-size:11.5px;">' +
-          splitOpts.replace('value="' + curSp + '"', 'value="' + curSp + '" selected') +
-        '</select>' +
-      '</div>';
-  }
-  document.getElementById('wgSplitEditor').innerHTML = edHtml;
   document.getElementById('weeklyGoalModal').classList.remove('is-hidden');
 }
 
@@ -129,14 +88,12 @@ function build30DayHeatmapHTML() {
   var today = getTodayJStr();
   var palId = getHeatmapPalette();
   var pal = HM_PALETTES[palId] || HM_PALETTES.rings;
-  var workSet = {};
-  for (var w = 0; w < state.workouts.length; w++) workSet[state.workouts[w].dateJ] = true;
   var studySet = {};
   var dKeys = Object.keys(state.dailyCountsJ || {});
   for (var i = 0; i < dKeys.length; i++) if ((state.dailyCountsJ[dKeys[i]] || 0) > 0) studySet[dKeys[i]] = state.dailyCountsJ[dKeys[i]];
   for (var r = 0; r < state.roundHistory.length; r++) {
     var rh = state.roundHistory[r];
-    if (rh && rh.dateJ) studySet[rh.dateJ] = (studySet[rh.dateJ] || 0) + (rh.correct || 0) + (rh.wrong || 0);
+    if (rh && rh.dateJ && !studySet[rh.dateJ]) studySet[rh.dateJ] = (rh.correct || 0) + (rh.wrong || 0);
   }
 
   var cells = '';
@@ -144,13 +101,15 @@ function build30DayHeatmapHTML() {
     var dStr = addDaysJ(today, offset);
     var p = parseJStr(dStr);
     var minsVal = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[dStr]) || 0;
-    var hasS = Boolean(studySet[dStr]) || minsVal > 0;
-    var hasW = Boolean(workSet[dStr]);
-    var cls = 'hm-cell' + (hasS && hasW ? ' hm-both' : (hasS ? ' hm-study' : (hasW ? ' hm-work' : ''))) + (offset === 0 ? ' hm-today' : '');
+    var qVal = studySet[dStr] || 0;
+    var levelCls = '';
+    if (qVal >= 35 || minsVal >= 90) levelCls = ' hm-both';
+    else if (qVal >= 15 || minsVal >= 30) levelCls = ' hm-study';
+    else if (qVal > 0 || minsVal > 0) levelCls = ' hm-work';
+    var cls = 'hm-cell' + levelCls + (offset === 0 ? ' hm-today' : '');
     var ttl = formatJPretty(dStr)
-      + (studySet[dStr] ? ' • ' + toFaDigits(studySet[dStr]) + ' تست/کارت' : '')
-      + (minsVal > 0 ? ' • ' + formatStudyMinutes(minsVal) : '')
-      + (hasW ? ' • ورزش ✓' : '');
+      + (qVal ? ' • ' + toFaDigits(qVal) + ' تست' : '')
+      + (minsVal > 0 ? ' • ' + formatStudyMinutes(minsVal) : '');
     cells += '<div class="' + cls + '" title="' + escapeHtml(ttl) + '">' + toFaDigits(p ? p.jd : '') + '</div>';
   }
   var palBtns = Object.keys(HM_PALETTES).map(function (pk) {
@@ -160,9 +119,9 @@ function build30DayHeatmapHTML() {
     '<div class="hm-wrap hm-pal-' + palId + '">' +
       '<div class="heatmap-grid">' + cells + '</div>' +
       '<div class="hm-legend">' +
-        '<span><i class="hm-dot" style="background:' + pal.both + ';"></i>درس + ورزش</span>' +
-        '<span><i class="hm-dot" style="background:' + pal.study + ';"></i>فقط درس</span>' +
-        '<span><i class="hm-dot" style="background:' + pal.work + ';"></i>فقط ورزش</span>' +
+        '<span><i class="hm-dot" style="background:' + pal.both + ';"></i>عالی</span>' +
+        '<span><i class="hm-dot" style="background:' + pal.study + ';"></i>خوب</span>' +
+        '<span><i class="hm-dot" style="background:' + pal.work + ';"></i>سبک</span>' +
         '<span><i class="hm-dot" style="background:var(--bg-inner);border:1px solid var(--border-main);"></i>خالی</span>' +
       '</div>' +
       '<div class="hm-pal-bar">' + palBtns + '</div>' +
@@ -256,6 +215,38 @@ function renderHeaderAndCountdowns() {
 }
 
 /* ---------- TAB 1: MINIMAL NEXT STEP DASHBOARD ---------- */
+function buildTodayQuotaStripHTML(dueReviewCount) {
+  var bq = computeWeeklyBasketQuota();
+  if (!bq.hasBasket) {
+    return (
+      '<div class="v5-card" style="padding:12px 14px;">' +
+        '<div style="font-size:12.5px;font-weight:800;color:var(--text-soft);margin-bottom:8px;">🧺 سبد مطالعه این هفته خالی است — فصل‌های این هفته را انتخاب کن تا سهمیه روزانه تست محاسبه شود.</div>' +
+        '<button type="button" class="btn btn-primary btn-xs" data-action="open-weekly-basket-modal">➕ انتخاب فصل‌های این هفته</button>' +
+      '</div>'
+    );
+  }
+  var modeLabel = bq.mode === 'hy' ? '⚡ موج شب امتحان' : '📚 کل سبد';
+  var quotaDone = bq.dailyQuota > 0 && bq.remainingToday === 0;
+  var headTxt = bq.remainingTarget === 0
+    ? '🎉 همه تست‌های سبد این هفته تمام شد!'
+    : (quotaDone
+      ? ('✓ سهمیه امروز کامل شد (' + toFaDigits(bq.doneToday) + '/' + toFaDigits(bq.dailyQuota) + ' تست)')
+      : ('🎯 سهمیه امروز: ' + toFaDigits(bq.doneToday) + ' از ' + toFaDigits(bq.dailyQuota) + ' تست جدید' + (dueReviewCount > 0 ? (' + ' + toFaDigits(dueReviewCount) + ' مرور') : '')));
+  return (
+    '<div class="v5-card" style="padding:12px 14px;' + (quotaDone || bq.remainingTarget === 0 ? 'border-color:rgba(52,211,153,0.55);' : '') + '">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<span style="font-size:13px;font-weight:900;color:var(--text-strong);">' + headTxt + '</span>' +
+        '<button type="button" class="badge ' + (bq.mode === 'hy' ? 'badge-hy' : 'badge-violet') + '" style="cursor:pointer;border:none;" data-action="toggle-wb-mode" title="تغییر بین موج شب امتحان و کل سبد">' + modeLabel + ' ⇄</button>' +
+      '</div>' +
+      '<div class="pace-gauge-bar" style="height:7px;margin:4px 0 6px 0;"><div class="pace-gauge-fill" style="width:' + bq.todayPct + '%;"></div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--text-muted);">' +
+        '<span>کل سبد هفته: ' + toFaDigits(bq.answeredTarget) + '/' + toFaDigits(bq.totalTarget) + ' (' + toFaDigits(bq.weekPct) + '٪)</span>' +
+        '<span>' + toFaDigits(bq.daysLeftInWeek) + ' روز تا پایان هفته</span>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
 function renderTabNext() {
   var container = document.getElementById('tab-next');
   var today = getTodayJStr();
@@ -263,25 +254,20 @@ function renderTabNext() {
   var suggestions = buildMentalSuggestions();
   if (!suggestions.length) {
     var fallbackD = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); })[0];
-    var fallbackF = getAllFlashDecks().filter(function (f) { return !isItemArchived(f.id, f.course); })[0];
-    var fallbackG = getAllGuides().filter(function (g) { return !isItemArchived(g.id, g.course); })[0];
     if (fallbackD) suggestions.push({ type: 'chapter_bite', deck: fallbackD, qIds: fallbackD.questions.map(function (q) { return q.id; }), title: fallbackD.shortTitle });
-    else if (fallbackF) suggestions.push({ type: 'flash_bite', fDeck: fallbackF, title: 'دوره فلش‌کارت: ' + fallbackF.shortTitle });
-    else if (fallbackG) suggestions.push({ type: 'guide_bite', guide: fallbackG, title: '📖 مطالعه جزوه: ' + fallbackG.shortTitle });
   }
-  var sug = suggestions.length ? suggestions[mentalSkipIdx % suggestions.length] : { type: 'empty', title: 'همه دروس فعلی تکمیل یا بایگانی شده‌اند — از آکادمی درس جدید اضافه یا بازگردانی کن' };
+  var sug = suggestions.length ? suggestions[mentalSkipIdx % suggestions.length] : { type: 'empty', title: 'فصل فعالی در کیوبی نیست — از آکادمی فایل آزمون HTML اضافه کن' };
 
   var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[today]) || 0;
   var longestToday = (state.longestSessionByDayJ && state.longestSessionByDayJ[today]) || 0;
   var studyTaskPct = computeTodayStudyTaskRingPct();
-  var mw = getTodayMicroWorkoutState();
   var taskStatus = getTodayTasksStatus();
+  var autoQ = getAutoReviewQueueStats();
+  var cappedDueT1 = Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
 
-  // Dual Concentric Apple Watch Rings SVG math
+  // Single Clean Study Progress Ring
   var rOut = 66, cOut = 2 * Math.PI * rOut;
   var offOut = (cOut - (studyTaskPct / 100) * cOut).toFixed(2);
-  var rIn = 49, cIn = 2 * Math.PI * rIn;
-  var offIn = (cIn - (mw.pct / 100) * cIn).toFixed(2);
 
   var locNames = { hospital: '🏥 بیمارستان', desk: '🪑 پشت میز', lying: '🛋️ درازکش' };
   var engNames = { low: '🔋 کم‌انرژی', medium: '⚡ متوسط', high: '🔥 پرانرژی' };
@@ -305,10 +291,9 @@ function renderTabNext() {
       '</div>';
   }
 
-  // Priority Time-Aware Daily Tasks (rises ABOVE Study Bite when within 1 hour of scheduled time!)
   var priorityTasksHtml = '';
   if (taskStatus.priorityNow.length) {
-    var pRows = taskStatus.priorityNow.map(function (item) {
+    priorityTasksHtml = taskStatus.priorityNow.map(function (item) {
       var tk = item.task;
       var remTxt = item.diffMins > 0
         ? ('⏰ ' + toFaDigits(item.diffMins) + ' دقیقه دیگر • ساعت ' + toFaDigits(tk.timeStr))
@@ -326,70 +311,6 @@ function renderTabNext() {
         '</div>'
       );
     }).join('');
-    priorityTasksHtml = pRows;
-  }
-
-  // Single-Card Micro-Workout Drawer (1 Bite at a Time synced with Study, expandable if desired!)
-  var physPanelHtml = '';
-  if (v6Ui.physOpen) {
-    var eqBar =
-      '<div class="eq-grid-3" style="margin-bottom:10px;">' +
-        '<button type="button" class="btn btn-sm' + (state.workoutEquip === 'bodyweight' ? ' btn-primary' : ' btn-neutral') + '" data-action="set-workout-equip" data-equip="bodyweight">وزن بدن</button>' +
-        '<button type="button" class="btn btn-sm' + (state.workoutEquip === 'band' ? ' btn-primary' : ' btn-neutral') + '" data-action="set-workout-equip" data-equip="band">کش ورزشی</button>' +
-        '<button type="button" class="btn btn-sm' + (state.workoutEquip === 'dumbbell' ? ' btn-primary' : ' btn-neutral') + '" data-action="set-workout-equip" data-equip="dumbbell">دمبل</button>' +
-      '</div>';
-
-    var blocksHtml = '';
-    if (mw.isRest) {
-      blocksHtml =
-        '<div class="bite-highlight">' +
-          '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:4px;">🌿 امروز روز استراحت ورزشی است</div>' +
-          '<div style="font-size:12px;color:var(--text-muted);">ریکاوری بخشی از رشد عضله است؛ اگر دوست داشتی یک کشش ۲ دقیقه‌ای سبک بزن.</div>' +
-        '</div>' +
-        '<button type="button" class="btn btn-neutral btn-sm" style="width:100%;" data-action="log-micro-stretch">۲ دقیقه کشش سبک گردن و کتف</button>';
-    } else if (mw.nextIdx === -1) {
-      blocksHtml =
-        '<div class="bite-highlight" style="border-color:rgba(52,211,153,0.55);">' +
-          '<div style="font-size:14.5px;font-weight:900;color:#6ee7b7;margin-bottom:4px;">✓ هر ۴ بسته ورزشی امروز کامل شد!</div>' +
-          '<div style="font-size:12px;color:var(--text-muted);">دمت گرم؛ سهمیه ورزشی امروزت ۱۰۰٪ پر شد.</div>' +
-        '</div>';
-    } else {
-      var curBlk = mw.blocks[mw.nextIdx];
-      blocksHtml =
-        '<div class="mw-block-row">' +
-          '<span class="badge badge-neutral">لقمه ورزشی الان • بسته ' + toFaDigits(mw.nextIdx + 1) + ' از ' + toFaDigits(mw.total) + '</span>' +
-          '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);margin-top:2px;">' + escapeHtml(curBlk.title) + '</div>' +
-          '<div style="font-size:12px;color:var(--text-muted);">' + escapeHtml(curBlk.desc) + '</div>' +
-          '<button type="button" class="btn btn-emerald btn-sm" style="min-width:150px;margin-top:3px;" data-action="toggle-mw-block" data-bidx="' + mw.nextIdx + '">✓ انجام شد (+۱۵د جایزه)</button>' +
-        '</div>';
-    }
-
-    var allBlocksHtml = '';
-    if (!mw.isRest && v6Ui.showAllMwBlocks) {
-      allBlocksHtml = '<div class="fade-in" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-main);">';
-      for (var bi = 0; bi < mw.blocks.length; bi++) {
-        var blk = mw.blocks[bi];
-        var isBlkDone = mw.doneIdxs.indexOf(bi) !== -1;
-        allBlocksHtml +=
-          '<div class="mw-block-row' + (isBlkDone ? ' done' : '') + '">' +
-            '<div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + toFaDigits(bi + 1) + ') ' + escapeHtml(blk.title) + '</div>' +
-            '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(blk.desc) + '</div>' +
-            '<button type="button" class="btn btn-xs ' + (isBlkDone ? 'btn-emerald' : 'btn-neutral') + '" style="min-width:110px;" data-action="toggle-mw-block" data-bidx="' + bi + '">' +
-              (isBlkDone ? '✓ انجام شد' : 'انجام شد') +
-            '</button>' +
-          '</div>';
-      }
-      allBlocksHtml += '</div>';
-    }
-
-    physPanelHtml =
-      '<div class="v6-drawer fade-in">' +
-        '<div style="font-size:14px;font-weight:900;color:var(--text-strong);margin-bottom:9px;">' + svgIcon('dumbbell', 'sz-16 ic-emerald') + ' ورزش امروز: ' + mw.meta.title + '</div>' +
-        (!mw.isRest ? eqBar : '') +
-        blocksHtml +
-        (!mw.isRest ? '<button type="button" class="btn btn-xs" style="margin-top:6px;opacity:0.85;" data-action="toggle-all-mw-blocks">' + (v6Ui.showAllMwBlocks ? '▲ بستن لیست کامل' : '▾ مشاهده کل ' + toFaDigits(mw.total) + ' بسته امروز') + '</button>' : '') +
-        allBlocksHtml +
-      '</div>';
   }
 
   var ctxDrawerHtml = '';
@@ -411,7 +332,6 @@ function renderTabNext() {
       '</div>';
   }
 
-  // Agenda Drawer (Daily Tasks + Auto Review Queue + Today's Plans)
   var agendaHtml = '';
   var agendaCnt = 0;
 
@@ -433,18 +353,16 @@ function renderTabNext() {
       '</div>';
   }
 
-  var autoQ = getAutoReviewQueueStats();
   if (autoQ.totalCount > 0) {
-    var cappedDueT1 = Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
     agendaCnt += (cappedDueT1 > 0 ? 1 : 0);
     agendaHtml +=
       '<div class="v5-list-row">' +
         '<div class="v5-list-row-info">' +
-          '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 صف مرور واحد غلط‌ها</div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 صف مرور سؤال‌به‌سؤال غلط‌ها</div>' +
           '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' +
             (cappedDueT1 > 0
-              ? (toFaDigits(cappedDueT1) + ' مورد سهمیه امروز' + (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? (' (از ' + toFaDigits(autoQ.dueCount) + ' سررسید)') : ''))
-              : (toFaDigits(autoQ.totalCount) + ' مورد در صف آینده')) +
+              ? (toFaDigits(cappedDueT1) + ' سؤال سهمیه امروز' + (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? (' (از ' + toFaDigits(autoQ.dueCount) + ' سررسید)') : ''))
+              : (toFaDigits(autoQ.totalCount) + ' سؤال در صف آینده')) +
           '</div>' +
         '</div>' +
         '<div class="v5-list-row-actions">' +
@@ -457,14 +375,16 @@ function renderTabNext() {
   for (var p = 0; p < tPlans.length; p++) {
     var pl = tPlans[p];
     if (pl.deckId && isItemArchived(pl.deckId, pl.course)) continue;
+    var plDone = isDayPlanDoneLive(pl);
     agendaCnt++;
     agendaHtml +=
       '<div class="v5-list-row">' +
         '<div class="v5-list-row-info">' +
-          '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);">📘 ' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
+          '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);' + (plDone ? 'text-decoration:line-through;opacity:0.65;' : '') + '">📘 ' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
         '</div>' +
         '<div class="v5-list-row-actions">' +
           (pl.deckId ? '<button type="button" class="btn btn-neutral btn-xs" data-action="' + (pl.catId ? 'jump-subcat' : 'jump-deck') + '" data-deck="' + escapeHtml(pl.deckId) + '"' + (pl.catId ? ' data-cat="' + escapeHtml(pl.catId) + '"' : '') + '>شروع</button>' : '') +
+          '<button type="button" class="btn btn-xs ' + (plDone ? 'btn-emerald' : 'btn-neutral') + '" data-action="toggle-day-plan-done" data-date="' + today + '" data-pid="' + escapeHtml(pl.id) + '">' + (plDone ? '✓ انجام شد' : 'تیک') + '</button>' +
           '<button type="button" class="btn btn-neutral btn-xs" data-action="del-day-plan" data-date="' + today + '" data-pid="' + escapeHtml(pl.id) + '">حذف</button>' +
         '</div>' +
       '</div>';
@@ -474,8 +394,7 @@ function renderTabNext() {
     agendaHtml = '<div style="text-align:center;padding:10px;font-size:12.5px;color:var(--text-muted);">موردی برای امروز ثبت نشده است.</div>';
   }
 
-  var workoutTileVal = mw.isRest ? 'استراحت' : (toFaDigits(mw.doneCount) + '/' + toFaDigits(mw.total) + ' بسته');
-  var workoutTileDone = !mw.isRest && mw.doneCount >= mw.total && mw.total > 0;
+  var reviewTileVal = cappedDueT1 > 0 ? (toFaDigits(cappedDueT1) + ' تست') : (autoQ.totalCount > 0 ? (toFaDigits(autoQ.totalCount) + ' آینده') : 'صفر ✓');
 
   container.innerHTML =
     '<div class="v6-hero-box">' +
@@ -491,26 +410,14 @@ function renderTabNext() {
               '<stop offset="0%" stop-color="#8b5cf6" />' +
               '<stop offset="100%" stop-color="#38bdf8" />' +
             '</linearGradient>' +
-            '<linearGradient id="v64InnerGrad" x1="0%" y1="0%" x2="100%" y2="100%">' +
-              '<stop offset="0%" stop-color="#10b981" />' +
-              '<stop offset="100%" stop-color="#2dd4bf" />' +
-            '</linearGradient>' +
           '</defs>' +
           '<circle cx="84" cy="84" r="' + rOut + '" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="11" />' +
           '<circle class="ring-transition" cx="84" cy="84" r="' + rOut + '" fill="none" stroke="url(#v64OuterGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="' + cOut.toFixed(2) + '" stroke-dashoffset="' + offOut + '" />' +
-          (!mw.isRest ? (
-            '<circle cx="84" cy="84" r="' + rIn + '" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="9" />' +
-            '<circle class="ring-transition" cx="84" cy="84" r="' + rIn + '" fill="none" stroke="url(#v64InnerGrad)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + cIn.toFixed(2) + '" stroke-dashoffset="' + offIn + '" />'
-          ) : '') +
         '</svg>' +
         '<div class="v6-ring-center">' +
-          '<div class="v64-ring-pct">' + toFaDigits(studyTaskPct) + '٪' + (!mw.isRest ? (' / ' + toFaDigits(mw.pct) + '٪') : '') + '</div>' +
+          '<div class="v64-ring-pct">' + toFaDigits(studyTaskPct) + '٪</div>' +
           '<div class="v6-ring-lbl">پیشرفت امروز</div>' +
         '</div>' +
-      '</div>' +
-      '<div class="v64-ring-legend">' +
-        '<span><i class="v64-leg-dot" style="background:#8b5cf6;"></i>درس و کارها</span>' +
-        (!mw.isRest ? '<span><i class="v64-leg-dot" style="background:#10b981;"></i>ورزش (' + mw.meta.title + ')</span>' : '<span><i class="v64-leg-dot" style="background:#64748b;"></i>روز استراحت ورزش</span>') +
       '</div>' +
     '</div>' +
 
@@ -525,15 +432,16 @@ function renderTabNext() {
         '<span class="v6-tile-val">' + formatStudyShort(longestToday) + '</span>' +
         '<span class="v6-tile-lbl">بیشترین تمرکز</span>' +
       '</button>' +
-      '<button type="button" class="v6-tile' + (workoutTileDone ? ' done-tile' : (v6Ui.physOpen ? ' active-tile' : '')) + '" data-action="toggle-phys-drawer">' +
-        '<span class="v6-tile-ic-wrap">' + svgIcon('dumbbell', 'sz-20 ic-emerald') + '</span>' +
-        '<span class="v6-tile-val">' + workoutTileVal + '</span>' +
-        '<span class="v6-tile-lbl">ورزش امروز</span>' +
+      '<button type="button" class="v6-tile' + (cappedDueT1 > 0 ? ' active-tile' : ' done-tile') + '" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '">' +
+        '<span class="v6-tile-ic-wrap">' + svgIcon('repeat', 'sz-20 ic-emerald') + '</span>' +
+        '<span class="v6-tile-val">' + reviewTileVal + '</span>' +
+        '<span class="v6-tile-lbl">مرور غلط‌ها</span>' +
       '</button>' +
     '</div>' +
 
     quickStudyHtml +
     priorityTasksHtml +
+    buildTodayQuotaStripHTML(cappedDueT1) +
 
     '<div class="v5-card">' +
       '<div class="v5-card-head" style="margin-bottom:10px;">' +
@@ -552,8 +460,6 @@ function renderTabNext() {
       '</div>' +
     '</div>' +
 
-    physPanelHtml +
-
     '<div class="v6-drawer">' +
       '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-agenda">' +
         '<span>' + svgIcon('list', 'sz-16 ic-cyan') + ' برنامه و کارهای امروز</span>' +
@@ -562,10 +468,9 @@ function renderTabNext() {
       '</button>' +
       (v6Ui.agendaOpen ? (
         '<div class="v6-drawer-body fade-in">' +
-          '<div class="eq-grid-3" style="max-width:400px;margin:0 auto 12px auto;">' +
+          '<div class="eq-grid-2" style="max-width:340px;margin:0 auto 12px auto;">' +
             '<button type="button" class="btn btn-neutral btn-xs" data-action="open-daily-task-modal" data-date="' + today + '">📌 کار مهم</button>' +
-            '<button type="button" class="btn btn-neutral btn-xs" data-action="open-add-topic" data-date="' + today + '">➕ مبحث</button>' +
-            '<button type="button" class="btn btn-neutral btn-xs" data-action="smart-catchup">بازتنظیم</button>' +
+            '<button type="button" class="btn btn-neutral btn-xs" data-action="open-add-topic" data-date="' + today + '">➕ مبحث امروز</button>' +
           '</div>' +
           agendaHtml +
         '</div>'
@@ -574,6 +479,34 @@ function renderTabNext() {
 }
 
 /* ---------- TAB 2: QUIZ ENGINE ---------- */
+function getActiveBiteEntries() {
+  var ab = state.activeBite;
+  if (!ab) return [];
+  var out = [];
+  if (Array.isArray(ab.items) && ab.items.length) {
+    for (var i = 0; i < ab.items.length; i++) {
+      var it = ab.items[i];
+      var dk = getDeckById(it.deckId);
+      if (!dk) continue;
+      for (var j = 0; j < dk.questions.length; j++) {
+        if (String(dk.questions[j].id) === String(it.qId)) {
+          out.push({ deck: dk, q: dk.questions[j] });
+          break;
+        }
+      }
+    }
+    return out;
+  }
+  var dkSingle = getDeckById(ab.deckId);
+  if (!dkSingle || !Array.isArray(ab.qIds)) return [];
+  var idMap = {};
+  for (var b = 0; b < ab.qIds.length; b++) idMap[ab.qIds[b]] = true;
+  for (var qi = 0; qi < dkSingle.questions.length; qi++) {
+    if (idMap[dkSingle.questions[qi].id]) out.push({ deck: dkSingle, q: dkSingle.questions[qi] });
+  }
+  return out;
+}
+
 function getFilteredQuestionsForDeck(deck) {
   var ans = getDeckAnswers(deck.id);
   var stars = getDeckStarred(deck.id);
@@ -581,7 +514,7 @@ function getFilteredQuestionsForDeck(deck) {
   var f = state.quizFilter;
   var res = [];
 
-  if (f === 'bite' && state.activeBite && state.activeBite.deckId === deck.id) {
+  if (f === 'bite' && state.activeBite && state.activeBite.deckId === deck.id && !state.activeBite.isMulti) {
     var idMap = {};
     for (var b = 0; b < state.activeBite.qIds.length; b++) idMap[state.activeBite.qIds[b]] = true;
     for (var i = 0; i < deck.questions.length; i++) if (idMap[deck.questions[i].id]) res.push(deck.questions[i]);
@@ -591,6 +524,7 @@ function getFilteredQuestionsForDeck(deck) {
     var q = deck.questions[j];
     if (f === 'all') res.push(q);
     else if (f === 'prev_wrong') { if (prevWrong.indexOf(q.id) !== -1) res.push(q); }
+    else if (f === 'leech') { if (isQuestionLeech(deck.id, q.id)) res.push(q); }
     else if (f === 'hy') { if (q.highYield) res.push(q); }
     else if (f === 'unanswered') { if (ans[q.id] === undefined || v6Ui.pinnedFilterQIds[deck.id + '::' + q.id]) res.push(q); }
     else if (f === 'wrong') { if ((ans[q.id] !== undefined && ans[q.id] !== q.correct) || v6Ui.pinnedFilterQIds[deck.id + '::' + q.id]) res.push(q); }
@@ -602,13 +536,18 @@ function getFilteredQuestionsForDeck(deck) {
 
 function buildQuizFilterPillsHTML(deck, s) {
   var stars = getDeckStarred(deck.id), prevWrong = getDeckLastWrong(deck.id);
-  var hyCount = 0;
-  for (var hq = 0; hq < deck.questions.length; hq++) if (deck.questions[hq].highYield) hyCount++;
+  var hyCount = 0, leechCount = 0;
+  for (var hq = 0; hq < deck.questions.length; hq++) {
+    if (deck.questions[hq].highYield) hyCount++;
+    if (isQuestionLeech(deck.id, deck.questions[hq].id)) leechCount++;
+  }
   var unansweredCnt = Math.max(0, s.total - s.answered);
-  var hasBite = state.activeBite && state.activeBite.deckId === deck.id;
+  var hasBite = Boolean(state.activeBite && (state.activeBite.deckId === deck.id || state.activeBite.isMulti));
+  var biteLen = hasBite ? (Array.isArray(state.activeBite.items) ? state.activeBite.items.length : (state.activeBite.qIds ? state.activeBite.qIds.length : 0)) : 0;
   var filterHtml = '';
-  if (hasBite) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">لقمه فعلی (' + toFaDigits(state.activeBite.qIds.length) + ')</button>';
+  if (hasBite && biteLen > 0) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">لقمه فعلی (' + toFaDigits(biteLen) + ')</button>';
   filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'all' ? ' active' : '') + '" data-action="set-qfilter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
+  if (leechCount > 0 || state.quizFilter === 'leech') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'leech' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="leech">🔥 تله‌ها (' + toFaDigits(leechCount) + ')</button>';
   if (prevWrong.length || state.quizFilter === 'prev_wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
   if (hyCount > 0 || state.quizFilter === 'hy') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'hy' ? ' active-hy' : '') + '" data-action="set-qfilter" data-filter="hy">⚡ واجب (' + toFaDigits(hyCount) + ')</button>';
   if (unansweredCnt > 0 || state.quizFilter === 'unanswered') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'unanswered' ? ' active' : '') + '" data-action="set-qfilter" data-filter="unanswered">بی‌پاسخ (' + toFaDigits(unansweredCnt) + ')</button>';
@@ -713,6 +652,7 @@ function buildQuestionCardHTML(deck, q) {
           '<span class="badge badge-violet">سؤال ' + toFaDigits(q.id) + '</span>' +
           '<span class="q-cat-pill" title="' + escapeHtml(catObj.title) + '">' + escapeHtml(catObj.title) + '</span>' +
           (q.highYield ? '<span class="badge badge-hy" title="نکته شب امتحان">⚡</span>' : '') +
+          (isQuestionLeech(deck.id, q.id) ? '<span class="badge badge-leech" title="تله پرتکرار (≥۲ بار غلط)">🔥 تله ×' + toFaDigits(getQuestionWrongCount(deck.id, q.id)) + '</span>' : '') +
         '</div>' +
         (isAns ? (
           '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
@@ -762,7 +702,7 @@ function renderTab2Home(container) {
               : (toFaDigits(autoQ.totalCount) + ' مورد در صف آینده')) +
           '</span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">تست‌های غلط و فلش‌کارت‌های «مرور دوباره» خودکار در بازه‌های ۱، ۳، ۷ و ۱۴ روزه با سقف آرام ۱۰ مورد در هر نوبت اینجا آماده می‌شوند.</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">تست‌های غلط و «نمی‌دانم» خودکار در بازه‌های ۱، ۳، ۷ و ۱۴ روزه با سقف آرام ۱۰ سؤال در هر نوبت اینجا آماده می‌شوند.</div>' +
         '<div class="eq-grid-2" style="max-width:360px;margin:0 auto;">' +
           '<button type="button" class="btn btn-danger btn-sm" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '">شروع مرور (' + toFaDigits(cappedStart) + ')</button>' +
           '<button type="button" class="btn btn-sm" data-action="clear-auto-review">پاکسازی صف</button>' +
@@ -770,7 +710,19 @@ function renderTab2Home(container) {
       '</div>';
   }
 
+  var allLeeches = getAllLeechEntries('');
   var urgentHtml = '';
+  if (allLeeches.length > 0) {
+    urgentHtml =
+      '<div class="v5-card" style="border-color:rgba(249,115,22,0.45);">' +
+        '<div class="v5-card-head" style="margin-bottom:6px;">' +
+          '<h3 class="v5-card-title">🔥 تله‌های پرتکرار (≥۲ بار غلط)</h3>' +
+          '<span class="badge badge-leech">' + toFaDigits(allLeeches.length) + ' سؤال</span>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">سؤالاتی که بیش از یک بار غلط زده‌ای یا «نمی‌دانم» زده‌ای — بیشترین بازدهی مرور در کمترین زمان.</div>' +
+        '<button type="button" class="btn btn-amber btn-sm" style="width:100%;max-width:260px;" data-action="start-leech-review" data-course="">🔥 شروع مرور تله‌ها</button>' +
+      '</div>';
+  }
 
   container.innerHTML =
     '<div class="hub-grid-3">' +
@@ -1093,7 +1045,16 @@ function renderTab2Chapters(container) {
     }
   } else {
     var allD = getAllDecks().filter(function (d) { return mapLegacyTrack(d.track) === cid; });
-    allD.sort(function (a, b) { return getDeckPriorityIndex(a.id) - getDeckPriorityIndex(b.id); });
+    allD.sort(compareDecksByChapter);
+    var activeCourseDecks = allD.filter(function (d) { return !isItemArchived(d.id, d.track); });
+    if (activeCourseDecks.length > 0) {
+      var cLeeches = getAllLeechEntries(cid);
+      listHtml +=
+        '<div class="course-quick-bar">' +
+          '<button type="button" class="btn btn-amber btn-sm" style="flex:1;" data-action="start-course-quick-review" data-course="' + cid + '">⚡ مرور سریع غلط‌ها و واجب‌های ' + escapeHtml(cInf.title) + '</button>' +
+          (cLeeches.length > 0 ? '<button type="button" class="btn btn-danger btn-sm" data-action="start-leech-review" data-course="' + cid + '">🔥 تله‌ها (' + toFaDigits(cLeeches.length) + ')</button>' : '') +
+        '</div>';
+    }
     if (!allD.length) {
       listHtml =
         '<div class="card" style="text-align:center;padding:24px;">' +
@@ -1108,9 +1069,11 @@ function renderTab2Chapters(container) {
         var accValQ = ds.accuracy !== null ? ds.accuracy : 0;
         var accColQ = ds.accuracy === null ? '#64748b' : (accValQ >= 80 ? '#10b981' : (accValQ >= 55 ? '#f59e0b' : '#fb7185'));
         var qArch = isItemArchived(d.id, null);
+        var hyQ = computeDeckHyStats(d);
         listHtml +=
           '<div class="chapter-pick-card' + (qArch ? ' is-archived-card' : '') + '" data-action="open-qbank-deck" data-deck="' + escapeHtml(d.id) + '">' +
             '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);">' + dotQ + ' ' + escapeHtml(d.shortTitle) + '</div>' +
+            (hyQ.total > 0 ? '<span class="badge badge-hy">⚡ شب امتحان: ' + toFaDigits(hyQ.answered) + '/' + toFaDigits(hyQ.total) + '</span>' : '') +
             (qArch ? '<span class="badge badge-neutral">بایگانی‌شده (خارج از مرور)</span>' : '') +
             '<div class="mini-donuts-row">' +
               buildMiniDonutHTML(covPctQ, toFaDigits(ds.answered) + '/' + toFaDigits(ds.total), 'حل‌شده', '#8b5cf6') +
@@ -1287,80 +1250,103 @@ function renderTabQuiz() {
   var cInfo = getCourseInfo(cId);
 
   var s = computeDeckStats(deck);
-  var stars = getDeckStarred(deck.id), prevWrong = getDeckLastWrong(deck.id);
-  var hyCount = 0;
-  for (var hq = 0; hq < deck.questions.length; hq++) if (deck.questions[hq].highYield) hyCount++;
   var isPendingReset = Boolean(state.deckPendingReset[deck.id]);
-  var unansweredCnt = Math.max(0, s.total - s.answered);
   var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
   var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
+  var layoutMode = getQuizLayoutPref(); // 'list' (default) | 'single'
 
-  // Smart single-row scrollable filters (hide zero-count filters unless active!)
-  var filterHtml = '';
-  var hasBite = state.activeBite && state.activeBite.deckId === deck.id;
-  if (hasBite) filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'bite' ? ' active-bite' : '') + '" data-action="set-qfilter" data-filter="bite">لقمه فعلی (' + toFaDigits(state.activeBite.qIds.length) + ')</button>';
-  filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'all' ? ' active' : '') + '" data-action="set-qfilter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
-  if (prevWrong.length || state.quizFilter === 'prev_wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
-  if (hyCount > 0 || state.quizFilter === 'hy') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'hy' ? ' active-hy' : '') + '" data-action="set-qfilter" data-filter="hy">⚡ واجب (' + toFaDigits(hyCount) + ')</button>';
-  if (unansweredCnt > 0 || state.quizFilter === 'unanswered') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'unanswered' ? ' active' : '') + '" data-action="set-qfilter" data-filter="unanswered">بی‌پاسخ (' + toFaDigits(unansweredCnt) + ')</button>';
-  if (s.wrong > 0 || state.quizFilter === 'wrong') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'wrong' ? ' active-wrong' : '') + '" data-action="set-qfilter" data-filter="wrong">اشتباهات (' + toFaDigits(s.wrong) + ')</button>';
-  if (stars.length > 0 || state.quizFilter === 'starred') filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === 'starred' ? ' active-star' : '') + '" data-action="set-qfilter" data-filter="starred">ستاره‌دار (' + toFaDigits(stars.length) + ')</button>';
-  for (var ci = 0; ci < deck.categories.length; ci++) {
-    var c = deck.categories[ci], cCnt = 0;
-    for (var qk = 0; qk < deck.questions.length; qk++) if (deck.questions[qk].category === c.id) cCnt++;
-    if (cCnt > 0 || state.quizFilter === c.id) {
-      filterHtml += '<button type="button" class="f-pill' + (state.quizFilter === c.id ? ' active' : '') + '" data-action="set-qfilter" data-filter="' + escapeHtml(c.id) + '">' + escapeHtml(c.title) + ' (' + toFaDigits(cCnt) + ')</button>';
-    }
+  var filterHtml = buildQuizFilterPillsHTML(deck, s);
+  var isBiteMode = Boolean(state.quizFilter === 'bite' && state.activeBite && (state.activeBite.deckId === deck.id || state.activeBite.isMulti));
+  var isMultiBite = Boolean(isBiteMode && state.activeBite.isMulti);
+
+  // Build uniform entries list: [{ deck, q }, ...]
+  var entries = [];
+  if (isBiteMode) {
+    entries = getActiveBiteEntries();
+  } else {
+    var filtered = getFilteredQuestionsForDeck(deck);
+    for (var fi = 0; fi < filtered.length; fi++) entries.push({ deck: deck, q: filtered[fi] });
   }
 
   var biteBannerHtml = '';
-  if (hasBite && state.quizFilter === 'bite') {
-    var ansB = getDeckAnswers(deck.id), doneB = 0, corrB = 0;
-    for (var bi = 0; bi < state.activeBite.qIds.length; bi++) {
-      var qidB = state.activeBite.qIds[bi];
-      if (ansB[qidB] !== undefined) {
+  var focusPctQ = covPct;
+  if (isBiteMode) {
+    var doneB = 0, corrB = 0;
+    for (var bi = 0; bi < entries.length; bi++) {
+      var bEnt = entries[bi];
+      var ansB = getDeckAnswers(bEnt.deck.id);
+      if (ansB[bEnt.q.id] !== undefined) {
         doneB++;
-        for (var qi3 = 0; qi3 < deck.questions.length; qi3++) if (deck.questions[qi3].id === qidB && ansB[qidB] === deck.questions[qi3].correct) corrB++;
+        if (ansB[bEnt.q.id] === bEnt.q.correct) corrB++;
       }
     }
-    var biteTotal = state.activeBite.qIds.length, biteFinished = doneB >= biteTotal && biteTotal > 0;
+    var biteTotal = entries.length, biteFinished = doneB >= biteTotal && biteTotal > 0;
+    focusPctQ = biteTotal > 0 ? Math.round((doneB / biteTotal) * 100) : 0;
     biteBannerHtml =
       '<div class="bite-progress-banner fade-in">' +
         '<div><div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(state.activeBite.label) + '</div>' +
-        '<div style="font-size:11.5px;color:var(--text-soft);">پیشرفت: ' + toFaDigits(doneB) + ' از ' + toFaDigits(biteTotal) + ' (درست: ' + toFaDigits(corrB) + ')</div></div>' +
+        '<div style="font-size:11.5px;color:var(--text-soft);">پیشرفت: ' + toFaDigits(doneB) + ' از ' + toFaDigits(biteTotal) + ' (درست: ' + toFaDigits(corrB) + ')' +
+          (state.activeBite.reason ? (' • ' + escapeHtml(state.activeBite.reason)) : '') +
+        '</div></div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">✓ لقمه تمام شد!</button>' : '') +
+          (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">✓ مرور تمام شد!</button>' : '') +
           '<button type="button" class="btn btn-sm" data-action="set-qfilter" data-filter="all">نمایش کل فصل</button>' +
         '</div>' +
       '</div>';
   }
 
-  var filtered = getFilteredQuestionsForDeck(deck);
   var qListHtml = '';
-  if (!filtered.length) {
+  if (!entries.length) {
     qListHtml = '<div class="card" style="text-align:center;padding:24px;"><div style="font-size:13px;color:var(--text-soft);margin-bottom:10px;">سؤالی در این فیلتر باقی نمانده است.</div><button type="button" class="btn btn-primary btn-sm" data-action="set-qfilter" data-filter="all">نمایش همه سؤالات</button></div>';
+  } else if (layoutMode === 'single') {
+    var idxS = Math.max(0, Math.min(entries.length - 1, v6Ui.singleQIdx || 0));
+    v6Ui.singleQIdx = idxS;
+    var curEnt = entries[idxS];
+    var singleChBadge = isMultiBite
+      ? '<div class="multi-ch-divider"><span>📖 ' + escapeHtml(curEnt.deck.shortTitle || curEnt.deck.title) + '</span></div>'
+      : '';
+    qListHtml =
+      singleChBadge +
+      buildQuestionCardHTML(curEnt.deck, curEnt.q) +
+      '<div class="single-q-nav">' +
+        '<button type="button" class="btn btn-neutral btn-sm" data-action="single-q-prev"' + (idxS <= 0 ? ' disabled' : '') + '>→ قبلی</button>' +
+        '<span class="single-q-counter">سؤال ' + toFaDigits(idxS + 1) + ' از ' + toFaDigits(entries.length) + '</span>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-action="single-q-next"' + (idxS >= entries.length - 1 ? ' disabled' : '') + '>بعدی ←</button>' +
+      '</div>';
   } else {
-    for (var qi = 0; qi < filtered.length; qi++) qListHtml += buildQuestionCardHTML(deck, filtered[qi]);
+    var lastDeckId = '';
+    for (var qi = 0; qi < entries.length; qi++) {
+      var ent = entries[qi];
+      if (isMultiBite && ent.deck.id !== lastDeckId) {
+        lastDeckId = ent.deck.id;
+        qListHtml += '<div class="multi-ch-divider"><span>📖 ' + escapeHtml(ent.deck.shortTitle || ent.deck.title) + '</span></div>';
+      }
+      qListHtml += buildQuestionCardHTML(ent.deck, ent.q);
+    }
   }
 
   var kwPrefQ = getKeywordHighlightPref();
   var kwActiveQ = shouldHighlightKeywords('qbank', deck);
   var kwLblQ = kwPrefQ === 'auto' ? ('خودکار (' + (kwActiveQ ? 'روشن' : 'خاموش در مرور') + ')') : (kwPrefQ === 'on' ? 'همیشه روشن' : 'خاموش');
+  var layoutLblQ = layoutMode === 'single' ? '📄 تک‌سؤالی (تغییر به لیست)' : '📜 لیست عمودی (تغییر به تک‌سؤالی)';
   var overflowMenuHtml = v6Ui.studyMenuOpen ? (
     '<div class="study-overflow-menu fade-in">' +
+      '<button type="button" class="btn btn-sm" data-action="toggle-quiz-layout">' + layoutLblQ + '</button>' +
       '<button type="button" class="btn btn-sm" data-action="cycle-kw-hl">🎨 هایلایت کتاب: ' + kwLblQ + '</button>' +
       '<button type="button" class="btn btn-amber btn-sm" data-action="open-tips" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('notes', 'sz-14 ic-amber') + ' نکات شب امتحان</button>' +
-      (s.answered > 0 && !isPendingReset ? '<button type="button" class="btn btn-emerald btn-sm" data-action="open-save-round" data-deck="' + escapeHtml(deck.id) + '">💾 ثبت دور</button>' : '') +
-      (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
-      (!deck.builtin ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف فصل</button>' : '') +
+      (s.answered > 0 && !isPendingReset && !isMultiBite ? '<button type="button" class="btn btn-emerald btn-sm" data-action="open-save-round" data-deck="' + escapeHtml(deck.id) + '">💾 ثبت دور</button>' : '') +
+      (isPendingReset && !isMultiBite ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
+      (!deck.builtin && !isMultiBite ? '<button type="button" class="btn btn-danger btn-sm" data-action="delete-custom-deck" data-deck="' + escapeHtml(deck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف فصل</button>' : '') +
     '</div>'
   ) : '';
+
+  var topTitleTxt = isMultiBite ? (state.activeBite.label || deck.shortTitle) : (deck.shortTitle || deck.title);
 
   container.innerHTML =
     '<div class="study-compact-bar">' +
       '<div class="study-top-row">' +
         '<button type="button" class="btn btn-xs" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + escapeHtml(cInfo.title) + '</button>' +
-        '<div class="study-top-title" title="' + escapeHtml(deck.title) + '">' + escapeHtml(deck.shortTitle || deck.title) + '</div>' +
+        '<div class="study-top-title" title="' + escapeHtml(topTitleTxt) + '">' + escapeHtml(topTitleTxt) + '</div>' +
         '<div class="study-top-actions">' +
           '<button type="button" class="btn study-font-btn" data-action="study-font-dec" title="کوچک‌تر کردن فونت" aria-label="کوچک‌تر کردن فونت">A-</button>' +
           '<button type="button" class="btn study-font-btn" data-action="study-font-inc" title="بزرگ‌تر کردن فونت" aria-label="بزرگ‌تر کردن فونت">A+</button>' +
@@ -1370,7 +1356,7 @@ function renderTabQuiz() {
         '</div>' +
       '</div>' +
       '<div class="study-prog-line">' +
-        '<div class="study-prog-track"><div id="studyCovBarFill" class="study-prog-fill fill-violet" style="width:' + covPct + '%;"></div></div>' +
+        '<div class="study-prog-track"><div id="studyCovBarFill" class="study-prog-fill fill-violet" style="width:' + focusPctQ + '%;"></div></div>' +
         '<div class="study-meta-inline">' +
           '<span id="studyAnsTxt">' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
           '<span>•</span>' +
@@ -1380,44 +1366,57 @@ function renderTabQuiz() {
           '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
         '</div>' +
       '</div>' +
-      (isPendingReset ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
+      (isPendingReset && !isMultiBite ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
       '<div id="studyFilterRow" class="filter-scroll-row">' + filterHtml + '</div>' +
     '</div>' +
     biteBannerHtml +
     '<div id="quizFeed">' + qListHtml + '</div>';
-  var focusPctQ = covPct;
-  if (hasBite && state.quizFilter === 'bite' && state.activeBite.qIds.length > 0) {
-    var ansFB = getDeckAnswers(deck.id), doneFB = 0;
-    for (var fbi = 0; fbi < state.activeBite.qIds.length; fbi++) if (ansFB[state.activeBite.qIds[fbi]] !== undefined) doneFB++;
-    focusPctQ = Math.round((doneFB / state.activeBite.qIds.length) * 100);
-  }
   updateFocusProgressBar(focusPctQ);
 }
 
 function buildWeeklyBasketCardHTML() {
   var basket = Array.isArray(state.weeklyBasket) ? state.weeklyBasket : [];
+  var bq = computeWeeklyBasketQuota();
   var validItems = [], doneCount = 0;
   for (var i = 0; i < basket.length; i++) {
     var it = basket[i];
+    if (!it || (it.kind !== 'deck' && it.kind !== 'manual')) continue;
     var st = getBasketItemLiveStatus(it);
     if (!st.exists || st.archived) continue;
     if (st.done) doneCount++;
     validItems.push({ item: it, st: st, origIdx: i });
   }
 
+  var paceBoxHtml = '';
+  if (bq.hasBasket) {
+    paceBoxHtml =
+      '<div style="background:var(--bg-inner);border:1px solid var(--border-main);border-radius:13px;padding:10px 12px;margin-bottom:10px;">' +
+        '<div class="eq-grid-2" style="margin-bottom:8px;">' +
+          '<button type="button" class="btn btn-xs ' + (bq.mode === 'hy' ? 'btn-amber' : 'btn-neutral') + '" data-action="set-wb-mode" data-mode="hy">⚡ موج شب امتحان</button>' +
+          '<button type="button" class="btn btn-xs ' + (bq.mode === 'all' ? 'btn-primary' : 'btn-neutral') + '" data-action="set-wb-mode" data-mode="all">📚 کل سؤالات سبد</button>' +
+        '</div>' +
+        '<div class="pace-gauge-bar" style="height:7px;"><div class="pace-gauge-fill" style="width:' + bq.weekPct + '%;"></div></div>' +
+        '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px;">' +
+          '<span class="pace-meta-pill">' + toFaDigits(bq.answeredTarget) + '/' + toFaDigits(bq.totalTarget) + ' تست (' + toFaDigits(bq.weekPct) + '٪)</span>' +
+          '<span class="pace-meta-pill" style="color:#67e8f9;">' +
+            (bq.remainingTarget === 0
+              ? '✓ تکمیل‌شده'
+              : ('سهمیه روزانه: ' + toFaDigits(bq.dailyQuota) + ' تست/روز (' + toFaDigits(bq.daysLeftInWeek) + ' روز مانده)')) +
+          '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
   var rowsHtml = '';
   if (!validItems.length) {
-    rowsHtml = '<div style="font-size:12px;color:var(--text-muted);padding:10px 6px;">سبد این هفته خالی است؛ ۳ تا ۵ فصل یا جزوه برای این هفته انتخاب کن تا بدون استرسِ تاریخِ ثابت، در اولویت «لقمه الان» قرار بگیرند.</div>';
+    rowsHtml = '<div style="font-size:12px;color:var(--text-muted);padding:10px 6px;">سبد این هفته خالی است؛ ۳ تا ۵ فصل کیوبی برای این هفته انتخاب کن تا بدون استرسِ تاریخِ ثابت، سهمیه روزانه تست محاسبه شود.</div>';
   } else {
     for (var j = 0; j < validItems.length; j++) {
       var entry = validItems[j], b = entry.item, st = entry.st;
       var startBtn = '';
       if (b.kind === 'deck') {
-        startBtn = '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="jump-deck" data-deck="' + escapeHtml(b.refId) + '">شروع</button>';
-      } else if (b.kind === 'flashcard') {
-        startBtn = '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(b.refId) + '" data-onlywrong="0">مرور</button>';
-      } else if (b.kind === 'guide') {
-        startBtn = '<button type="button" class="btn btn-amber btn-xs" style="flex:1;" data-action="open-guide" data-gid="' + escapeHtml(b.refId) + '">مطالعه</button>';
+        var filterAttr = (bq.mode === 'hy' && st.hyTotal > 0) ? ' data-filter="hy"' : '';
+        startBtn = '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="jump-deck" data-deck="' + escapeHtml(b.refId) + '"' + filterAttr + '>شروع' + (filterAttr ? ' ⚡' : '') + '</button>';
       }
       rowsHtml +=
         '<div class="basket-item-row' + (st.done ? ' done' : '') + '">' +
@@ -1442,6 +1441,7 @@ function buildWeeklyBasketCardHTML() {
           (doneCount > 0 ? '<button type="button" class="btn btn-xs" data-action="clear-done-basket">پاکسازی تکمیل‌شده‌ها</button>' : '') +
         '</div>' +
       '</div>' +
+      paceBoxHtml +
       rowsHtml +
     '</div>'
   );
@@ -1473,9 +1473,7 @@ function renderTabCalendar() {
     if (ev.exams.length) icons += '<span>🎯</span>';
     if (ev.dailyTasks.length) icons += '<span>📌</span>';
     if (ev.plans.length) icons += '<span>📘</span>';
-    if (ev.srDeckGroups.length || ev.flashReviews.length) icons += '<span>🔁</span>';
-    if (ev.workouts.length) icons += '<span>🏋️‍♂️</span>';
-    else if (ev.studyMins > 0 && diffDaysJ(today, dStr) < 0) icons += '<span>✓</span>';
+    if (ev.studyMins > 0 || ev.studyCount > 0) icons += '<span>✓</span>';
     cellsHtml +=
       '<div class="' + cls + '" data-action="select-cal-day" data-date="' + dStr + '">' +
         '<div class="cal-day-num" style="justify-content:center;"><span>' + toFaDigits(day) + '</span></div>' +
@@ -1507,61 +1505,34 @@ function renderTabCalendar() {
     }
   }
 
-  // 3) Grouped Reviews (Persian titles, 1 card per chapter)
-  if (selEv.srDeckGroups.length || selEv.flashReviews.length) {
-    selItemsHtml += '<div class="agenda-sec-lbl">مرورهای سررسید این روز</div>';
-    for (var ri = 0; ri < selEv.srDeckGroups.length; ri++) {
-      var grp = selEv.srDeckGroups[ri];
-      var subSummary = grp.catTitles.length === 1 ? grp.catTitles[0] : (toFaDigits(grp.catTitles.length) + ' زیرمبحث: ' + grp.catTitles.slice(0, 2).join('، ') + (grp.catTitles.length > 2 ? '…' : ''));
-      selItemsHtml +=
-        '<div class="agenda-item">' +
-          '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">🔁 ' + escapeHtml(grp.deckTitle) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--text-muted);">' + escapeHtml(grp.courseTitle) + ' • ' + escapeHtml(subSummary) + '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:340px;">' +
-            '<button type="button" class="btn btn-primary btn-xs" style="flex:1;min-width:90px;" data-action="start-review-subcat" data-deck="' + escapeHtml(grp.deckId) + '" data-cat="' + escapeHtml(grp.catIds[0]) + '">شروع مرور</button>' +
-            (grp.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="flex:1;min-width:80px;" data-action="start-review-wrong" data-deck="' + escapeHtml(grp.deckId) + '" data-cat="' + escapeHtml(grp.catIds[0]) + '">غلط‌ها (' + toFaDigits(grp.wrongCount) + ')</button>' : '') +
-            '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="dismiss-deck-review" data-deck="' + escapeHtml(grp.deckId) + '" title="خروج از صف مرور">× کنار گذاشتن</button>' +
-          '</div>' +
-        '</div>';
-    }
-    for (var fi = 0; fi < selEv.flashReviews.length; fi++) {
-      var frv = selEv.flashReviews[fi];
-      selItemsHtml +=
-        '<div class="agenda-item">' +
-          '<div style="font-size:13px;font-weight:800;">🔁 فلش‌کارت: ' + escapeHtml(frv.title) + '</div>' +
-          '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;width:100%;max-width:340px;">' +
-            '<button type="button" class="btn btn-emerald btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="0">مرور</button>' +
-            (frv.wrongCount ? '<button type="button" class="btn btn-danger btn-xs" style="flex:1;" data-action="start-flash-review" data-fdeck="' + escapeHtml(frv.fDeckId) + '" data-onlywrong="1">غلط‌ها</button>' : '') +
-            '<button type="button" class="btn btn-xs cal-dismiss-btn" data-action="toggle-archive-item" data-iid="' + escapeHtml(frv.fDeckId) + '">× کنار گذاشتن</button>' +
-          '</div>' +
-        '</div>';
-    }
-  }
+
 
   // 4) Explicitly added day plans (Manual user choices only!)
   if (selEv.plans.length) {
     selItemsHtml += '<div class="agenda-sec-lbl">مباحث ثبت‌شده برای این روز</div>';
     for (var pi = 0; pi < selEv.plans.length; pi++) {
       var pl = selEv.plans[pi];
+      var plCalDone = isDayPlanDoneLive(pl);
       selItemsHtml +=
         '<div class="agenda-item">' +
-          '<div style="font-size:13px;font-weight:800;">📘 ' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
-          '<div class="' + (pl.deckId ? 'eq-grid-2' : '') + '" style="max-width:240px;width:100%;">' +
-            (pl.deckId ? '<button type="button" class="btn btn-primary btn-xs" style="width:100%;" data-action="' + (pl.catId ? 'jump-subcat' : 'jump-deck') + '" data-deck="' + escapeHtml(pl.deckId) + '"' + (pl.catId ? ' data-cat="' + escapeHtml(pl.catId) + '"' : '') + '>شروع</button>' : '') +
-            '<button type="button" class="btn btn-danger btn-xs" style="width:100%;" data-action="del-day-plan" data-date="' + escapeHtml(state.selectedDayJ) + '" data-pid="' + escapeHtml(pl.id) + '">حذف</button>' +
+          '<div style="font-size:13px;font-weight:800;' + (plCalDone ? 'text-decoration:line-through;opacity:0.65;' : '') + '">📘 ' + escapeHtml(pl.title) + (pl.subTitle ? ' — ' + escapeHtml(pl.subTitle) : '') + '</div>' +
+          '<div style="display:flex;gap:6px;justify-content:center;max-width:300px;width:100%;">' +
+            (pl.deckId ? '<button type="button" class="btn btn-primary btn-xs" style="flex:1;" data-action="' + (pl.catId ? 'jump-subcat' : 'jump-deck') + '" data-deck="' + escapeHtml(pl.deckId) + '"' + (pl.catId ? ' data-cat="' + escapeHtml(pl.catId) + '"' : '') + '>شروع</button>' : '') +
+            '<button type="button" class="btn btn-xs ' + (plCalDone ? 'btn-emerald' : 'btn-neutral') + '" style="flex:1;" data-action="toggle-day-plan-done" data-date="' + escapeHtml(state.selectedDayJ) + '" data-pid="' + escapeHtml(pl.id) + '">' + (plCalDone ? '✓ انجام شد' : 'تیک') + '</button>' +
+            '<button type="button" class="btn btn-danger btn-xs" data-action="del-day-plan" data-date="' + escapeHtml(state.selectedDayJ) + '" data-pid="' + escapeHtml(pl.id) + '">حذف</button>' +
           '</div>' +
         '</div>';
     }
   }
 
-  // 5) Logged Performance Summary for that day
-  if (selEv.studyMins > 0 || selEv.workouts.length) {
+  // 5) Logged Study Summary for that day
+  if (selEv.studyMins > 0 || selEv.studyCount > 0) {
     selItemsHtml +=
       '<div class="agenda-item" style="border-color:rgba(52,211,153,0.42);">' +
         '<div style="font-size:12.5px;font-weight:800;color:#6ee7b7;">' +
           (selEv.studyMins > 0 ? ('⏱️ مطالعه ثبت‌شده: ' + formatStudyMinutes(selEv.studyMins)) : '') +
-          (selEv.studyMins > 0 && selEv.workouts.length ? ' • ' : '') +
-          (selEv.workouts.length ? '✓ ورزش ثبت‌شده' : '') +
+          (selEv.studyMins > 0 && selEv.studyCount > 0 ? ' • ' : '') +
+          (selEv.studyCount > 0 ? ('📝 ' + toFaDigits(selEv.studyCount) + ' تست') : '') +
         '</div>' +
       '</div>';
   }
@@ -1594,11 +1565,156 @@ function renderTabCalendar() {
 }
 
 /* ---------- TAB 4: LIFETIME STATS, SUBCAT SR MAP & BODY ---------- */
+
+function getAccuracyPillClass(acc) {
+  if (acc === null || acc === undefined) return 'acc-none';
+  if (acc < 60) return 'acc-weak';
+  if (acc < 85) return 'acc-mid';
+  return 'acc-good';
+}
+
+function buildCourseAccordionReportHTML(repData) {
+  var courses = repData.courses || [];
+  if (!courses.length) {
+    return (
+      '<div class="v5-card">' +
+        '<h2 class="v5-card-title" style="margin-bottom:6px;">📚 کارنامه تحلیلی دروس و فصل‌ها</h2>' +
+        '<div style="font-size:12px;color:var(--text-muted);padding:8px;">هنوز فصلی وارد نکرده‌ای؛ پس از ایمپورت آزمون‌ها و زدن تست، دقت هر درس و هر فصل اینجا نمایش داده می‌شود.</div>' +
+      '</div>'
+    );
+  }
+
+  var accHtml = '';
+  for (var i = 0; i < courses.length; i++) {
+    var cr = courses[i];
+    var cid = cr.course.id;
+    var isOpen = Boolean(v6Ui.openReportCourses && v6Ui.openReportCourses[cid]);
+    var accCls = getAccuracyPillClass(cr.accuracy);
+    var accTxt = cr.accuracy !== null ? (toFaDigits(cr.accuracy) + '٪') : '—';
+
+    var chaptersHtml = '';
+    if (isOpen) {
+      var rows = '';
+      for (var j = 0; j < cr.chapters.length; j++) {
+        var ch = cr.chapters[j];
+        var chAccCls = getAccuracyPillClass(ch.accuracy);
+        var chAccTxt = ch.accuracy !== null ? (toFaDigits(ch.accuracy) + '٪') : '—';
+        var hasWrongBtn = (ch.liveWrong > 0 || ch.prevWrongCount > 0);
+        var wrongCnt = ch.liveWrong > 0 ? ch.liveWrong : ch.prevWrongCount;
+        rows +=
+          '<div class="rep-ch-row">' +
+            '<div class="rep-ch-top">' +
+              '<div class="rep-ch-title">' + escapeHtml(ch.deck.shortTitle || ch.deck.title) + '</div>' +
+              '<span class="rep-acc-pill ' + chAccCls + '">' + chAccTxt + '</span>' +
+            '</div>' +
+            '<div class="rep-ch-meta">' +
+              '<span>' +
+                (ch.answered > 0
+                  ? (toFaDigits(ch.correct) + ' درست از ' + toFaDigits(ch.answered) + ' تست' + (ch.isPrevRound ? ' (دور قبل)' : ''))
+                  : ('۰ از ' + toFaDigits(ch.total) + ' حل‌شده')) +
+              '</span>' +
+              '<span>کل فصل: ' + toFaDigits(ch.liveAnswered) + '/' + toFaDigits(ch.total) + (ch.hyTotal > 0 ? (' • ⚡ ' + toFaDigits(ch.hyAnswered) + '/' + toFaDigits(ch.hyTotal)) : '') + '</span>' +
+            '</div>' +
+            '<div class="rep-ch-actions">' +
+              '<button type="button" class="btn btn-primary btn-xs" data-action="jump-deck" data-deck="' + escapeHtml(ch.deck.id) + '">شروع</button>' +
+              (ch.hyTotal > 0 ? '<button type="button" class="btn btn-amber btn-xs" data-action="jump-deck" data-deck="' + escapeHtml(ch.deck.id) + '" data-filter="hy">⚡ واجب</button>' : '') +
+              (hasWrongBtn ? '<button type="button" class="btn btn-danger btn-xs" data-action="jump-deck-wrong" data-deck="' + escapeHtml(ch.deck.id) + '">غلط‌ها (' + toFaDigits(wrongCnt) + ')</button>' : '') +
+            '</div>' +
+          '</div>';
+      }
+      chaptersHtml =
+        '<div class="rep-course-body fade-in">' +
+          '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+            '<button type="button" class="btn btn-amber btn-xs" style="flex:1;" data-action="start-course-quick-review" data-course="' + cid + '">⚡ مرور سریع این درس</button>' +
+            (cr.sumLeeches > 0 ? '<button type="button" class="btn btn-danger btn-xs" data-action="start-leech-review" data-course="' + cid + '">🔥 تله‌ها (' + toFaDigits(cr.sumLeeches) + ')</button>' : '') +
+          '</div>' +
+          rows +
+        '</div>';
+    }
+
+    accHtml +=
+      '<div class="rep-course-acc' + (isOpen ? ' is-open' : '') + '">' +
+        '<button type="button" class="rep-course-head" data-action="toggle-report-course" data-course="' + cid + '">' +
+          '<div class="rep-course-info">' +
+            '<span class="rep-course-ic">' + courseSvg(cid, 'sz-20') + '</span>' +
+            '<div class="rep-course-titles">' +
+              '<div class="rep-course-name">' + escapeHtml(cr.course.title) + ' <span style="font-size:11px;font-weight:700;color:var(--text-muted);">(' + toFaDigits(cr.chapterCount) + ' فصل)</span></div>' +
+              '<div class="rep-course-sub">' +
+                (cr.sumAnswered > 0 ? (toFaDigits(cr.sumCorrect) + '/' + toFaDigits(cr.sumAnswered) + ' زده‌شده') : 'هنوز تست نزده‌ای') +
+                ' • پوشش: ' + toFaDigits(cr.sumLiveAns) + '/' + toFaDigits(cr.sumTotal) +
+                (cr.sumHyTotal > 0 ? (' • ⚡ ' + toFaDigits(cr.sumHyAns) + '/' + toFaDigits(cr.sumHyTotal)) : '') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rep-course-right">' +
+            '<span class="rep-acc-pill ' + accCls + '">' + accTxt + '</span>' +
+            '<span class="rep-course-arrow">' + (isOpen ? '▲' : '▾') + '</span>' +
+          '</div>' +
+        '</button>' +
+        chaptersHtml +
+      '</div>';
+  }
+
+  return (
+    '<div class="v5-card">' +
+      '<div class="v5-card-head" style="margin-bottom:8px;">' +
+        '<h2 class="v5-card-title">📚 کارنامه دروس و فصل‌ها</h2>' +
+        '<div style="font-size:11.5px;color:var(--text-muted);">درصد دقت فقط بر اساس تست‌های زده‌شده • برای دیدن فصل‌ها روی هر درس بزن</div>' +
+      '</div>' +
+      accHtml +
+    '</div>'
+  );
+}
+
+function buildWeakSubcatsAndLeechesHTML(repData) {
+  var weak = repData.weakSubcats || [];
+  var allLeeches = getAllLeechEntries('');
+  if (!weak.length && !allLeeches.length) return '';
+
+  var weakHtml = '';
+  if (weak.length) {
+    weakHtml =
+      '<div class="v5-card">' +
+        '<div class="v5-card-head" style="margin-bottom:8px;">' +
+          '<h2 class="v5-card-title">🎯 زیرمباحث نیازمند تقویت (۵ مورد ضعیف‌تر)</h2>' +
+        '</div>' +
+        weak.map(function (w) {
+          var cls = getAccuracyPillClass(w.accuracy);
+          return (
+            '<div class="rep-weak-row">' +
+              '<div style="min-width:0;flex:1;text-align:right;">' +
+                '<div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(w.cat.title) + '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' + escapeHtml(w.courseTitle) + ' • ' + escapeHtml(w.deck.shortTitle) + ' (' + toFaDigits(w.correct) + '/' + toFaDigits(w.answered) + ')</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                '<span class="rep-acc-pill ' + cls + '">' + toFaDigits(w.accuracy) + '٪</span>' +
+                '<button type="button" class="btn btn-primary btn-xs" data-action="jump-subcat" data-deck="' + escapeHtml(w.deck.id) + '" data-cat="' + escapeHtml(w.cat.id) + '">شروع</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+  }
+
+  var leechHtml = '';
+  if (allLeeches.length) {
+    leechHtml =
+      '<div class="v5-card" style="border-color:rgba(249,115,22,0.45);">' +
+        '<div class="v5-card-head" style="margin-bottom:6px;">' +
+          '<h2 class="v5-card-title">🔥 تله‌های پرتکرار (≥۲ بار غلط) <span class="badge badge-leech">' + toFaDigits(allLeeches.length) + ' سؤال</span></h2>' +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">این سؤالات بیش از یک بار غلط یا «نمی‌دانم» زده شده‌اند و بالاترین ارزش مرور را دارند.</div>' +
+        '<button type="button" class="btn btn-amber btn-sm" style="width:100%;max-width:260px;" data-action="start-leech-review" data-course="">🔥 شروع مرور تله‌ها</button>' +
+      '</div>';
+  }
+
+  return weakHtml + leechHtml;
+}
+
 function renderTabReview() {
   var container = document.getElementById('tab-review');
   var today = getTodayJStr(), period = state.reportPeriod || 'weekly';
   var offset = v6Ui.reportOffset || 0;
-  var ws = getWorkoutStats();
 
   var dates = [], periodTitle = '';
   if (period === 'daily') {
@@ -1621,11 +1737,15 @@ function renderTabReview() {
   var dateSet = {};
   for (var di = 0; di < dates.length; di++) dateSet[dates[di]] = true;
 
-  var periodStudyMins = 0, periodMaxFocus = 0, periodMaxFocusDay = '', focusActiveDays = 0, focusSum = 0;
+  var periodStudyMins = 0, periodMaxFocus = 0, periodMaxFocusDay = '', focusActiveDays = 0, focusSum = 0, activeStudyDays = 0;
   var focusMap = state.longestSessionByDayJ || {};
+  var dStatsMap = state.dailyStatsByDayJ || {};
   for (var sm = 0; sm < dates.length; sm++) {
     var dtKey = dates[sm];
-    periodStudyMins += (state.studyMinutesByDayJ[dtKey] || 0);
+    var mDay = state.studyMinutesByDayJ[dtKey] || 0;
+    var cDay = (dStatsMap[dtKey] && dStatsMap[dtKey].answered) || (state.dailyCountsJ && state.dailyCountsJ[dtKey]) || 0;
+    periodStudyMins += mDay;
+    if (mDay > 0 || cDay > 0) activeStudyDays++;
     var fVal = focusMap[dtKey] || 0;
     if (fVal > 0) { focusActiveDays++; focusSum += fVal; }
     if (fVal > periodMaxFocus) { periodMaxFocus = fVal; periodMaxFocusDay = dtKey; }
@@ -1633,7 +1753,6 @@ function renderTabReview() {
   var periodAvgFocus = focusActiveDays > 0 ? Math.round(focusSum / focusActiveDays) : 0;
 
   var periodAnswered = 0, periodCorrect = 0;
-  var dStatsMap = state.dailyStatsByDayJ || {};
   var countedDates = {};
   for (var dsi = 0; dsi < dates.length; dsi++) {
     var dsKey = dates[dsi];
@@ -1653,24 +1772,18 @@ function renderTabReview() {
   }
   var periodAcc = periodAnswered > 0 ? Math.round((periodCorrect / periodAnswered) * 100) : 0;
 
-  var wDaySet = {}, periodWorkouts = 0;
-  for (var wi = 0; wi < state.workouts.length; wi++) {
-    var wdJ = state.workouts[wi].dateJ;
-    if (dateSet[wdJ] && !wDaySet[wdJ]) { wDaySet[wdJ] = true; periodWorkouts++; }
-  }
-
-  // Weekly Goal Progress (always computed for current week!)
+  // Weekly Study Goal Progress (always computed for current week!)
   var curWeek = getCurrentWeekDatesJ();
-  var wg = state.weeklyGoal || { studyHours: 10, workDays: 4, rewardText: '' };
-  var curWeekMins = 0, curWeekWorkDays = 0, cwWorkSet = {};
-  for (var wki = 0; wki < state.workouts.length; wki++) cwWorkSet[state.workouts[wki].dateJ] = true;
+  var wg = state.weeklyGoal || { studyHours: 10, rewardText: '' };
+  var curWeekMins = 0, curWeekDays = 0;
   for (var cw = 0; cw < 7; cw++) {
-    curWeekMins += (state.studyMinutesByDayJ[curWeek[cw]] || 0);
-    if (cwWorkSet[curWeek[cw]]) curWeekWorkDays++;
+    var wM = state.studyMinutesByDayJ[curWeek[cw]] || 0;
+    var wC = (state.dailyCountsJ && state.dailyCountsJ[curWeek[cw]]) || 0;
+    curWeekMins += wM;
+    if (wM > 0 || wC > 0) curWeekDays++;
   }
   var wgStudyPct = Math.min(100, Math.round((curWeekMins / Math.max(60, wg.studyHours * 60)) * 100));
-  var wgWorkPct = Math.min(100, Math.round((curWeekWorkDays / Math.max(1, wg.workDays)) * 100));
-  var rewardCred = getWeekRewardCredit(curWeek[0]);
+  var wgDaysPct = Math.min(100, Math.round((curWeekDays / 6) * 100));
 
   var weekChartHtml = '';
   if (period === 'weekly') {
@@ -1729,47 +1842,12 @@ function renderTabReview() {
     }
   }
 
-  var srBodyHtml = '';
-  if (state.ui.srMapOpen) {
-    var srRows = getAllSubcatReviewRows().filter(function (r) {
-      if (state.srFilter === 'urgent') return r.urgent;
-      if (state.srFilter === 'tested') return r.isTested;
-      return true;
-    });
-    var srItems = '';
-    for (var r = 0; r < srRows.length; r++) {
-      var row = srRows[r];
-      var badge = row.status === 'weak' ? '<span class="badge badge-weak">' + toFaDigits(row.effAcc) + '٪</span>'
-        : (row.status === 'review' ? '<span class="badge badge-review">' + toFaDigits(row.effAcc) + '٪</span>'
-        : (row.status === 'master' ? '<span class="badge badge-master">' + toFaDigits(row.effAcc) + '٪</span>' : '<span class="badge badge-neutral">جدید</span>'));
-      srItems +=
-        '<div class="agenda-item">' +
-          '<div style="font-size:13px;font-weight:800;color:var(--text-strong);">' + escapeHtml(row.cat.title) + '</div>' +
-          '<div style="font-size:11px;color:var(--text-muted);">' + escapeHtml(row.deck.shortTitle) + (row.sr && row.sr.nextReviewJ ? ' • مرور بعدی: ' + formatJPretty(row.sr.nextReviewJ) : '') + '</div>' +
-          '<div class="eq-grid-2" style="max-width:280px;margin:0 auto;width:100%;align-items:center;">' +
-            badge +
-            '<button type="button" class="btn btn-neutral btn-xs" data-action="start-review-subcat" data-deck="' + escapeHtml(row.deck.id) + '" data-cat="' + escapeHtml(row.cat.id) + '">شروع</button>' +
-          '</div>' +
-        '</div>';
-    }
-    srBodyHtml =
-      '<div class="v6-drawer-body fade-in">' +
-        '<div class="eq-grid-3" style="margin-bottom:10px;">' +
-          '<button type="button" class="btn btn-xs' + (state.srFilter === 'tested' ? ' btn-emerald' : ' btn-neutral') + '" data-action="set-sr-filter" data-val="tested">تست‌زده</button>' +
-          '<button type="button" class="btn btn-xs' + (state.srFilter === 'urgent' ? ' btn-danger' : ' btn-neutral') + '" data-action="set-sr-filter" data-val="urgent">سررسید</button>' +
-          '<button type="button" class="btn btn-xs' + (state.srFilter === 'all' ? ' btn-primary' : ' btn-neutral') + '" data-action="set-sr-filter" data-val="all">همه</button>' +
-        '</div>' +
-        (srItems || '<div style="font-size:12px;color:var(--text-muted);padding:10px;">موردی نیست.</div>') +
-      '</div>';
-  }
-
-  var histHtml = state.roundHistory.length ? state.roundHistory.slice(0, 12).map(function (h, idx) {
-    return '<div class="agenda-item">' +
-      '<div style="font-size:13px;font-weight:800;color:var(--text-strong);">' + escapeHtml(h.deckTitle) + '</div>' +
-      '<div style="font-size:11.5px;color:var(--text-muted);">' + formatJPretty(h.dateJ) + ' • دقت ' + toFaDigits(h.accuracy) + '٪ (' + toFaDigits(h.correct) + ' درست / ' + toFaDigits(h.wrong) + ' غلط)</div>' +
-      '<button type="button" class="btn btn-danger btn-xs" style="max-width:110px;width:100%;" data-action="del-round" data-idx="' + idx + '">حذف</button>' +
-    '</div>';
-  }).join('') : '<div style="font-size:12px;color:var(--text-muted);padding:10px;">هنوز دوری ثبت نشده است.</div>';
+  var autoQRep = getAutoReviewQueueStats();
+  var repData = computeCourseAndChapterReport();
+  var fourthBoxLbl = period === 'daily' ? '🔁 صف مرور غلط‌ها' : '📅 روزهای فعال مطالعه';
+  var fourthBoxVal = period === 'daily'
+    ? (toFaDigits(autoQRep.dueCount) + ' سررسید')
+    : (toFaDigits(activeStudyDays) + ' از ' + toFaDigits(dates.length) + ' روز');
 
   container.innerHTML =
     '<div class="card center-card">' +
@@ -1787,65 +1865,29 @@ function renderTabReview() {
       '<div class="eq-grid-2">' +
         '<div class="streak-box"><div class="kpi-lbl">⏱️ جمع مطالعه</div><div style="font-size:14.5px;font-weight:900;color:#38bdf8;margin-top:4px;">' + formatStudyMinutes(periodStudyMins) + '</div></div>' +
         '<div class="streak-box"><div class="kpi-lbl">🧠 بیشترین تمرکز پیوسته</div><div style="font-size:14.5px;font-weight:900;color:#2dd4bf;margin-top:4px;">' + formatStudyMinutes(periodMaxFocus) + '</div>' + (period !== 'daily' && periodMaxFocusDay ? '<div style="font-size:10px;color:var(--text-muted);margin-top:2px;">' + formatJPretty(periodMaxFocusDay) + '</div>' : '') + '</div>' +
-        '<div class="streak-box"><div class="kpi-lbl">📝 تست و کارت</div><div style="font-size:15.5px;font-weight:900;color:#10b981;margin-top:4px;">' + toFaDigits(periodAnswered) + ' <span style="font-size:11px;color:var(--text-muted);">(' + toFaDigits(periodAcc) + '٪)</span></div></div>' +
-        '<div class="streak-box"><div class="kpi-lbl">🏋️‍♂️ جلسات ورزش</div><div style="font-size:15.5px;font-weight:900;color:#fbbf24;margin-top:4px;">' + toFaDigits(periodWorkouts) + ' جلسه</div></div>' +
+        '<div class="streak-box"><div class="kpi-lbl">📝 تست زده‌شده</div><div style="font-size:15.5px;font-weight:900;color:#10b981;margin-top:4px;">' + toFaDigits(periodAnswered) + ' <span style="font-size:11px;color:var(--text-muted);">(' + toFaDigits(periodAcc) + '٪)</span></div></div>' +
+        '<div class="streak-box"><div class="kpi-lbl">' + fourthBoxLbl + '</div><div style="font-size:14.5px;font-weight:900;color:#fbbf24;margin-top:4px;">' + fourthBoxVal + '</div></div>' +
       '</div>' +
       weekChartHtml +
     '</div>' +
 
+    buildCourseAccordionReportHTML(repData) +
+    buildWeakSubcatsAndLeechesHTML(repData) +
+
     '<div class="v5-card">' +
       '<div class="v5-card-head">' +
-        '<h2 class="v5-card-title">🎯 هدف هفتگی و نقشه ۳۰ روزه</h2>' +
-        '<button type="button" class="btn btn-neutral btn-xs" data-action="open-weekly-goal-modal">⚙️ تنظیم / پیشنهاد هوشمند هفته</button>' +
+        '<h2 class="v5-card-title">🎯 هدف هفتگی و نقشه ۳۰ روزه مطالعه</h2>' +
+        '<button type="button" class="btn btn-neutral btn-xs" data-action="open-weekly-goal-modal">⚙️ تنظیم هدف هفته</button>' +
       '</div>' +
       '<div class="mini-donuts-row" style="margin:6px 0 12px 0;">' +
-        buildMiniDonutHTML(wgStudyPct, toFaDigits(wgStudyPct) + '٪', 'درس (' + formatStudyShort(curWeekMins) + ' / ' + toFaDigits(wg.studyHours) + 'س)', '#8b5cf6') +
-        buildMiniDonutHTML(wgWorkPct, toFaDigits(wgWorkPct) + '٪', 'ورزش (' + toFaDigits(curWeekWorkDays) + ' / ' + toFaDigits(wg.workDays) + ' روز)', '#10b981') +
+        buildMiniDonutHTML(wgStudyPct, toFaDigits(wgStudyPct) + '٪', 'ساعت (' + formatStudyShort(curWeekMins) + ' / ' + toFaDigits(wg.studyHours) + 'س)', '#8b5cf6') +
+        buildMiniDonutHTML(wgDaysPct, toFaDigits(curWeekDays) + '/۶', 'روز فعال هفته', '#10b981') +
       '</div>' +
-      '<div style="font-size:11.5px;color:var(--text-soft);margin-bottom:10px;">' +
-        '🎁 اعتبار تفریح این هفته: <strong style="color:#fcd34d;">' + formatStudyMinutes(rewardCred) + '</strong>' +
-        (wg.rewardText ? (' • جایزه هفته: ' + escapeHtml(wg.rewardText) + (wgStudyPct >= 100 && wgWorkPct >= 100 ? ' 🔓' : '')) : '') +
-      '</div>' +
+      (wg.rewardText ? '<div style="font-size:11.5px;color:var(--text-soft);margin-bottom:10px;">🎁 جایزه پایان هفته: ' + escapeHtml(wg.rewardText) + (wgStudyPct >= 100 ? ' 🔓' : '') + '</div>' : '') +
       '<div class="heatmap-wrap-center">' +
         build30DayHeatmapHTML() +
       '</div>' +
-    '</div>' +
-
-    '<div class="v6-drawer">' +
-      '<button type="button" class="v6-drawer-btn" data-action="toggle-v6-body">' +
-        '<span>🏋️‍♂️ مسیر ۴ فازه تغییر بدن</span>' +
-        '<span class="badge badge-neutral">' + toFaDigits(ws.total) + ' جلسه</span>' +
-        '<span class="v6-drawer-arrow">' + (v6Ui.bodyOpen ? '▲' : '▾') + '</span>' +
-      '</button>' +
-      (v6Ui.bodyOpen ? (
-        '<div class="v6-drawer-body fade-in">' +
-          '<div class="prog-track" style="height:10px;margin:0 0 12px 0;"><div class="prog-fill fill-violet" style="width:' + ws.pct + '%;"></div></div>' +
-          '<div class="phase-grid">' +
-            BODY_PHASES.map(function (ph) {
-              var isAct = ws.total >= ph.min && ws.total < ph.max;
-              var isDone = ws.total >= ph.max;
-              return '<div class="phase-box' + (isAct ? ' active' : '') + '">' +
-                '<div style="font-weight:900;color:var(--text-strong);margin-bottom:3px;">' + (isDone ? '✓ ' : (isAct ? '▶ ' : '')) + escapeHtml(ph.title) + '</div>' +
-                '<div style="font-size:11px;color:var(--text-muted);line-height:1.6;">' + escapeHtml(ph.desc) + '</div>' +
-              '</div>';
-            }).join('') +
-          '</div>' +
-          '<div style="max-width:260px;margin:10px auto 4px auto;">' +
-            '<button type="button" class="btn btn-neutral btn-sm" style="width:100%;" data-action="ask-workout-photo" data-exname="تمرین با وزن بدن، کش ورزشی و دمبل">📸 کپی پرامپت عکس تمرین</button>' +
-          '</div>' +
-        '</div>'
-      ) : '') +
-    '</div>' +
-
-    '<div class="v6-drawer">' +
-      '<button type="button" class="v6-drawer-btn" data-action="toggle-sr-map">' +
-        '<span>🔁 نقشه مرور فاصله‌دار فصول</span>' +
-        '<span class="v6-drawer-arrow">' + (state.ui.srMapOpen ? '▲' : '▾') + '</span>' +
-      '</button>' +
-      srBodyHtml +
-    '</div>' +
-
-    '';
+    '</div>';
 }
 
 function renderAll() {
@@ -2024,6 +2066,7 @@ function populatePickerCourses() {
 function populatePickerDecks() {
   var cid = document.getElementById('pickerCourseSel').value;
   var decks = getAllDecks().filter(function (d) { return mapLegacyTrack(d.track) === cid; });
+  decks.sort(compareDecksByChapter);
   var dSel = document.getElementById('pickerDeckSel');
   dSel.innerHTML = decks.map(function (d) {
     return '<option value="' + escapeHtml(d.id) + '">' + escapeHtml(d.shortTitle) + ' (' + toFaDigits(d.questions.length) + ' سؤال)</option>';

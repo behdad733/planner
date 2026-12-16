@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.0.4 — QBank, Flashcards, Study Guides & Importer (js/study.js)
+   Behdad Planner v7.1.0 — QBank, Flashcards, Study Guides & Importer (js/study.js)
    موتور آزمون کیوبی، فلش‌کارت، جزوه HTML، مرور هوشمند، هایلایت کتاب و جمینای
    ===================================================================== */
 'use strict';
@@ -50,6 +50,119 @@ function ensureDeckOptionLabels(deck) {
     }
   }
   return deck;
+}
+
+
+var FA_ORDINAL_MAP = {
+  'اول': 1, 'یکم': 1, 'دوم': 2, 'سوم': 3, 'چهارم': 4, 'پنجم': 5,
+  'ششم': 6, 'هفتم': 7, 'هشتم': 8, 'نهم': 9, 'دهم': 10,
+  'یازدهم': 11, 'دوازدهم': 12, 'سیزدهم': 13, 'چهاردهم': 14, 'پانزدهم': 15,
+  'شانزدهم': 16, 'هفدهم': 17, 'هجدهم': 18, 'نوزدهم': 19, 'بیستم': 20,
+  'بیست و یکم': 21, 'بیست و دوم': 22, 'بیست و سوم': 23, 'بیست و چهارم': 24, 'بیست و پنجم': 25,
+  'بیست و ششم': 26, 'بیست و هفتم': 27, 'بیست و هشتم': 28, 'بیست و نهم': 29, 'سی ام': 30, 'سیام': 30
+};
+
+function parseFaOrdinalWord(str) {
+  if (!str) return null;
+  var norm = String(str).replace(/[‌‏]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (FA_ORDINAL_MAP[norm] !== undefined) return FA_ORDINAL_MAP[norm];
+  var compact = norm.replace(/\s+/g, '');
+  if (compact === 'سیام') return 30;
+  return null;
+}
+
+function extractChapterSortKey(deck) {
+  var sources = [
+    deck && deck.title ? String(deck.title) : '',
+    deck && deck.sourceFileName ? String(deck.sourceFileName) : '',
+    deck && deck.shortTitle ? String(deck.shortTitle) : ''
+  ];
+  var chNum = 9999;
+  var partNum = 0;
+
+  var reFaChNum = /(?:فصل|درس|مبحث|جلسه|فصول)\s*(?:شماره\s*)?(\d{1,3})/i;
+  var reFaChOrd = /(?:فصل|درس|مبحث|جلسه)\s+(بیست\s*و\s*(?:یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم)|سی[\u200c\s]*ام|اول|یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم|سیزدهم|چهاردهم|پانزدهم|شانزدهم|هفدهم|هجدهم|نوزدهم|بیستم)/i;
+  var reEnChNum = /(?:^|[^a-z])(?:chapter|chap|ch|lesson|unit|module)[_\-\s\.]*0*(\d{1,3})(?:$|[^0-9])/i;
+  var reLeadNum = /^\s*0*(\d{1,2})\s*(?:[\.\-_:\)–—]|\s+)/;
+  var rePartNum = /(?:بخش|قسمت|پارت|(?:^|[^a-z])(?:part|pt))[_\-\s\.]*0*(\d{1,2})(?:$|[^0-9])/i;
+  var rePartOrd = /(?:بخش|قسمت|پارت)\s+(اول|یکم|دوم|سوم|چهارم|پنجم)/i;
+
+  for (var i = 0; i < sources.length; i++) {
+    var raw = toEnDigits(sources[i]).replace(/[‌‏]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!raw) continue;
+    if (chNum === 9999) {
+      var m1 = reFaChNum.exec(raw);
+      if (m1) chNum = parseInt(m1[1], 10);
+    }
+    if (chNum === 9999) {
+      var m2 = reFaChOrd.exec(raw);
+      if (m2) {
+        var oVal = parseFaOrdinalWord(m2[1]);
+        if (oVal !== null) chNum = oVal;
+      }
+    }
+    if (chNum === 9999) {
+      var m3 = reEnChNum.exec(raw);
+      if (m3) chNum = parseInt(m3[1], 10);
+    }
+    if (partNum === 0) {
+      var mp1 = rePartNum.exec(raw);
+      if (mp1) partNum = parseInt(mp1[1], 10);
+      else {
+        var mp2 = rePartOrd.exec(raw);
+        if (mp2) {
+          var poVal = parseFaOrdinalWord(mp2[1]);
+          if (poVal !== null) partNum = poVal;
+        }
+      }
+    }
+  }
+
+  // Fallback: leading number (1..60) in filename or title
+  if (chNum === 9999) {
+    for (var j = 0; j < sources.length; j++) {
+      var raw2 = toEnDigits(sources[j]).trim();
+      var m4 = reLeadNum.exec(raw2);
+      if (m4) {
+        var nVal = parseInt(m4[1], 10);
+        if (nVal >= 1 && nVal <= 60) { chNum = nVal; break; }
+      }
+    }
+  }
+
+  // Intro / Overview without explicit number sorts right before Ch 1
+  if (chNum === 9999) {
+    var joined = (sources[0] + ' ' + sources[1]);
+    if (/(?:مقدمه|پیش[‌\s]*گفتار|intro)/i.test(joined)) chNum = 0;
+  }
+
+  return { ch: chNum, part: partNum, title: (deck && (deck.shortTitle || deck.title)) || '' };
+}
+
+function compareDecksByChapter(a, b) {
+  var ka = extractChapterSortKey(a);
+  var kb = extractChapterSortKey(b);
+  if (ka.ch !== kb.ch) return ka.ch - kb.ch;
+  if (ka.part !== kb.part) return ka.part - kb.part;
+  try { return ka.title.localeCompare(kb.title, 'fa'); }
+  catch (e) { return ka.title < kb.title ? -1 : (ka.title > kb.title ? 1 : 0); }
+}
+
+function computeDeckHyStats(deck) {
+  var ans = getDeckAnswers(deck.id);
+  var total = 0, answered = 0, correct = 0;
+  for (var i = 0; i < deck.questions.length; i++) {
+    var q = deck.questions[i];
+    if (q && q.highYield) {
+      total++;
+      if (ans[q.id] !== undefined) {
+        answered++;
+        if (ans[q.id] === q.correct) correct++;
+      }
+    }
+  }
+  var accuracy = answered > 0 ? Math.round((correct / answered) * 100) : null;
+  return { total: total, answered: answered, correct: correct, accuracy: accuracy };
 }
 
 function getAllDecks() {
@@ -547,6 +660,14 @@ function recordAutoReviewOutcome(kind, deckId, itemId, isCorrect) {
   var today = getTodayJStr();
   var cur = state.autoReviewQueue[key];
   if (!isCorrect) {
+    var nextWrongCnt = (cur ? (cur.wrongCount || 1) : 0) + 1;
+    if (kind === 'q') {
+      if (!state.wrongCountByDeck || typeof state.wrongCountByDeck !== 'object') state.wrongCountByDeck = {};
+      if (!state.wrongCountByDeck[deckId]) state.wrongCountByDeck[deckId] = {};
+      var prevPers = Number(state.wrongCountByDeck[deckId][itemId]) || 0;
+      nextWrongCnt = Math.max(prevPers + 1, nextWrongCnt);
+      state.wrongCountByDeck[deckId][itemId] = nextWrongCnt;
+    }
     state.autoReviewQueue[key] = {
       kind: kind,
       deckId: deckId,
@@ -554,7 +675,7 @@ function recordAutoReviewOutcome(kind, deckId, itemId, isCorrect) {
       intervalIdx: 0,
       nextJ: addDaysJ(today, 1),
       lastWrongJ: today,
-      wrongCount: (cur ? (cur.wrongCount || 1) : 0) + 1,
+      wrongCount: nextWrongCnt,
       updatedAt: getMonotonicSyncTs()
     };
   } else if (cur) {
@@ -576,20 +697,115 @@ function getAutoReviewQueueStats() {
   var dueItems = [], allItems = [];
   for (var i = 0; i < keys.length; i++) {
     var it = q[keys[i]];
-    if (!it) continue;
-    // Validate item still exists & is NOT archived
-    if (it.kind === 'q') {
-      var qDkCheck = getDeckById(it.deckId);
-      if (!qDkCheck || isItemArchived(qDkCheck.id, qDkCheck.track)) continue;
-    }
-    if (it.kind === 'fc') {
-      var fDkCheck = getFlashDeckById(it.deckId);
-      if (!fDkCheck || isItemArchived(fDkCheck.id, fDkCheck.course)) continue;
-    }
+    if (!it || it.kind !== 'q') continue;
+    var qDkCheck = getDeckById(it.deckId);
+    if (!qDkCheck || isItemArchived(qDkCheck.id, qDkCheck.track)) continue;
     allItems.push(it);
     if (!it.nextJ || diffDaysJ(today, it.nextJ) <= 0) dueItems.push(it);
   }
   return { due: dueItems, all: allItems, dueCount: dueItems.length, totalCount: allItems.length };
+}
+
+var QUIZ_LAYOUT_KEY = 'behdad_quiz_layout_v1';
+
+function getQuizLayoutPref() {
+  try {
+    var v = window.localStorage.getItem(QUIZ_LAYOUT_KEY);
+    if (v === 'single' || v === 'list') return v;
+  } catch (e) {}
+  return 'list';
+}
+
+function toggleQuizLayoutPref() {
+  var next = getQuizLayoutPref() === 'single' ? 'list' : 'single';
+  try { window.localStorage.setItem(QUIZ_LAYOUT_KEY, next); } catch (e) {}
+  return next;
+}
+
+function getQuestionWrongCount(deckId, qId) {
+  var pers = (state.wrongCountByDeck && state.wrongCountByDeck[deckId] && Number(state.wrongCountByDeck[deckId][qId])) || 0;
+  var aq = state.autoReviewQueue && state.autoReviewQueue['q::' + deckId + '::' + qId];
+  var aqCnt = (aq && Number(aq.wrongCount)) || 0;
+  return Math.max(pers, aqCnt);
+}
+
+function isQuestionLeech(deckId, qId) {
+  return getQuestionWrongCount(deckId, qId) >= 2;
+}
+
+function getAllLeechEntries(courseFilter) {
+  var list = [];
+  var decks = getAllDecks().filter(function (d) {
+    if (isItemArchived(d.id, d.track)) return false;
+    if (courseFilter && mapLegacyTrack(d.track) !== mapLegacyTrack(courseFilter)) return false;
+    return true;
+  });
+  decks.sort(compareDecksByChapter);
+  for (var i = 0; i < decks.length; i++) {
+    var dk = decks[i];
+    for (var j = 0; j < dk.questions.length; j++) {
+      var q = dk.questions[j];
+      var wc = getQuestionWrongCount(dk.id, q.id);
+      if (wc >= 2) list.push({ deck: dk, q: q, wrongCount: wc });
+    }
+  }
+  return list;
+}
+
+function startGroupedQBankSession(entries, label, reason, clearCurrentAnswers) {
+  if (!entries || !entries.length) {
+    showToast('سؤالی برای شروع این مرور یافت نشد.', 'info');
+    return false;
+  }
+  var byDeck = {};
+  var orderedItems = [];
+  var deckOrder = [];
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i];
+    if (!e || !e.deck || !e.q) continue;
+    if (!byDeck[e.deck.id]) {
+      byDeck[e.deck.id] = { deck: e.deck, qIds: [] };
+      deckOrder.push(e.deck.id);
+    }
+    if (byDeck[e.deck.id].qIds.indexOf(e.q.id) === -1) {
+      byDeck[e.deck.id].qIds.push(e.q.id);
+      orderedItems.push({ deckId: e.deck.id, qId: e.q.id });
+    }
+  }
+  if (!orderedItems.length) return false;
+
+  if (clearCurrentAnswers) {
+    for (var d = 0; d < deckOrder.length; d++) {
+      var grp = byDeck[deckOrder[d]];
+      clearDeckAnswersWithMeta(grp.deck.id, grp.qIds);
+      state.deckPendingReset[grp.deck.id] = false;
+    }
+  }
+
+  var firstDeck = byDeck[deckOrder[0]].deck;
+  var isMulti = deckOrder.length > 1;
+  state.quizMode = 'qbank';
+  state.activeDeckId = firstDeck.id;
+  state.activeBite = {
+    deckId: firstDeck.id,
+    qIds: byDeck[firstDeck.id].qIds.slice(),
+    items: orderedItems,
+    isMulti: isMulti,
+    chapterCount: deckOrder.length,
+    label: label,
+    reason: reason || ''
+  };
+  state.quizFilter = 'bite';
+  state.quizView = 'active';
+  state.selectedQuizCourse = mapLegacyTrack(firstDeck.track);
+  state.activeTab = 'quiz';
+  v6Ui.singleQIdx = 0;
+  v6Ui.pinnedFilterQIds = {};
+  pushNavHistory();
+  saveState();
+  renderAll();
+  window.scrollTo(0, 0);
+  return true;
 }
 
 function launchAutoReviewSession(includeUpcoming) {
@@ -599,53 +815,289 @@ function launchAutoReviewSession(includeUpcoming) {
     showToast('✨ هیچ غلط ثبت‌شده‌ای در صف مرور نداری!', 'success');
     return;
   }
-  // Group by kind + deckId and pick the deck with the most items
-  var groups = {};
+
+  // Group by deck and sort groups by (nearest exam, course, chapter order) so same-chapter questions stay strictly consecutive
+  var groupsMap = {};
   for (var i = 0; i < pool.length; i++) {
-    var gKey = pool[i].kind + '::' + pool[i].deckId;
-    if (!groups[gKey]) groups[gKey] = { kind: pool[i].kind, deckId: pool[i].deckId, ids: [] };
-    groups[gKey].ids.push(pool[i].itemId);
+    var it = pool[i];
+    if (it.kind !== 'q') continue;
+    var dk = getDeckById(it.deckId);
+    if (!dk) continue;
+    if (!groupsMap[dk.id]) groupsMap[dk.id] = { deck: dk, items: [] };
+    groupsMap[dk.id].items.push(it);
   }
-  var best = null;
-  var gKeys = Object.keys(groups);
-  for (var k = 0; k < gKeys.length; k++) {
-    if (!best || groups[gKeys[k]].ids.length > best.ids.length) best = groups[gKeys[k]];
-  }
-  if (!best) return;
+  var groups = Object.keys(groupsMap).map(function (k) { return groupsMap[k]; });
+  groups.sort(function (a, b) {
+    var ea = getNearestExamDaysForCourse(a.deck.track);
+    var eb = getNearestExamDaysForCourse(b.deck.track);
+    if (ea !== eb) return ea - eb;
+    var ca = mapLegacyTrack(a.deck.track), cb = mapLegacyTrack(b.deck.track);
+    if (ca !== cb) return ca < cb ? -1 : 1;
+    return compareDecksByChapter(a.deck, b.deck);
+  });
+
   var capLimit = (typeof AUTO_REVIEW_DAILY_CAP === 'number' ? AUTO_REVIEW_DAILY_CAP : 10);
-  if (best.ids.length > capLimit) best.ids = best.ids.slice(0, capLimit);
-  if (best.kind === 'q') {
-    var dk = getDeckById(best.deckId);
-    if (!dk) return;
-    clearDeckAnswersWithMeta(dk.id, best.ids);
-    state.deckPendingReset[dk.id] = false;
-    state.quizMode = 'qbank';
-    state.activeDeckId = dk.id;
-    state.activeBite = {
-      deckId: dk.id,
-      qIds: best.ids,
-      label: 'مرور خودکار غلط‌ها — ' + dk.shortTitle,
-      reason: toFaDigits(best.ids.length) + ' تست در صف فراموشی'
-    };
-    state.quizFilter = 'bite';
-    state.quizView = 'active';
-    state.selectedQuizCourse = mapLegacyTrack(dk.track);
-    state.activeTab = 'quiz';
-    pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
-  } else {
-    var fd = getFlashDeckById(best.deckId);
-    if (!fd) return;
-    clearFlashAnswersWithMeta(fd.id, best.ids);
-    state.flashPendingReset[fd.id] = false;
-    state.lastWrongByFlashDeck[fd.id] = best.ids.slice();
-    state.activeFlashDeckId = fd.id;
-    state.quizMode = 'flashcard';
-    state.flashFilter = 'prev_wrong';
-    state.quizView = 'active';
-    state.selectedQuizCourse = mapLegacyTrack(fd.course);
-    state.activeTab = 'quiz';
-    pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
+  var picked = [];
+  for (var g = 0; g < groups.length && picked.length < capLimit; g++) {
+    var gDeck = groups[g].deck;
+    var gItems = groups[g].items.slice().sort(function (a, b) { return (Number(a.itemId) || 0) - (Number(b.itemId) || 0); });
+    for (var gi = 0; gi < gItems.length && picked.length < capLimit; gi++) {
+      var qObj = null;
+      for (var qx = 0; qx < gDeck.questions.length; qx++) {
+        if (String(gDeck.questions[qx].id) === String(gItems[gi].itemId)) { qObj = gDeck.questions[qx]; break; }
+      }
+      if (qObj) picked.push({ deck: gDeck, q: qObj });
+    }
   }
+  if (!picked.length) {
+    showToast('✨ سؤالی برای مرور پیدا نشد.', 'info');
+    return;
+  }
+  var uniqueDecks = {};
+  for (var u = 0; u < picked.length; u++) uniqueDecks[picked[u].deck.id] = true;
+  var dCnt = Object.keys(uniqueDecks).length;
+  var lbl = dCnt === 1
+    ? ('🔁 مرور غلط‌ها — ' + picked[0].deck.shortTitle)
+    : ('🔁 مرور غلط‌ها (' + toFaDigits(dCnt) + ' فصل هم‌گروه‌بندی‌شده)');
+  startGroupedQBankSession(picked, lbl, toFaDigits(picked.length) + ' سؤال از صف فراموشی', true);
+}
+
+function launchCourseQuickReview(courseId) {
+  var cid = mapLegacyTrack(courseId || state.selectedQuizCourse || 'cardiology');
+  var cInf = getCourseInfo(cid);
+  var decks = getAllDecks().filter(function (d) {
+    return mapLegacyTrack(d.track) === cid && !isItemArchived(d.id, d.track);
+  });
+  decks.sort(compareDecksByChapter);
+  if (!decks.length) {
+    showToast('فصل فعالی در این درس وجود ندارد.', 'info');
+    return;
+  }
+  var MAX_Q = 20;
+  var priorityEntries = [];
+  var hyEntries = [];
+  var seenKey = {};
+
+  for (var i = 0; i < decks.length; i++) {
+    var dk = decks[i];
+    var ans = getDeckAnswers(dk.id);
+    for (var j = 0; j < dk.questions.length; j++) {
+      var q = dk.questions[j];
+      var k = dk.id + '::' + q.id;
+      var inQueue = Boolean(state.autoReviewQueue && state.autoReviewQueue['q::' + k]);
+      var curWrong = (ans[q.id] !== undefined && ans[q.id] !== q.correct);
+      var leech = isQuestionLeech(dk.id, q.id);
+      if (leech || inQueue || curWrong) {
+        priorityEntries.push({ deck: dk, q: q, clearAns: (ans[q.id] !== undefined) });
+        seenKey[k] = true;
+      } else if (q.highYield) {
+        hyEntries.push({ deck: dk, q: q, clearAns: (ans[q.id] !== undefined) });
+      }
+    }
+  }
+
+  // Combine priority (wrong/leech/queue) + high-yield up to MAX_Q, then re-group strictly by chapter order!
+  var combined = priorityEntries.slice(0, MAX_Q);
+  if (combined.length < MAX_Q) {
+    var need = MAX_Q - combined.length;
+    var hyUnans = hyEntries.filter(function (x) { return !x.clearAns; });
+    var hyAns = hyEntries.filter(function (x) { return x.clearAns; });
+    var hyOrdered = hyUnans.concat(hyAns);
+    for (var h = 0; h < hyOrdered.length && combined.length < MAX_Q; h++) {
+      combined.push(hyOrdered[h]);
+    }
+  }
+  if (!combined.length) {
+    // Fallback: take up to MAX_Q questions across chapters
+    for (var fi = 0; fi < decks.length && combined.length < MAX_Q; fi++) {
+      for (var fj = 0; fj < decks[fi].questions.length && combined.length < MAX_Q; fj++) {
+        combined.push({ deck: decks[fi], q: decks[fi].questions[fj], clearAns: true });
+      }
+    }
+  }
+
+  // Preserve strict chapter grouping
+  var deckRank = {};
+  for (var dr = 0; dr < decks.length; dr++) deckRank[decks[dr].id] = dr;
+  combined.sort(function (a, b) {
+    if (deckRank[a.deck.id] !== deckRank[b.deck.id]) return deckRank[a.deck.id] - deckRank[b.deck.id];
+    return (Number(a.q.id) || 0) - (Number(b.q.id) || 0);
+  });
+
+  // Clear only previously-answered selected items so fresh unanswered ones stay untouched and old ones become re-testable
+  var toClearByDeck = {};
+  for (var ci = 0; ci < combined.length; ci++) {
+    if (combined[ci].clearAns) {
+      if (!toClearByDeck[combined[ci].deck.id]) toClearByDeck[combined[ci].deck.id] = [];
+      toClearByDeck[combined[ci].deck.id].push(combined[ci].q.id);
+    }
+  }
+  Object.keys(toClearByDeck).forEach(function (dkId) {
+    clearDeckAnswersWithMeta(dkId, toClearByDeck[dkId]);
+    state.deckPendingReset[dkId] = false;
+  });
+
+  startGroupedQBankSession(
+    combined,
+    '⚡ مرور سریع ' + cInf.title,
+    toFaDigits(combined.length) + ' تست ترکیبی (غلط‌ها + واجب‌ها)',
+    false
+  );
+}
+
+function launchLeechReview(courseId) {
+  var entries = getAllLeechEntries(courseId || '');
+  if (!entries.length) {
+    showToast('✨ هیچ تله پرتکراری (≥۲ بار غلط) ثبت نشده است!', 'success');
+    return;
+  }
+  var capped = entries.slice(0, 15);
+  var titleSuffix = courseId ? (' — ' + getCourseInfo(courseId).title) : '';
+  startGroupedQBankSession(
+    capped,
+    '🔥 مرور تله‌های پرتکرار' + titleSuffix,
+    toFaDigits(capped.length) + ' سؤال با ۲ بار غلط یا بیشتر',
+    true
+  );
+}
+
+
+function getLatestRoundForDeck(deckId) {
+  var rh = state.roundHistory || [];
+  for (var i = 0; i < rh.length; i++) {
+    var h = rh[i];
+    if (h && h.deckId === deckId && ((h.correct || 0) + (h.wrong || 0)) > 0) return h;
+  }
+  return null;
+}
+
+// Course & Chapter Accordion Report — Accuracy strictly based on ANSWERED questions (correct / answered)
+function computeCourseAndChapterReport() {
+  var allDecks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
+  var byCourse = {};
+  var weakSubcats = [];
+
+  for (var i = 0; i < allDecks.length; i++) {
+    var dk = allDecks[i];
+    var cid = mapLegacyTrack(dk.track);
+    if (!byCourse[cid]) byCourse[cid] = [];
+    byCourse[cid].push(dk);
+
+    // Collect weak subcategories (strictly answered > 0, accuracy < 85%)
+    for (var ci = 0; ci < (dk.categories || []).length; ci++) {
+      var cat = dk.categories[ci];
+      var liveS = computeSubcatStats(dk, cat.id);
+      var subAns = liveS.answered, subCorr = liveS.correct, subWrong = liveS.wrong, subAcc = liveS.accuracy;
+      if (subAns === 0) {
+        var srObj = state.subcatSR && state.subcatSR[dk.id + '::' + cat.id];
+        if (srObj && typeof srObj.acc === 'number' && (srObj.answeredInRound || 0) > 0) {
+          subAns = srObj.answeredInRound;
+          subCorr = srObj.correctInRound || Math.round((srObj.acc / 100) * subAns);
+          subWrong = Math.max(0, subAns - subCorr);
+          subAcc = srObj.acc;
+        }
+      }
+      if (subAns > 0 && subAcc !== null && subAcc < 85) {
+        weakSubcats.push({
+          deck: dk,
+          cat: cat,
+          courseTitle: getCourseInfo(cid).title,
+          answered: subAns,
+          correct: subCorr,
+          wrong: subWrong,
+          accuracy: subAcc
+        });
+      }
+    }
+  }
+
+  weakSubcats.sort(function (a, b) {
+    if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
+    if (b.wrong !== a.wrong) return b.wrong - a.wrong;
+    return b.answered - a.answered;
+  });
+
+  var testedCourses = [], untestedCourses = [];
+  for (var c = 0; c < COURSES.length; c++) {
+    var cr = COURSES[c];
+    var cDecks = byCourse[cr.id];
+    if (!cDecks || !cDecks.length) continue;
+    cDecks.sort(compareDecksByChapter);
+
+    var chapters = [];
+    var sumAnswered = 0, sumCorrect = 0, sumTotal = 0, sumLiveAns = 0, sumHyTotal = 0, sumHyAns = 0, sumLeeches = 0;
+    for (var dIdx = 0; dIdx < cDecks.length; dIdx++) {
+      var d = cDecks[dIdx];
+      var ds = computeDeckStats(d);
+      var hy = computeDeckHyStats(d);
+      var leechCnt = 0;
+      for (var qx = 0; qx < d.questions.length; qx++) {
+        if (isQuestionLeech(d.id, d.questions[qx].id)) leechCnt++;
+      }
+
+      var effAns = ds.answered, effCorr = ds.correct, effWrong = ds.wrong, effAcc = ds.accuracy, isPrevRound = false;
+      if (effAns === 0) {
+        var lastR = getLatestRoundForDeck(d.id);
+        if (lastR) {
+          effCorr = Number(lastR.correct) || 0;
+          effWrong = Number(lastR.wrong) || 0;
+          effAns = effCorr + effWrong;
+          effAcc = effAns > 0 ? Math.round((effCorr / effAns) * 100) : null;
+          isPrevRound = true;
+        }
+      }
+
+      var prevWrongCnt = getDeckLastWrong(d.id).length;
+      chapters.push({
+        deck: d,
+        total: ds.total,
+        liveAnswered: ds.answered,
+        liveWrong: ds.wrong,
+        prevWrongCount: prevWrongCnt,
+        answered: effAns,
+        correct: effCorr,
+        wrong: effWrong,
+        accuracy: effAcc,
+        isPrevRound: isPrevRound,
+        hyTotal: hy.total,
+        hyAnswered: hy.answered,
+        leechCount: leechCnt
+      });
+
+      sumTotal += ds.total;
+      sumLiveAns += ds.answered;
+      sumHyTotal += hy.total;
+      sumHyAns += hy.answered;
+      sumLeeches += leechCnt;
+      if (effAns > 0) {
+        sumAnswered += effAns;
+        sumCorrect += effCorr;
+      }
+    }
+
+    var courseAcc = sumAnswered > 0 ? Math.round((sumCorrect / sumAnswered) * 100) : null;
+    var row = {
+      course: cr,
+      chapters: chapters,
+      chapterCount: chapters.length,
+      sumAnswered: sumAnswered,
+      sumCorrect: sumCorrect,
+      sumTotal: sumTotal,
+      sumLiveAns: sumLiveAns,
+      sumHyTotal: sumHyTotal,
+      sumHyAns: sumHyAns,
+      sumLeeches: sumLeeches,
+      accuracy: courseAcc
+    };
+    if (sumAnswered > 0) testedCourses.push(row);
+    else untestedCourses.push(row);
+  }
+
+  return {
+    courses: testedCourses.concat(untestedCourses),
+    weakSubcats: weakSubcats.slice(0, 5),
+    totalWeakSubcats: weakSubcats.length
+  };
 }
 
 function buildGuideThemedHtml(rawHtml) {
@@ -854,23 +1306,27 @@ function buildQuestionGeminiPrompt(deck, q) {
 }
 
 function buildStatusReportPrompt() {
-  var today = getTodayJStr(), life = computeLifetimeStats(), ws = getWorkoutStats();
+  var today = getTodayJStr(), life = computeLifetimeStats(), autoQ = getAutoReviewQueueStats();
   var cdLines = getSortedExams().map(function (ex) {
     return '- ' + ex.title + ': ' + toFaDigits(Math.max(0, diffDaysJ(today, ex.dateJ))) + ' روز مانده';
   }).join('\n');
-  var srRows = getAllSubcatReviewRows().filter(function (r) { return r.isTested; });
-  var srLines = srRows.length ? srRows.slice(0, 12).map(function (r) {
-    return '- ' + r.cat.title + ' (' + r.deck.shortTitle + '): دقت ' + toFaDigits(r.effAcc) + '٪ | مرور بعدی: ' + (r.sr ? formatJPretty(r.sr.nextReviewJ) : '—');
-  }).join('\n') : '- هنوز زیرمبحثی تست زده نشده است.';
+  var decks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
+  var deckLines = [];
+  for (var i = 0; i < decks.length; i++) {
+    var ds = computeDeckStats(decks[i]);
+    if (ds.answered > 0) {
+      deckLines.push('- ' + decks[i].shortTitle + ': ' + toFaDigits(ds.answered) + '/' + toFaDigits(ds.total) + ' (دقت ' + toFaDigits(ds.accuracy) + '٪)');
+    }
+  }
+  var deckSummary = deckLines.length ? deckLines.slice(0, 15).join('\n') : '- هنوز فصلی تست زده نشده است.';
 
   return (
-    '📊 گزارش وضعیت «Behdad Planner — v7.0.4» (' + formatJFull(today) + ')\n\n' +
+    '📊 گزارش وضعیت درسی «Behdad Planner» (' + formatJFull(today) + ')\n\n' +
     '🎯 روزشمار امتحانات:\n' + cdLines + '\n\n' +
     '📝 عملکرد تجمیعی:\n' +
     '- کل تست‌های زده‌شده: ' + toFaDigits(life.totalAnswered) + ' (امروز: ' + toFaDigits(life.todayCount) + ') | دقت کل: ' + toFaDigits(life.accuracy) + '٪\n' +
-    '- دورهای ثبت‌شده: ' + toFaDigits(state.roundHistory.length) + '\n\n' +
-    '🧠 وضعیت زیرمباحث تست‌زده‌شده:\n' + srLines + '\n\n' +
-    '🏋️‍♂️ ورزش: ' + toFaDigits(ws.total) + ' جلسه | سطح ' + toFaDigits(ws.level) + '/۵۰ | تداوم ' + toFaDigits(ws.streak) + ' روز\n\n' +
+    '- صف مرور غلط‌ها: ' + toFaDigits(autoQ.dueCount) + ' سررسید امروز (کل صف: ' + toFaDigits(autoQ.totalCount) + ')\n\n' +
+    '📚 وضعیت فصل‌های تست‌زده‌شده:\n' + deckSummary + '\n\n' +
     'لطفاً یک تحلیل کوتاه و نقشه اقدام ۲ روز آینده برایم بنویس.'
   );
 }
@@ -1042,6 +1498,7 @@ function importHtmlQuizFile(fileName, content, forcedCourse) {
     id: deckId,
     title: title,
     shortTitle: shortTitle,
+    sourceFileName: fileName || '',
     track: courseId,
     chapterTag: cInfo.title + ' • واردشده',
     desc: 'درس ' + cInfo.title + ' (' + toFaDigits(qs.length) + ' سؤال)',
