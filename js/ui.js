@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.2.0 — UI Renderers & Modals (js/ui.js)
+   Behdad Planner v7.2.1 — UI Renderers & Modals (js/ui.js)
    رندر ۴ تب اصلی (امروز، آکادمی، تقویم، کارنامه)، نمودارها و مودال‌ها
    ===================================================================== */
 'use strict';
@@ -2413,6 +2413,10 @@ function updateExamBuilderLiveFooter() {
 function renderExamBuilderModalBody() {
   var body = document.getElementById('examBuilderBody');
   if (!body) return;
+  var prevListEl = body.querySelector('.eb-course-list');
+  var prevListScroll = prevListEl ? prevListEl.scrollTop : 0;
+  var modalBoxEl = body.closest ? body.closest('.modal-box') : null;
+  var prevModalScroll = modalBoxEl ? modalBoxEl.scrollTop : 0;
 
   var byCourse = {};
   var allDecks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
@@ -2444,11 +2448,11 @@ function renderExamBuilderModalBody() {
           var picked = Boolean(examBuilderState.selectedDecks[dk.id]);
           return (
             '<div class="eb-ch-item' + (picked ? ' picked' : '') + '" data-action="eb-toggle-deck" data-deck="' + escapeHtml(dk.id) + '">' +
-              '<div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">' +
+              '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
                 '<span class="eb-chk' + (picked ? ' checked' : '') + '">' + (picked ? '✓' : '') + '</span>' +
-                '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(dk.shortTitle || dk.title) + '</span>' +
+                '<span class="eb-ch-title">' + escapeHtml(dk.title || dk.shortTitle) + '</span>' +
               '</div>' +
-              '<span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">' + toFaDigits(dk.questions.length) + '</span>' +
+              '<span class="eb-ch-cnt">' + toFaDigits(dk.questions.length) + ' تست</span>' +
             '</div>'
           );
         }).join('') +
@@ -2552,6 +2556,10 @@ function renderExamBuilderModalBody() {
         (cnt > 0 ? ('🧪 شروع آزمون (' + toFaDigits(cnt) + ' سؤال)') : 'سؤالی یافت نشد') +
       '</button>' +
     '</div>';
+
+  var newListEl = body.querySelector('.eb-course-list');
+  if (newListEl && prevListScroll > 0) newListEl.scrollTop = prevListScroll;
+  if (modalBoxEl && prevModalScroll > 0) modalBoxEl.scrollTop = prevModalScroll;
 
   var ySel = document.getElementById('ebYearSel');
   var yInp = document.getElementById('ebYearInp');
