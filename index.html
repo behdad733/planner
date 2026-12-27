@@ -9,9 +9,9 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Behdad Planner — v7.1.0</title>
-    <link rel="stylesheet" href="./css/theme.css?v=7.1.0" />
-  <link rel="stylesheet" href="./css/components.css?v=7.1.0a" />
+  <title>Behdad Planner — v7.2.0</title>
+    <link rel="stylesheet" href="./css/theme.css?v=7.2.0" />
+  <link rel="stylesheet" href="./css/components.css?v=7.2.0" />
 </head>
 <body>
 
@@ -157,6 +157,10 @@
       </p>
       <label class="field-lbl" for="importCourseSel">انتخاب درس (استاژری پزشکی ایران)</label>
       <select id="importCourseSel" class="field-sel"></select>
+      <label class="picker-chk-row" style="margin-top:10px;background:var(--bg-inner);border:1px solid var(--border-main);border-radius:11px;padding:8px 10px;text-align:right;">
+        <input type="checkbox" id="importCompressImgChk" />
+        <span style="font-size:12px;font-weight:700;color:var(--text-soft);line-height:1.6;">🖼️ فشرده‌سازی ملایم تصاویر بزرگ (&gt;1400px، کیفیت WebP 85%) — پیش‌فرض خاموش برای حفظ کیفیت ECG</span>
+      </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
         <button type="button" class="btn btn-emerald btn-sm" data-action="pick-html-files">📂 انتخاب فایل(های) HTML</button>
@@ -177,8 +181,6 @@
   </div>
 
 
-  <!-- Hidden Flashcard File Import -->
-  <input id="flashImportInput" type="file" accept=".json,.txt,.csv,application/json,text/plain" class="is-hidden" />
 
   <!-- MODAL: ADD CUSTOM EXAM DATE -->
   <div id="examModal" class="modal-overlay is-hidden">
@@ -205,135 +207,17 @@
     </div>
   </div>
 
-  <!-- MODAL: CREATE / GENERATE FLASHCARD DECK -->
-  <div id="flashDeckModal" class="modal-overlay is-hidden">
-    <div class="modal-box fade-in">
-      <h3 style="margin:0 0 10px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🗂️ ساخت بسته فلش‌کارت جدید</h3>
-      <div class="modal-tab-row">
-        <button type="button" id="fcCreateManualTab" class="btn btn-primary btn-sm" data-action="set-fc-create-mode" data-mode="manual">✍️ ساخت دستی / کپی گروهی</button>
-        <button type="button" id="fcCreateFromQbankTab" class="btn btn-sm" data-action="set-fc-create-mode" data-mode="qbank">⚡ تبدیل از نکات کیوبی</button>
-      </div>
-
-      <div id="fcCreateManualPanel">
-        <label class="field-lbl" for="fcDeckCourseSel">درس (دروس استاژری پزشکی)</label>
-        <select id="fcDeckCourseSel" class="field-sel"></select>
-        <label class="field-lbl" for="fcDeckTitleInp">عنوان بسته فلش‌کارت</label>
-        <input id="fcDeckTitleInp" type="text" class="field-inp" placeholder="مثلاً: اصول جمعیت — شاخص‌های جمعیتی و باروری" />
-        <label class="field-lbl" for="fcDeckBulkTa">کارت‌های اولیه (اختیاری — هر خط یک کارت با جداکننده | بین پرسش و پاسخ)</label>
-        <textarea id="fcDeckBulkTa" class="field-ta" placeholder="فرمول میزان موالید خام (CBR) چیست؟ | تعداد تولدهای زنده در سال تقسیم بر جمعیت وسط سال ضربدر ۱۰۰۰&#10;شاخص TFR چیست؟ | میانگین تعداد فرزندانی که یک زن در طول دوران باروری (۱۵ تا ۴۹ سال) به دنیا می‌آورد"></textarea>
-      </div>
-
-      <div id="fcCreateQbankPanel" class="is-hidden">
-        <p style="margin:0 0 8px 0;font-size:12px;color:var(--text-soft);line-height:1.8;">
-          یکی از فصل‌های کیوبی (تست چهارگزینه‌ای) را انتخاب کن تا از نکات و سؤالاتش به‌طور خودکار یک بسته فلش‌کارت آماده برای مرور سریع بسازد:
-        </p>
-        <label class="field-lbl" for="fcFromQbankSel">انتخاب فصل کیوبی</label>
-        <select id="fcFromQbankSel" class="field-sel"></select>
-        <label class="field-lbl" for="fcFromQbankScope">کدام سؤالات تبدیل شوند؟</label>
-        <select id="fcFromQbankScope" class="field-sel">
-          <option value="hy">⚡ فقط نکات واجب شب امتحان</option>
-          <option value="all">📚 همه سؤالات و نکات این فصل</option>
-        </select>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
-        <button type="button" class="btn btn-emerald btn-sm" data-action="submit-new-flash-deck">ساخت بسته فلش‌کارت ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: ADD CARDS TO EXISTING FLASHCARD DECK -->
-  <div id="flashCardModal" class="modal-overlay is-hidden">
-    <div class="modal-box fade-in">
-      <h3 id="flashCardModalTitle" style="margin:0 0 8px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">➕ افزودن فلش‌کارت</h3>
-      <div class="modal-tab-row">
-        <button type="button" id="fcAddSingleTab" class="btn btn-primary btn-sm" data-action="set-fc-add-mode" data-mode="single">🃏 کارت تکی</button>
-        <button type="button" id="fcAddBulkTab" class="btn btn-sm" data-action="set-fc-add-mode" data-mode="bulk">📋 افزودن گروهی</button>
-      </div>
-
-      <div id="fcAddSinglePanel">
-        <label class="field-lbl" for="fcSingleFrontInp">روی کارت (پرسش / مفهوم / اصطلاح)</label>
-        <textarea id="fcSingleFrontInp" class="field-ta" style="min-height:75px;" placeholder="مثلاً: حساسیت فقدان رفلکس کرماستر در تورشن بیضه چقدر است؟"></textarea>
-        <label class="field-lbl" for="fcSingleBackInp">پشت کارت (پاسخ / توضیح / رمز)</label>
-        <textarea id="fcSingleBackInp" class="field-ta" style="min-height:85px;" placeholder="مثلاً: ۱۰۰٪ حساسیت و ۶۶٪ ویژگی دارد."></textarea>
-        <label class="field-lbl" for="fcSingleHintInp">نکته کوتاه / برچسب (اختیاری)</label>
-        <input id="fcSingleHintInp" type="text" class="field-inp" placeholder="مثلاً: ⚡ نکته طلایی امتحان" />
-      </div>
-
-      <div id="fcAddBulkPanel" class="is-hidden">
-        <p style="margin:0 0 6px 0;font-size:11.5px;color:var(--text-muted);">هر خط را به شکل <strong dir="ltr">روی کارت | پشت کارت</strong> بنویس (یا از جمینای/جزوه کپی کن):</p>
-        <textarea id="fcBulkCardsTa" class="field-ta" style="min-height:145px;" placeholder="پرسش ۱ | پاسخ ۱&#10;پرسش ۲ | پاسخ ۲"></textarea>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn btn-sm" data-action="close-modals">بستن</button>
-        <button type="button" class="btn btn-primary btn-sm" data-action="submit-add-flashcards">افزودن کارت(ها) ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Hidden HTML Study Guide Import Input -->
-  <input id="guideHtmlInput" type="file" accept=".html,.htm,text/html" multiple class="is-hidden" />
-
-  <!-- MODAL: ADD / IMPORT STUDY GUIDE (جزوه) -->
-  <div id="guideImportModal" class="modal-overlay is-hidden">
-    <div class="modal-box fade-in">
-      <h3 style="margin:0 0 10px 0;font-size:15.5px;font-weight:900;color:var(--text-strong);">📖 افزودن جزوه به اپ و برنامه‌ریزی</h3>
-      <div class="modal-tab-row">
-        <button type="button" id="guideTabHtmlBtn" class="btn btn-primary btn-sm" data-action="set-guide-add-mode" data-mode="html">📂 ایمپورت فایل HTML</button>
-        <button type="button" id="guideTabTextBtn" class="btn btn-sm" data-action="set-guide-add-mode" data-mode="text">✍️ افزودن متن جزوه</button>
-      </div>
-
-      <div id="guideAddHtmlPanel">
-        <p style="margin:0 0 8px 0;font-size:12px;color:var(--text-muted);line-height:1.8;">
-          فایل(های) جزوه HTML را انتخاب کن تا هم در تب <strong>آکادمی (بخش جزوه‌ها)</strong> برای مطالعه آفلاین با ثبت خودکار زمان اضافه شود و هم به‌صورت خودکار وارد <strong>برنامه‌ریزی و تقویم</strong> شود:
-        </p>
-        <label class="field-lbl" for="guideImportCourseSel">درس مرتبط (دروس استاژری پزشکی)</label>
-        <select id="guideImportCourseSel" class="field-sel"></select>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
-          <button type="button" class="btn btn-emerald btn-sm" data-action="pick-guide-html-files">📂 انتخاب فایل(های) HTML جزوه</button>
-        </div>
-      </div>
-
-      <div id="guideAddTextPanel" class="is-hidden">
-        <label class="field-lbl" for="guideTextCourseSel">درس مرتبط</label>
-        <select id="guideTextCourseSel" class="field-sel"></select>
-        <label class="field-lbl" for="guideTextTitleInp">عنوان جزوه</label>
-        <input id="guideTextTitleInp" type="text" class="field-inp" placeholder="مثلاً: خلاصه مسمومیت‌های اورژانس" />
-        <label class="field-lbl" for="guideTextBodyTa">متن جزوه (می‌توانی مستقیم از جزوه یا جمینای Paste کنی)</label>
-        <textarea id="guideTextBodyTa" class="field-ta" style="min-height:150px;" placeholder="متن کامل جزوه یا نکات کلیدی را اینجا وارد کن..."></textarea>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
-          <button type="button" class="btn btn-primary btn-sm" data-action="submit-text-guide">ذخیره جزوه و افزودن به برنامه ✓</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL: SETTINGS, IMPORT & BACKUP HUB -->
   <div id="settingsModal" class="modal-overlay is-hidden">
     <div class="modal-box fade-in">
       <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--border-main);">
-        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚙️ تنظیمات و بکاپ <span class="badge badge-violet" dir="ltr">v7.1.0</span></h3>
+        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">⚙️ تنظیمات و بکاپ <span class="badge badge-violet" dir="ltr">v7.2.0</span></h3>
         <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
       </div>
 
-      <div class="settings-sec-lbl">📥 افزودن محتوای آموزشی</div>
-      <div class="eq-grid-2" style="margin-bottom:7px;">
-        <button type="button" class="btn btn-emerald btn-sm" data-action="settings-open-import">📥 ایمپورت آزمون HTML</button>
-        <button type="button" class="btn btn-amber btn-sm" data-action="settings-open-guide">📖 افزودن جزوه</button>
-      </div>
-      <div class="eq-grid-2">
-        <button type="button" class="btn btn-primary btn-sm" data-action="settings-open-fc">🗂️ ساخت فلش‌کارت</button>
-        <button type="button" class="btn btn-sm" data-action="settings-trigger-fc-import">📂 ایمپورت فلش‌کارت</button>
-      </div>
-
-      <div class="settings-sec-lbl">🗓️ مدیریت برنامه</div>
-      <div class="eq-grid-2">
-        <button type="button" class="btn btn-amber btn-sm" data-action="settings-open-exam">🎯 ثبت امتحان</button>
-        <button type="button" class="btn btn-sm" data-action="settings-open-task">📌 کار مهم روزانه</button>
+      <div class="settings-sec-lbl">📥 ایمپورت فایل آزمون</div>
+      <div style="margin-bottom:6px;">
+        <button type="button" class="btn btn-emerald btn-sm" style="width:100%;" data-action="settings-open-import">📥 ایمپورت فایل آزمون HTML</button>
       </div>
 
       <div class="settings-sec-lbl">☁️ همگام‌سازی آنلاین خودکار (گوشی ↔ تبلت)</div>
@@ -430,7 +314,7 @@
         <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
       </div>
       <p style="margin:0 0 8px 0;font-size:11.5px;color:var(--text-muted);line-height:1.7;">
-        فصل‌های کیوبی که این هفته می‌خواهی بزنی تیک بزن (هر زمان طی هفته قابل تغییر است و اولویت اول «لقمه الان» و سهمیه روزانه می‌شوند):
+        فصل‌های کیوبی که این هفته می‌خواهی بزنی تیک بزن (هر زمان طی هفته قابل تغییر است و اولویت اول «پارت بعدی» و سهمیه روزانه می‌شوند):
       </p>
       <label class="field-lbl" for="wbCourseFilterSel">فیلتر بر اساس درس فعال</label>
       <select id="wbCourseFilterSel" class="field-sel"></select>
@@ -461,6 +345,45 @@
     </div>
   </div>
 
+  <!-- MODAL: CUSTOM EXAM BUILDER (آزمون‌ساز دلخواه) -->
+  <div id="examBuilderModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-label="آزمون‌ساز دلخواه">
+    <div class="modal-box fade-in" style="max-width:580px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border-main);margin-bottom:8px;">
+        <h3 style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🧪 آزمون‌ساز دلخواه</h3>
+        <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
+      </div>
+      <div id="examBuilderBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PERSONAL ONE-LINE QUESTION NOTE (یادداشت کوتاه شخصی زیر تست) -->
+  <div id="qNoteModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-label="یادداشت کوتاه تست">
+    <div class="modal-box fade-in" style="max-width:480px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border-main);margin-bottom:8px;">
+        <h3 id="qNoteModalTitle" style="margin:0;font-size:15px;font-weight:900;color:var(--text-strong);">📝 یادداشت کوتاه تست</h3>
+        <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
+      </div>
+      <p id="qNoteModalSub" style="margin:0 0 8px 0;font-size:12px;color:var(--text-muted);text-align:right;"></p>
+      <input id="qNoteInp" type="text" class="field-inp" maxlength="260" placeholder="مثلاً: رمز کوتاه، نکته طلایی یا تله شخصی این تست..." />
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>
+        <button type="button" id="qNoteDeleteBtn" class="btn btn-danger btn-sm is-hidden" data-action="delete-qnote">🗑️ حذف</button>
+        <button type="button" class="btn btn-emerald btn-sm" data-action="save-qnote">ذخیره یادداشت ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXTRACT MEMORIZABLE FLASHCARDS FROM QUESTION (ساخت فلش‌کارت حفظی از دل تست) -->
+  <div id="qFlashExtractModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-label="ساخت فلش‌کارت حفظی از تست">
+    <div class="modal-box fade-in" style="max-width:580px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;border-bottom:1px solid var(--border-main);margin-bottom:8px;">
+        <h3 id="qFlashExtractTitle" style="margin:0;font-size:15.5px;font-weight:900;color:var(--text-strong);">🃏 فلش‌کارت حفظی از این تست</h3>
+        <button type="button" class="btn btn-xs" data-action="close-modals">✕</button>
+      </div>
+      <div id="qFlashExtractBody"></div>
+    </div>
+  </div>
+
   <!-- MODAL: CLINICAL IMAGE LIGHTBOX ZOOM (ECG / CXR / CT) -->
   <div id="imgLightboxModal" class="modal-overlay img-lightbox-overlay is-hidden" role="dialog" aria-modal="true" aria-label="بزرگ‌نمایی تصویر بالینی">
     <div class="img-lightbox-shell">
@@ -483,14 +406,14 @@
     </div>
   </div>
 
-    <script src="./js/core.js?v=7.1.0"></script>
-  <script src="./js/icons.js?v=7.1.0"></script>
-  <script src="./js/dict.js?v=7.1.0"></script>
-  <script src="./js/sync.js?v=7.1.0"></script>
-  <script src="./js/study.js?v=7.1.0a"></script>
-  <script src="./js/workout.js?v=7.1.0"></script>
-  <script src="./js/planner.js?v=7.1.0"></script>
-  <script src="./js/ui.js?v=7.1.0"></script>
-  <script src="./js/app.js?v=7.1.0"></script>
+    <script src="./js/core.js?v=7.2.0"></script>
+  <script src="./js/icons.js?v=7.2.0"></script>
+  <script src="./js/dict.js?v=7.2.0"></script>
+  <script src="./js/sync.js?v=7.2.0"></script>
+  <script src="./js/study.js?v=7.2.0"></script>
+  <script src="./js/workout.js?v=7.2.0"></script>
+  <script src="./js/planner.js?v=7.2.0"></script>
+  <script src="./js/ui.js?v=7.2.0"></script>
+  <script src="./js/app.js?v=7.2.0"></script>
 </body>
 </html>
