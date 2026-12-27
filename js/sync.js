@@ -1,11 +1,11 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — Cloud Sync, True-Merge & Vault Engine (js/sync.js)
+   Behdad Planner v7.2.0 — Cloud Sync, True-Merge & Vault Engine (js/sync.js)
    همگام‌سازی ابری گیت‌هاب (Gist)، ادغام هوشمند، Snapshot/Undo و Vault
    ===================================================================== */
 'use strict';
 
 function cleanupOrphanRecords(silent) {
-  var allD = getAllDecks(), allG = getAllGuides(), allF = getAllFlashDecks();
+  var allD = getAllDecks(), allG = Array.isArray(state.studyGuides) ? state.studyGuides : [], allF = getAllFlashDecks();
   // Safety guard: never clean orphans before content has loaded!
   if ((allD.length + allG.length + allF.length) === 0) return 0;
 
@@ -36,7 +36,7 @@ function cleanupOrphanRecords(silent) {
       if (!sr || !dSet[sr.deckId]) { delete state.subcatSR[k]; removed++; }
     });
   }
-  ['answersByDeck', 'starredByDeck', 'lastWrongByDeck', 'everAnsweredByDeck', 'deckPendingReset'].forEach(function (mapName) {
+  ['answersByDeck', 'answersMetaByDeck', 'starredByDeck', 'lastWrongByDeck', 'wrongCountByDeck', 'everAnsweredByDeck', 'deckPendingReset', 'qNotesByDeck'].forEach(function (mapName) {
     var m = state[mapName];
     if (m && typeof m === 'object') {
       Object.keys(m).forEach(function (dkId) {
@@ -52,7 +52,7 @@ function cleanupOrphanRecords(silent) {
       if (!fsr || !fSet[fsr.fDeckId]) { delete state.flashSR[k]; removed++; }
     });
   }
-  ['flashAnswersByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset'].forEach(function (mapName) {
+  ['flashAnswersByDeck', 'flashAnswersMetaByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck', 'flashPendingReset', 'flashCardSR'].forEach(function (mapName) {
     var m = state[mapName];
     if (m && typeof m === 'object') {
       Object.keys(m).forEach(function (fdId) {
@@ -90,6 +90,14 @@ function cleanupOrphanRecords(silent) {
       return true;
     });
     removed += (prevBLen - state.weeklyBasket.length);
+  }
+
+  // 7) Prune empty dayPlans arrays
+  if (state.dayPlans && typeof state.dayPlans === 'object') {
+    var dpBefore = Object.keys(state.dayPlans).length;
+    state.dayPlans = pruneEmptyDayPlans(state.dayPlans);
+    var dpAfter = Object.keys(state.dayPlans).length;
+    if (dpBefore > dpAfter) removed += (dpBefore - dpAfter);
   }
 
   if (removed > 0) saveState(false);
@@ -323,8 +331,8 @@ function buildProgressSyncPayload() {
   // Strictly EXCLUDE device-local settings (theme, context, workoutEquip, reportPeriod, settings, gate flags, lastBackupJ)
   return {
     backupType: 'progress_only',
-    version: '7.1.0',
-    app: 'BehdadPlanner_v7.1.0',
+    version: '7.2.0',
+    app: 'BehdadPlanner_v7.2.0',
     deviceId: getDeviceId(),
     updatedAt: Number(state.progressUpdatedAt) || Date.now(),
     exportedAt: new Date().toISOString(),
@@ -338,26 +346,31 @@ function buildProgressSyncPayload() {
       weeklyBasketMode: state.weeklyBasketMode || 'all',
       everAnsweredByDeck: state.everAnsweredByDeck || {},
       deckPendingReset: state.deckPendingReset || {},
+      qNotesByDeck: state.qNotesByDeck || {},
+      customExamHistory: Array.isArray(state.customExamHistory) ? state.customExamHistory.slice(0, 20) : [],
       dailyCountsJ: state.dailyCountsJ || {},
       dailyStatsByDayJ: state.dailyStatsByDayJ || {},
       studyMinutesByDayJ: state.studyMinutesByDayJ || {},
       studyMinutesByDevDayJ: state.studyMinutesByDevDayJ || {},
       longestSessionByDayJ: state.longestSessionByDayJ || {},
       subcatSR: state.subcatSR || {},
-      dayPlans: state.dayPlans || {},
+      dayPlans: pruneEmptyDayPlans(state.dayPlans),
       workouts: state.workouts || [],
       workoutSkips: state.workoutSkips || [],
       roundHistory: state.roundHistory || [],
       exams: state.exams || [],
       guideReadMap: state.guideReadMap || {},
+      flashDecks: Array.isArray(state.flashDecks) ? state.flashDecks : [],
       flashAnswersByDeck: state.flashAnswersByDeck || {},
       flashAnswersMetaByDeck: state.flashAnswersMetaByDeck || {},
       flashStarredByDeck: state.flashStarredByDeck || {},
       lastWrongByFlashDeck: state.lastWrongByFlashDeck || {},
       flashPendingReset: state.flashPendingReset || {},
       flashSR: state.flashSR || {},
+      flashCardSR: state.flashCardSR || {},
       autoReviewQueue: state.autoReviewQueue || {},
       autoReviewClearedAt: Number(state.autoReviewClearedAt) || 0,
+      autoReviewCourseClearedAt: state.autoReviewCourseClearedAt || {},
       dailyTasks: state.dailyTasks || [],
       weeklyGoal: state.weeklyGoal || {},
       weeklyWorkoutPlan: state.weeklyWorkoutPlan || {},
@@ -625,10 +638,140 @@ function mergeProgressPayload(remoteParsed, skipSnapshot) {
   var dpDays = {};
   Object.keys(lDP).forEach(function (d) { dpDays[d] = true; });
   Object.keys(rDP).forEach(function (d) { dpDays[d] = true; });
+  var cleanedDP = {};
   Object.keys(dpDays).forEach(function (d) {
-    lDP[d] = mergeItemArraysById(lDP[d], rDP[d], delMap, function (x) { return x.id; });
+    var mergedList = mergeItemArraysById(lDP[d], rDP[d], delMap, function (x) { return x.id; });
+    if (mergedList.length > 0) cleanedDP[d] = mergedList;
   });
-  state.dayPlans = lDP;
+  state.dayPlans = cleanedDP;
+
+  // 7b) Merge customExamHistory (keep up to 20 newest, respecting deletedIds)
+  if (Array.isArray(pr.customExamHistory) || Array.isArray(state.customExamHistory)) {
+    var mergedCEH = mergeItemArraysById(state.customExamHistory, pr.customExamHistory, delMap, function (x) { return x.id; });
+    mergedCEH.sort(function (a, b) {
+      var ta = Number(a.updatedAt) || 0, tb = Number(b.updatedAt) || 0;
+      if (tb !== ta) return tb - ta;
+      return String(b.dateJ || '') > String(a.dateJ || '') ? 1 : -1;
+    });
+    state.customExamHistory = mergedCEH.slice(0, 20);
+  }
+
+  // 7c) Merge qNotesByDeck (per-question timestamp LWW including deletion)
+  if (pr.qNotesByDeck && typeof pr.qNotesByDeck === 'object') {
+    if (!state.qNotesByDeck || typeof state.qNotesByDeck !== 'object') state.qNotesByDeck = {};
+    Object.keys(pr.qNotesByDeck).forEach(function (dkId) {
+      var rDeckN = pr.qNotesByDeck[dkId];
+      if (!rDeckN || typeof rDeckN !== 'object') return;
+      if (!state.qNotesByDeck[dkId] || typeof state.qNotesByDeck[dkId] !== 'object') state.qNotesByDeck[dkId] = {};
+      var lDeckN = state.qNotesByDeck[dkId];
+      Object.keys(rDeckN).forEach(function (qId) {
+        var rRaw = rDeckN[qId];
+        var rObj = (rRaw && typeof rRaw === 'object') ? { t: String(rRaw.t || ''), ts: Number(rRaw.ts) || remoteTs || 1 } : { t: String(rRaw || ''), ts: remoteTs || 1 };
+        var lRaw = lDeckN[qId];
+        var lObj = lRaw !== undefined ? ((lRaw && typeof lRaw === 'object') ? { t: String(lRaw.t || ''), ts: Number(lRaw.ts) || localTs || 1 } : { t: String(lRaw || ''), ts: localTs || 1 }) : null;
+        if (!lObj || rObj.ts > lObj.ts) lDeckN[qId] = rObj;
+      });
+    });
+  }
+
+  // 7d) Stage 3: Merge lightweight flashDecks (per-deck & per-card union with tombstones)
+  var flashDecksMerged = false;
+  if (Array.isArray(pr.flashDecks)) {
+    var deckMapF = {}, deckOrderF = [];
+    var localFDs = Array.isArray(state.flashDecks) ? state.flashDecks : [];
+    var remoteFDs = pr.flashDecks;
+    function getCardSyncKey(fdId, card) {
+      if (!card) return '';
+      return card.uid ? String(card.uid) : (fdId + '::' + String(card.id));
+    }
+    function isCardDeleted(fdId, card) {
+      var k1 = getCardSyncKey(fdId, card);
+      var k2 = fdId + '::' + String(card.id);
+      var cTs = Number(card.updatedAt) || 0;
+      var d1 = Number(delMap[k1]) || 0;
+      var d2 = Number(delMap[k2]) || 0;
+      return (d1 > 0 && d1 >= cTs) || (d2 > 0 && d2 >= cTs);
+    }
+    function ingestFDeck(fd) {
+      if (!fd || !fd.id) return;
+      var fdTs = Number(fd.updatedAt) || 0;
+      var fdDel = Number(delMap[fd.id]) || 0;
+      if (fdDel > 0 && fdDel >= fdTs) return;
+      if (!deckMapF[fd.id]) {
+        var clonedCards = Array.isArray(fd.cards) ? fd.cards.filter(function (c) { return c && !isCardDeleted(fd.id, c); }) : [];
+        deckMapF[fd.id] = {
+          id: fd.id,
+          title: fd.title || '',
+          shortTitle: fd.shortTitle || fd.title || '',
+          course: mapLegacyTrack(fd.course),
+          desc: fd.desc || '',
+          updatedAt: fdTs,
+          cards: clonedCards
+        };
+        deckOrderF.push(fd.id);
+      } else {
+        var cur = deckMapF[fd.id];
+        if (fdTs > (cur.updatedAt || 0)) {
+          if (fd.title) cur.title = fd.title;
+          if (fd.shortTitle) cur.shortTitle = fd.shortTitle;
+          if (fd.desc) cur.desc = fd.desc;
+          cur.updatedAt = fdTs;
+        }
+        var cMap = {}, cOrd = [];
+        function addCard(cd) {
+          if (!cd || isCardDeleted(fd.id, cd)) return;
+          var ck = getCardSyncKey(fd.id, cd);
+          if (!ck) return;
+          if (!cMap[ck]) { cMap[ck] = cd; cOrd.push(ck); }
+          else if ((Number(cd.updatedAt) || 0) > (Number(cMap[ck].updatedAt) || 0)) {
+            cMap[ck] = cd;
+          }
+        }
+        (cur.cards || []).forEach(addCard);
+        (Array.isArray(fd.cards) ? fd.cards : []).forEach(addCard);
+        var outCards = [];
+        var usedNumIds = {};
+        var maxNumId = 0;
+        for (var ci0 = 0; ci0 < cOrd.length; ci0++) {
+          var numId = Number(cMap[cOrd[ci0]].id) || 0;
+          if (numId > maxNumId) maxNumId = numId;
+        }
+        for (var ci1 = 0; ci1 < cOrd.length; ci1++) {
+          var cardObj = cMap[cOrd[ci1]];
+          var nid = Number(cardObj.id) || 0;
+          if (nid <= 0 || usedNumIds[nid]) { maxNumId++; cardObj.id = maxNumId; nid = maxNumId; }
+          usedNumIds[nid] = true;
+          outCards.push(cardObj);
+        }
+        cur.cards = outCards;
+      }
+    }
+    localFDs.forEach(ingestFDeck);
+    remoteFDs.forEach(ingestFDeck);
+    var mergedFDecks = [];
+    for (var fo = 0; fo < deckOrderF.length; fo++) mergedFDecks.push(deckMapF[deckOrderF[fo]]);
+    state.flashDecks = mergedFDecks;
+    flashDecksMerged = true;
+  }
+
+  // 7e) Merge per-card spaced repetition map (flashCardSR)
+  if (pr.flashCardSR && typeof pr.flashCardSR === 'object') {
+    if (!state.flashCardSR || typeof state.flashCardSR !== 'object') state.flashCardSR = {};
+    Object.keys(pr.flashCardSR).forEach(function (fdId) {
+      var rSub = pr.flashCardSR[fdId];
+      if (!rSub || typeof rSub !== 'object') return;
+      if (!state.flashCardSR[fdId] || typeof state.flashCardSR[fdId] !== 'object') state.flashCardSR[fdId] = {};
+      var lSub = state.flashCardSR[fdId];
+      Object.keys(rSub).forEach(function (cid) {
+        var re = rSub[cid], le = lSub[cid];
+        if (!re) return;
+        if (!le || (Number(re.updatedAt) || 0) > (Number(le.updatedAt) || 0) ||
+            ((Number(re.updatedAt) || 0) === (Number(le.updatedAt) || 0) && String(re.lastJ || '') > String(le.lastJ || ''))) {
+          lSub[cid] = re;
+        }
+      });
+    });
+  }
 
   // 8) Workout blocks done per day (Union) & reward credits (Max)
   var lWB = state.workoutBlocksDoneByDayJ || {}, rWB = pr.workoutBlocksDoneByDayJ || {};
@@ -655,13 +798,29 @@ function mergeProgressPayload(remoteParsed, skipSnapshot) {
   state.flashSR = mergeSRMap(state.flashSR, pr.flashSR);
   var clearedAt = Math.max(Number(state.autoReviewClearedAt) || 0, Number(pr.autoReviewClearedAt) || 0);
   state.autoReviewClearedAt = clearedAt;
+  var lCourseClr = state.autoReviewCourseClearedAt || {}, rCourseClr = pr.autoReviewCourseClearedAt || {};
+  var mergedCourseClr = {};
+  Object.keys(lCourseClr).forEach(function (c) { mergedCourseClr[c] = Number(lCourseClr[c]) || 0; });
+  Object.keys(rCourseClr).forEach(function (c) { mergedCourseClr[c] = Math.max(mergedCourseClr[c] || 0, Number(rCourseClr[c]) || 0); });
+  state.autoReviewCourseClearedAt = mergedCourseClr;
+
   var mergedARQ = mergeSRMap(state.autoReviewQueue, pr.autoReviewQueue);
-  if (clearedAt > 0) {
-    Object.keys(mergedARQ).forEach(function (ak) {
-      var entry = mergedARQ[ak];
-      if (!entry || (Number(entry.updatedAt) || 0) <= clearedAt) delete mergedARQ[ak];
-    });
-  }
+  Object.keys(mergedARQ).forEach(function (ak) {
+    var entry = mergedARQ[ak];
+    var eTs = entry ? (Number(entry.updatedAt) || 0) : 0;
+    if (!entry || (clearedAt > 0 && eTs <= clearedAt)) {
+      delete mergedARQ[ak];
+      return;
+    }
+    if (entry.kind === 'q' && entry.deckId) {
+      var dkChk = typeof getDeckById === 'function' ? getDeckById(entry.deckId) : null;
+      if (dkChk) {
+        var cidChk = mapLegacyTrack(dkChk.track);
+        var cClrTs = Number(mergedCourseClr[cidChk]) || 0;
+        if (cClrTs > 0 && eTs <= cClrTs) delete mergedARQ[ak];
+      }
+    }
+  });
   state.autoReviewQueue = mergedARQ;
 
   // 10) Weekly goal, workout split & archives (adopt remote only when remote is newer)
@@ -699,7 +858,7 @@ function mergeProgressPayload(remoteParsed, skipSnapshot) {
   state.progressUpdatedAt = Math.max(localTs, remoteTs, Date.now());
   _suppressCloudPush = true;
   try { _lastProgressSignature = JSON.stringify(buildProgressSyncPayload().progress); } catch (eS) {}
-  saveState(false);
+  saveState(flashDecksMerged);
   _suppressCloudPush = false;
   return true;
 }
@@ -941,11 +1100,11 @@ function restorePreSyncSnapshot() {
   var pr = snap.payload.progress;
   var keys = [
     'answersByDeck', 'answersMetaByDeck', 'starredByDeck', 'lastWrongByDeck',
-    'everAnsweredByDeck', 'deckPendingReset', 'dailyCountsJ', 'dailyStatsByDayJ',
+    'everAnsweredByDeck', 'deckPendingReset', 'qNotesByDeck', 'customExamHistory', 'dailyCountsJ', 'dailyStatsByDayJ',
     'studyMinutesByDayJ', 'studyMinutesByDevDayJ', 'longestSessionByDayJ', 'subcatSR',
     'dayPlans', 'workouts', 'workoutSkips', 'roundHistory', 'exams', 'guideReadMap',
-    'flashAnswersByDeck', 'flashAnswersMetaByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck',
-    'flashPendingReset', 'flashSR', 'autoReviewQueue', 'autoReviewClearedAt', 'dailyTasks', 'weeklyGoal',
+    'flashDecks', 'flashAnswersByDeck', 'flashAnswersMetaByDeck', 'flashStarredByDeck', 'lastWrongByFlashDeck',
+    'flashPendingReset', 'flashSR', 'flashCardSR', 'autoReviewQueue', 'autoReviewClearedAt', 'autoReviewCourseClearedAt', 'dailyTasks', 'weeklyGoal',
     'weeklyWorkoutPlan', 'workoutBlocksDoneByDayJ', 'rewardCreditsByWeekJ',
     'archivedCourses', 'archivedItems', 'weeklyBasket', 'deletedIds'
   ];
@@ -966,7 +1125,7 @@ function restorePreSyncSnapshot() {
   }
   _suppressCloudPush = true;
   try { _lastProgressSignature = JSON.stringify(buildProgressSyncPayload().progress); } catch (eS3) {}
-  saveState(false);
+  saveState(true);
   _suppressCloudPush = false;
   renderAll();
   updateCloudSyncSettingsUI();

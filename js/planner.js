@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — Exam Pace, Weekly Basket, Tasks & Gates (js/planner.js)
+   Behdad Planner v7.2.0 — Exam Pace, Weekly Basket, Tasks & Gates (js/planner.js)
    برنامه‌ریزی درسی، سبد هفته، سرعت‌سنج امتحانات، کارهای زمان‌دار، قفل شرطی و پیشنهاد لقمه
    ===================================================================== */
 'use strict';
@@ -75,46 +75,41 @@ function getBasketItemLiveStatus(item) {
       subtitle: getCourseInfo(fd.course).title + ' • ' + toFaDigits(fds.answered) + '/' + toFaDigits(fds.total) + ' کارت'
     };
   }
-  if (item.kind === 'guide') {
-    var gd = getGuideById(item.refId);
-    if (!gd) return { exists: false, done: false, archived: false };
-    var gDone = Boolean(state.guideReadMap && state.guideReadMap[gd.id]);
-    return {
-      exists: true,
-      done: Boolean(item.done || gDone),
-      archived: isItemArchived(gd.id, gd.course),
-      subtitle: getCourseInfo(gd.course).title + ' • جزوه'
-    };
-  }
   return { exists: false, done: false, archived: false };
 }
 
 function computeExamPaceStats(ex) {
   var today = getTodayJStr();
   var daysLeft = diffDaysJ(today, ex.dateJ);
-  var total = 0, done = 0;
+  var hyTotal = 0, hyDone = 0, deckCount = 0;
 
   var decks = getAllDecks();
   for (var i = 0; i < decks.length; i++) {
     var d = decks[i];
     if (isItemArchived(d.id, d.track) || !examMatchesCourse(ex, d.track)) continue;
-    total++;
+    deckCount++;
     var ch = getChapterByDeckId(d.id);
-    var ds = computeDeckStats(d);
-    if ((ch && ch.done) || (ds.total > 0 && ds.answered >= ds.total)) done++;
+    var chDone = Boolean(ch && ch.done);
+    var ans = getDeckAnswers(d.id);
+    for (var qi = 0; qi < d.questions.length; qi++) {
+      var q = d.questions[qi];
+      if (!q || !q.highYield) continue;
+      hyTotal++;
+      if (chDone || ans[q.id] !== undefined) hyDone++;
+    }
   }
 
-  var rem = Math.max(0, total - done);
-  var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  var rem = Math.max(0, hyTotal - hyDone);
+  var pct = hyTotal > 0 ? Math.round((hyDone / hyTotal) * 100) : 0;
+  var perDay = (daysLeft > 0 && rem > 0) ? Math.ceil(rem / Math.max(1, daysLeft)) : rem;
   var paceStr = '';
-  if (total === 0) paceStr = 'محتوای فعال ندارد';
-  else if (rem === 0) paceStr = '✓ همه مباحث خوانده شده';
-  else if (daysLeft <= 0) paceStr = toFaDigits(rem) + ' مبحث مانده';
-  else {
-    var perDay = Math.round((rem / Math.max(1, daysLeft)) * 10) / 10;
-    paceStr = 'سرعت لازم: ' + toFaDigits(perDay) + ' مبحث/روز';
-  }
-  return { daysLeft: daysLeft, total: total, done: done, remaining: rem, pct: pct, paceStr: paceStr };
+  if (deckCount === 0) paceStr = 'محتوای فعال ندارد';
+  else if (hyTotal === 0) paceStr = 'تست ⚡ شب امتحان ثبت نشده';
+  else if (rem === 0) paceStr = '✓ همه تست‌های ⚡ شب امتحان زده شده';
+  else if (daysLeft <= 0) paceStr = toFaDigits(rem) + ' تست ⚡ شب امتحان مانده';
+  else paceStr = 'لازم: ' + toFaDigits(perDay) + ' تست ⚡/روز';
+
+  return { daysLeft: daysLeft, total: hyTotal, done: hyDone, remaining: rem, pct: pct, perDay: perDay, deckCount: deckCount, paceStr: paceStr };
 }
 
 function getSortedExams() {
@@ -124,6 +119,11 @@ function getSortedExams() {
 }
 
 function getDayPlanList(jStr) {
+  return (state.dayPlans && Array.isArray(state.dayPlans[jStr])) ? state.dayPlans[jStr] : [];
+}
+
+function ensureDayPlanList(jStr) {
+  if (!state.dayPlans || typeof state.dayPlans !== 'object') state.dayPlans = {};
   if (!Array.isArray(state.dayPlans[jStr])) state.dayPlans[jStr] = [];
   return state.dayPlans[jStr];
 }
@@ -414,46 +414,92 @@ function getTargetBiteSize(timeInfo) {
   return (state.context.location === 'hospital' || timeInfo.isDanger) ? Math.min(5, base) : base;
 }
 
-// EXACT USER-SPECIFIED ENERGY & LOCATION TOPIC ENGINE
+// NEXT PART ("پارت بعدی") — New Topic Suggestion Engine (Basket + In-Progress ⚡ HY + Nearest Exam)
 function buildMentalSuggestions() {
   var list = [];
   var today = getTodayJStr();
-  var eng = state.context.energy;     // 'low' | 'medium' | 'high'
-  var loc = state.context.location;   // 'hospital' | 'lying' | 'desk'
+  var addedDeckIds = {};
 
-  // PRIORITY #1: Active undone QBank decks from User's Weekly Study Basket (سبد این هفته)
   var basket = Array.isArray(state.weeklyBasket) ? state.weeklyBasket : [];
-  var wbMode = (state.weeklyBasketMode === 'hy') ? 'hy' : 'all';
-  var bqNow = computeWeeklyBasketQuota();
-  var defaultBasketStep = (bqNow.remainingToday > 0 && eng !== 'low' && loc !== 'hospital') ? Math.min(20, bqNow.remainingToday) : 12;
-  var basketQCount = (loc === 'hospital' || eng === 'low') ? 7 : (eng === 'high' ? 999 : defaultBasketStep);
-  for (var bkI = 0; bkI < basket.length; bkI++) {
-    var bItem = basket[bkI];
-    if (!bItem || bItem.kind !== 'deck') continue;
-    var bSt = getBasketItemLiveStatus(bItem);
-    if (!bSt.exists || bSt.done || bSt.archived) continue;
-    var bDk = getDeckById(bItem.refId);
-    if (bDk) {
-      var bAns = state.deckPendingReset[bDk.id] ? {} : getDeckAnswers(bDk.id);
-      var preferHy = (wbMode === 'hy' || eng === 'low');
-      var bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined && (!preferHy || q.highYield); });
-      if (!bPool.length) bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined; });
-      if (!bPool.length) bPool = bDk.questions.slice();
-      var bIds = bPool.slice(0, basketQCount).map(function (q) { return q.id; });
-      list.push({
-        type: 'chapter_bite',
-        deck: bDk,
-        qIds: bIds,
-        title: (wbMode === 'hy' ? '⚡ سبد هفته: ' : '🧺 سبد هفته: ') + bDk.shortTitle + (bIds.length < bDk.questions.length ? (' (' + toFaDigits(bIds.length) + ' تست)') : '')
-      });
+  var basketRank = {};
+  for (var bi = 0; bi < basket.length; bi++) {
+    if (basket[bi] && basket[bi].kind === 'deck' && basket[bi].refId && basketRank[basket[bi].refId] === undefined) {
+      basketRank[basket[bi].refId] = bi;
     }
   }
 
-  // PRIORITY #2: Explicit QBank plans registered for today
+  var inProgressHy = [];
+  var allDecks = getAllDecks();
+  for (var i = 0; i < allDecks.length; i++) {
+    var d = allDecks[i];
+    if (isItemArchived(d.id, d.track) || state.deckPendingReset[d.id]) continue;
+    var hy = computeDeckHyStats(d);
+    if (hy.total > 0 && hy.answered > 0 && hy.answered < hy.total) {
+      var ansHy = getDeckAnswers(d.id);
+      var remHyIds = [];
+      for (var qh = 0; qh < d.questions.length; qh++) {
+        if (d.questions[qh].highYield && ansHy[d.questions[qh].id] === undefined) {
+          remHyIds.push(d.questions[qh].id);
+        }
+      }
+      if (remHyIds.length) {
+        inProgressHy.push({
+          deck: d,
+          qIds: remHyIds,
+          hy: hy,
+          inBasket: basketRank[d.id] !== undefined,
+          bIdx: basketRank[d.id] !== undefined ? basketRank[d.id] : 9999,
+          examDays: getNearestExamDaysForCourse(d.track)
+        });
+      }
+    }
+  }
+  inProgressHy.sort(function (a, b) {
+    if (a.inBasket !== b.inBasket) return a.inBasket ? -1 : 1;
+    if (a.bIdx !== b.bIdx) return a.bIdx - b.bIdx;
+    if (a.examDays !== b.examDays) return a.examDays - b.examDays;
+    return compareDecksByChapter(a.deck, b.deck);
+  });
+  for (var ih = 0; ih < inProgressHy.length; ih++) {
+    var ip = inProgressHy[ih];
+    addedDeckIds[ip.deck.id] = true;
+    list.push({
+      type: 'continue_hy',
+      deck: ip.deck,
+      qIds: ip.qIds,
+      title: '⚡ ادامه شب امتحان: ' + ip.deck.shortTitle,
+      sub: toFaDigits(ip.hy.answered) + ' از ' + toFaDigits(ip.hy.total) + ' تست ⚡ زده شده • ' + toFaDigits(ip.qIds.length) + ' تست باقی‌مانده'
+    });
+  }
+
+  var wbMode = (state.weeklyBasketMode === 'hy') ? 'hy' : 'all';
+  for (var bkI = 0; bkI < basket.length; bkI++) {
+    var bItem = basket[bkI];
+    if (!bItem || bItem.kind !== 'deck' || addedDeckIds[bItem.refId]) continue;
+    var bSt = getBasketItemLiveStatus(bItem);
+    if (!bSt.exists || bSt.done || bSt.archived) continue;
+    var bDk = getDeckById(bItem.refId);
+    if (!bDk) continue;
+    var bAns = state.deckPendingReset[bDk.id] ? {} : getDeckAnswers(bDk.id);
+    var preferHy = (wbMode === 'hy');
+    var bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined && (!preferHy || q.highYield); });
+    if (!bPool.length) bPool = bDk.questions.filter(function (q) { return bAns[q.id] === undefined; });
+    if (!bPool.length) bPool = bDk.questions.slice();
+    var bIds = bPool.map(function (q) { return q.id; });
+    addedDeckIds[bDk.id] = true;
+    list.push({
+      type: 'basket_chapter',
+      deck: bDk,
+      qIds: bIds,
+      title: (preferHy ? '⚡ سبد هفته: ' : '🧺 سبد هفته: ') + bDk.shortTitle,
+      sub: getCourseInfo(bDk.track).title + ' • ' + toFaDigits(bIds.length) + (preferHy ? ' تست شب امتحان' : ' تست باقی‌مانده')
+    });
+  }
+
   var todayPlans = getDayPlanList(today);
   for (var tp = 0; tp < todayPlans.length; tp++) {
     var pl = todayPlans[tp];
-    if (pl.done || !pl.deckId) continue;
+    if (pl.done || !pl.deckId || (!pl.catId && addedDeckIds[pl.deckId])) continue;
     var pDk = getDeckById(pl.deckId);
     if (!pDk || isItemArchived(pDk.id, pDk.track)) continue;
     var pAns = state.deckPendingReset[pDk.id] ? {} : getDeckAnswers(pDk.id);
@@ -463,18 +509,25 @@ function buildMentalSuggestions() {
     });
     if (!pPool.length) pPool = pDk.questions.filter(function (q) { return !pl.catId || q.category === pl.catId; });
     if (pPool.length) {
-      list.push({ type: 'today_plan', deck: pDk, catId: pl.catId || null, qIds: pPool.map(function (q) { return q.id; }), title: '📘 برنامه امروز: ' + (pl.subTitle || pl.title) });
+      if (!pl.catId) addedDeckIds[pDk.id] = true;
+      list.push({
+        type: 'today_plan',
+        deck: pDk,
+        catId: pl.catId || null,
+        qIds: pPool.map(function (q) { return q.id; }),
+        title: '📘 برنامه امروز: ' + (pl.subTitle || pl.title),
+        sub: getCourseInfo(pDk.track).title + ' • ' + toFaDigits(pPool.length) + ' تست'
+      });
     }
   }
 
-  // PRIORITY #3: Active undone QBank chapters ordered by nearest exam
   var activeChapters = [];
   for (var ci = 0; ci < state.chapters.length; ci++) {
     var ch = state.chapters[ci];
-    if (!ch.deckId) continue;
+    if (!ch.deckId || addedDeckIds[ch.deckId]) continue;
     if (isItemArchived(ch.deckId, ch.course)) continue;
     var dk = getDeckById(ch.deckId);
-    if (dk) activeChapters.push({ ch: ch, deck: dk, idx: ci });
+    if (dk) activeChapters.push({ ch: ch, deck: dk });
   }
   var unseenChapters = activeChapters.filter(function (x) { return !x.ch.done; });
   if (!unseenChapters.length) unseenChapters = activeChapters.slice();
@@ -485,46 +538,24 @@ function buildMentalSuggestions() {
     return compareDecksByChapter(a.deck, b.deck);
   });
 
-  if (loc === 'hospital') {
-    var hCount = eng === 'low' ? 5 : (eng === 'high' ? 10 : 7);
-    for (var hc = 0; hc < unseenChapters.length; hc++) {
-      var hd = unseenChapters[hc].deck;
-      var hAns = state.deckPendingReset[hd.id] ? {} : getDeckAnswers(hd.id);
-      var hPool = hd.questions.filter(function (q) { return hAns[q.id] === undefined && (eng !== 'low' || q.highYield); });
-      if (!hPool.length) hPool = hd.questions.filter(function (q) { return hAns[q.id] === undefined; });
-      if (!hPool.length) hPool = hd.questions.slice();
-      var hIds = hPool.slice(0, hCount).map(function (q) { return q.id; });
-      list.push({ type: 'chapter_bite', deck: hd, qIds: hIds, title: toFaDigits(hIds.length) + ' تست سریع — ' + hd.shortTitle });
-    }
-    return list;
-  }
-
-  if (loc === 'lying') {
-    for (var lc = 0; lc < activeChapters.length; lc++) {
-      var lDk = activeChapters[lc].deck;
-      var hyPool = lDk.questions.filter(function (q) { return q.highYield; });
-      if (!hyPool.length) hyPool = lDk.questions.slice();
-      list.push({ type: 'chapter_bite', deck: lDk, qIds: hyPool.map(function (q) { return q.id; }), title: '⚡ دوره تست‌های شب امتحان: ' + lDk.shortTitle });
-    }
-    return list;
-  }
-
-  // DESK: tailor bite size cleanly to energy level
-  var deskLimit = eng === 'low' ? 8 : (eng === 'medium' ? 15 : 999);
-  for (var dc = 0; dc < unseenChapters.length; dc++) {
-    var dDk = unseenChapters[dc].deck;
-    var dAns = state.deckPendingReset[dDk.id] ? {} : getDeckAnswers(dDk.id);
-    var dPool = dDk.questions.filter(function (q) { return dAns[q.id] === undefined && (eng !== 'low' || q.highYield); });
-    if (!dPool.length) dPool = dDk.questions.filter(function (q) { return dAns[q.id] === undefined; });
-    if (!dPool.length) dPool = dDk.questions.slice();
-    var dIds = dPool.slice(0, deskLimit).map(function (q) { return q.id; });
+  for (var uc = 0; uc < unseenChapters.length; uc++) {
+    var uDk = unseenChapters[uc].deck;
+    var uAns = state.deckPendingReset[uDk.id] ? {} : getDeckAnswers(uDk.id);
+    var uPool = uDk.questions.filter(function (q) { return uAns[q.id] === undefined; });
+    if (!uPool.length) uPool = uDk.questions.slice();
+    var uIds = uPool.map(function (q) { return q.id; });
+    var exDays = getNearestExamDaysForCourse(uDk.track);
+    var cTitle = getCourseInfo(uDk.track).title;
+    var subMeta = cTitle + ' • ' + toFaDigits(uIds.length) + ' تست' + (exDays < 9999 ? (' • ' + toFaDigits(exDays) + ' روز تا امتحان') : '');
     list.push({
-      type: 'chapter_bite',
-      deck: dDk,
-      qIds: dIds,
-      title: (eng === 'low' ? '⚡ ' : '') + dDk.shortTitle + (dIds.length < dDk.questions.length ? (' (' + toFaDigits(dIds.length) + ' تست)') : '')
+      type: 'exam_chapter',
+      deck: uDk,
+      qIds: uIds,
+      title: '📘 ' + uDk.shortTitle,
+      sub: subMeta
     });
   }
+
   return list;
 }
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — UI Renderers & Modals (js/ui.js)
+   Behdad Planner v7.2.0 — UI Renderers & Modals (js/ui.js)
    رندر ۴ تب اصلی (امروز، آکادمی، تقویم، کارنامه)، نمودارها و مودال‌ها
    ===================================================================== */
 'use strict';
@@ -63,72 +63,6 @@ function openWeeklyGoalModal() {
   document.getElementById('weeklyGoalModal').classList.remove('is-hidden');
 }
 
-var HM_PALETTE_KEY = 'behdad_hm_palette_v1';
-
-var HM_PALETTES = {
-  rings:   { label: 'بنفش / سبز', both: '#10b981', study: '#8b5cf6', work: '#f59e0b' },
-  ocean:   { label: 'فیروزه‌ای / مرجانی', both: '#14b8a6', study: '#06b6d4', work: '#fb7185' },
-  minimal: { label: 'نیلی / طلایی', both: '#eab308', study: '#6366f1', work: '#c084fc' }
-};
-
-function getHeatmapPalette() {
-  try {
-    var v = window.localStorage.getItem(HM_PALETTE_KEY);
-    if (v && HM_PALETTES[v]) return v;
-  } catch (e) {}
-  return 'rings';
-}
-
-function setHeatmapPalette(pal) {
-  if (!HM_PALETTES[pal]) return;
-  try { window.localStorage.setItem(HM_PALETTE_KEY, pal); } catch (e) {}
-}
-
-function build30DayHeatmapHTML() {
-  var today = getTodayJStr();
-  var palId = getHeatmapPalette();
-  var pal = HM_PALETTES[palId] || HM_PALETTES.rings;
-  var studySet = {};
-  var dKeys = Object.keys(state.dailyCountsJ || {});
-  for (var i = 0; i < dKeys.length; i++) if ((state.dailyCountsJ[dKeys[i]] || 0) > 0) studySet[dKeys[i]] = state.dailyCountsJ[dKeys[i]];
-  for (var r = 0; r < state.roundHistory.length; r++) {
-    var rh = state.roundHistory[r];
-    if (rh && rh.dateJ && !studySet[rh.dateJ]) studySet[rh.dateJ] = (rh.correct || 0) + (rh.wrong || 0);
-  }
-
-  var cells = '';
-  for (var offset = -29; offset <= 0; offset++) {
-    var dStr = addDaysJ(today, offset);
-    var p = parseJStr(dStr);
-    var minsVal = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[dStr]) || 0;
-    var qVal = studySet[dStr] || 0;
-    var levelCls = '';
-    if (qVal >= 35 || minsVal >= 90) levelCls = ' hm-both';
-    else if (qVal >= 15 || minsVal >= 30) levelCls = ' hm-study';
-    else if (qVal > 0 || minsVal > 0) levelCls = ' hm-work';
-    var cls = 'hm-cell' + levelCls + (offset === 0 ? ' hm-today' : '');
-    var ttl = formatJPretty(dStr)
-      + (qVal ? ' • ' + toFaDigits(qVal) + ' تست' : '')
-      + (minsVal > 0 ? ' • ' + formatStudyMinutes(minsVal) : '');
-    cells += '<div class="' + cls + '" title="' + escapeHtml(ttl) + '">' + toFaDigits(p ? p.jd : '') + '</div>';
-  }
-  var palBtns = Object.keys(HM_PALETTES).map(function (pk) {
-    return '<button type="button" class="hm-pal-btn' + (pk === palId ? ' active' : '') + '" data-action="set-hm-palette" data-pal="' + pk + '">' + HM_PALETTES[pk].label + '</button>';
-  }).join('');
-  return (
-    '<div class="hm-wrap hm-pal-' + palId + '">' +
-      '<div class="heatmap-grid">' + cells + '</div>' +
-      '<div class="hm-legend">' +
-        '<span><i class="hm-dot" style="background:' + pal.both + ';"></i>عالی</span>' +
-        '<span><i class="hm-dot" style="background:' + pal.study + ';"></i>خوب</span>' +
-        '<span><i class="hm-dot" style="background:' + pal.work + ';"></i>سبک</span>' +
-        '<span><i class="hm-dot" style="background:var(--bg-inner);border:1px solid var(--border-main);"></i>خالی</span>' +
-      '</div>' +
-      '<div class="hm-pal-bar">' + palBtns + '</div>' +
-    '</div>'
-  );
-}
-
 /* =====================================================================
    8. RENDERERS — HEADER, COLLAPSIBLE COUNTDOWN & ALL 4 TABS
    ===================================================================== */
@@ -147,7 +81,7 @@ function buildExamCountdownCardHTML() {
       : (nextDiff === 0 ? '🎯 امروز روز ' + (nextEx.shortName || nextEx.title) : (nextEx.shortName || nextEx.title));
     if (np.total > 0) {
       nextPaceLine = '<div style="margin-top:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">' +
-        '<span class="pace-meta-pill">' + toFaDigits(np.done) + '/' + toFaDigits(np.total) + ' مبحث (' + toFaDigits(np.pct) + '٪)</span>' +
+        '<span class="pace-meta-pill">⚡ ' + toFaDigits(np.done) + '/' + toFaDigits(np.total) + ' شب امتحان (' + toFaDigits(np.pct) + '٪)</span>' +
         '<span class="pace-meta-pill" style="color:#67e8f9;">' + escapeHtml(np.paceStr) + '</span>' +
       '</div>';
     }
@@ -167,8 +101,8 @@ function buildExamCountdownCardHTML() {
           '<div class="exam-cd-date">' + formatJPretty(ex.dateJ) + '</div>' +
           (ps.total > 0 ? (
             '<div class="pace-gauge-bar"><div class="pace-gauge-fill" style="width:' + ps.pct + '%;"></div></div>' +
-            '<div style="font-size:10.8px;font-weight:800;color:var(--text-soft);">' + toFaDigits(ps.done) + ' از ' + toFaDigits(ps.total) + ' مبحث • ' + escapeHtml(ps.paceStr) + '</div>'
-          ) : '') +
+            '<div style="font-size:10.8px;font-weight:800;color:var(--text-soft);">⚡ ' + toFaDigits(ps.done) + ' از ' + toFaDigits(ps.total) + ' تست شب امتحان • ' + escapeHtml(ps.paceStr) + '</div>'
+          ) : '<div style="font-size:10.8px;font-weight:700;color:var(--text-muted);">' + escapeHtml(ps.paceStr) + '</div>') +
           '<div style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:3px;">' +
             '<div class="exam-cd-days"><div class="exam-cd-num">' + numStr + '</div><div class="exam-cd-unit">' + unitStr + '</div></div>' +
             '<button type="button" class="btn btn-danger btn-xs" data-action="delete-exam" data-exid="' + escapeHtml(ex.id) + '">حذف</button>' +
@@ -186,7 +120,7 @@ function buildExamCountdownCardHTML() {
     '<button type="button" class="cd-toggle-bar-v43" style="border:none;background:transparent;padding:2px;" data-action="toggle-exams-drawer">' +
       '<span>' + escapeHtml(nextTxt) + '</span>' +
       nextPaceLine +
-      '<span class="cd-arrow-v43" style="margin-top:3px;">' + (state.ui.examsOpen ? '▲ بستن سرعت‌سنج امتحانات' : '▾ سرعت‌سنج همه امتحانات') + '</span>' +
+      '<span class="cd-arrow-v43" style="margin-top:3px;">' + (state.ui.examsOpen ? '▲ بستن سوخت‌سنج امتحانات' : '▾ سوخت‌سنج همه امتحانات') + '</span>' +
     '</button>' +
     cardsHtml +
   '</div>';
@@ -269,8 +203,7 @@ function renderTabNext() {
   var rOut = 66, cOut = 2 * Math.PI * rOut;
   var offOut = (cOut - (studyTaskPct / 100) * cOut).toFixed(2);
 
-  var locNames = { hospital: '🏥 بیمارستان', desk: '🪑 پشت میز', lying: '🛋️ درازکش' };
-  var engNames = { low: '🔋 کم‌انرژی', medium: '⚡ متوسط', high: '🔥 پرانرژی' };
+  var nextPartMode = (state.ui && state.ui.nextPartMode === 'review') ? 'review' : 'new';
 
   var quickStudyHtml = '';
   if (studyQuickLogOpen) {
@@ -313,22 +246,33 @@ function renderTabNext() {
     }).join('');
   }
 
-  var ctxDrawerHtml = '';
-  if (v6Ui.ctxOpen) {
-    ctxDrawerHtml =
-      '<div class="v6-drawer-body fade-in" style="margin-top:10px;padding-top:10px;">' +
-        '<div style="font-size:11.5px;color:var(--text-muted);font-weight:800;margin-bottom:6px;">مکان فعلی</div>' +
-        '<div class="eq-grid-3" style="margin-bottom:10px;">' +
-          ['hospital', 'desk', 'lying'].map(function (id) {
-            return '<button type="button" class="btn btn-xs' + (state.context.location === id ? ' btn-primary' : ' btn-neutral') + '" data-action="set-loc" data-val="' + id + '">' + locNames[id] + '</button>';
-          }).join('') +
-        '</div>' +
-        '<div style="font-size:11.5px;color:var(--text-muted);font-weight:800;margin-bottom:6px;">سطح انرژی</div>' +
-        '<div class="eq-grid-3">' +
-          ['low', 'medium', 'high'].map(function (id) {
-            return '<button type="button" class="btn btn-xs' + (state.context.energy === id ? ' btn-primary' : ' btn-neutral') + '" data-action="set-eng" data-val="' + id + '">' + engNames[id] + '</button>';
-          }).join('') +
-        '</div>' +
+  var nextPartBodyHtml = '';
+  if (nextPartMode === 'review') {
+    var revTitle = cappedDueT1 > 0
+      ? ('🔁 ' + toFaDigits(cappedDueT1) + ' تست غلط سررسید امروز آماده مرور است')
+      : (autoQ.totalCount > 0
+        ? ('🔁 ' + toFaDigits(autoQ.totalCount) + ' تست در صف مرور روزهای آینده')
+        : '✨ صف مرور غلط‌ها خالی است!');
+    var revSub = cappedDueT1 > 0
+      ? (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? ('از مجموع ' + toFaDigits(autoQ.dueCount) + ' سؤال سررسیدشده (سقف آرام ۱۰ سؤال در هر نوبت)') : 'متصل به صف مرور غلط‌ها و «نمی‌دانم»')
+      : (autoQ.totalCount > 0 ? 'می‌توانی مرور صف آینده را زودتر شروع کنی' : 'هر تست غلط یا «نمی‌دانم» خودکار وارد این صف می‌شود');
+    nextPartBodyHtml =
+      '<div class="bite-highlight" style="padding:16px 14px;margin:10px 0 12px 0;">' +
+        '<div style="font-size:15.5px;font-weight:900;color:var(--text-strong);line-height:1.65;">' + revTitle + '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-top:5px;">' + revSub + '</div>' +
+      '</div>' +
+      (autoQ.totalCount > 0
+        ? '<button type="button" class="btn btn-primary" style="width:100%;" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '" data-course="all">🔁 شروع مرور غلط‌ها (' + toFaDigits(autoQ.dueCount > 0 ? cappedDueT1 : Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.totalCount)) + ')</button>'
+        : '<button type="button" class="btn btn-neutral" style="width:100%;" data-action="set-next-mode" data-mode="new">📘 رفتن به مبحث جدید</button>');
+  } else {
+    nextPartBodyHtml =
+      '<div class="bite-highlight" style="padding:16px 14px;margin:10px 0 12px 0;">' +
+        '<div style="font-size:15.5px;font-weight:900;color:var(--text-strong);line-height:1.65;">' + escapeHtml(sug.title) + '</div>' +
+        (sug.sub ? '<div style="font-size:12px;color:var(--text-muted);margin-top:5px;">' + escapeHtml(sug.sub) + '</div>' : '') +
+      '</div>' +
+      '<div class="eq-grid-2">' +
+        '<button type="button" class="btn btn-primary" data-action="start-bite">شروع</button>' +
+        '<button type="button" class="btn btn-neutral" data-action="next-mental">پیشنهاد دیگه</button>' +
       '</div>';
   }
 
@@ -445,19 +389,13 @@ function renderTabNext() {
 
     '<div class="v5-card">' +
       '<div class="v5-card-head" style="margin-bottom:10px;">' +
-        '<h2 class="v5-card-title">' + svgIcon('bolt', 'ic-amber') + ' لقمه الان</h2>' +
-        '<button type="button" class="v6-ctx-chip" data-action="toggle-v6-ctx">' +
-          locNames[state.context.location] + ' • ' + engNames[state.context.energy] + ' ' + (v6Ui.ctxOpen ? '▲' : '▾') +
-        '</button>' +
+        '<h2 class="v5-card-title">' + svgIcon('bolt', 'ic-amber') + ' پارت بعدی</h2>' +
       '</div>' +
-      ctxDrawerHtml +
-      '<div class="bite-highlight" style="padding:16px 14px;margin:10px 0 12px 0;">' +
-        '<div style="font-size:16px;font-weight:900;color:var(--text-strong);line-height:1.65;">' + escapeHtml(sug.title) + '</div>' +
+      '<div class="eq-grid-2" style="margin-bottom:4px;">' +
+        '<button type="button" class="btn btn-sm ' + (nextPartMode === 'new' ? 'btn-primary' : 'btn-neutral') + '" data-action="set-next-mode" data-mode="new">📘 مبحث جدید</button>' +
+        '<button type="button" class="btn btn-sm ' + (nextPartMode === 'review' ? 'btn-primary' : 'btn-neutral') + '" data-action="set-next-mode" data-mode="review">🔁 مرور تست' + (cappedDueT1 > 0 ? (' (' + toFaDigits(cappedDueT1) + ')') : '') + '</button>' +
       '</div>' +
-      '<div class="eq-grid-2">' +
-        '<button type="button" class="btn btn-neutral" data-action="start-bite">شروع</button>' +
-        '<button type="button" class="btn btn-neutral" data-action="next-mental">پیشنهاد دیگه</button>' +
-      '</div>' +
+      nextPartBodyHtml +
     '</div>' +
 
     '<div class="v6-drawer">' +
@@ -563,18 +501,106 @@ function buildQuizFilterPillsHTML(deck, s) {
   return filterHtml;
 }
 
-function updateSingleQuestionInDOM(deck, qId) {
-  var f = state.quizFilter;
-  // On 'bite' filter, re-render to refresh the bite progress banner (answered questions stay in bite list)
-  if (f === 'bite') {
-    renderTabQuiz();
-    return;
+function buildBiteProgressBannerHTML(entries) {
+  var ab = state.activeBite;
+  if (!ab) return '';
+  if (ab.isCustomExam) {
+    var st = computeCustomExamLiveStats();
+    var finishedCE = st.answered >= st.total && st.total > 0;
+    var courseChipsHtml = '';
+    if (st.courseStats.length > 1 && st.answered > 0) {
+      courseChipsHtml = '<div class="eb-hist-courses" style="justify-content:center;">' +
+        st.courseStats.map(function (cs) {
+          return '<span class="eb-course-chip">' + escapeHtml(cs.title) + ': ' +
+            (cs.answered > 0 ? (toFaDigits(cs.pct) + '٪ (' + toFaDigits(cs.correct) + '/' + toFaDigits(cs.answered) + ')') : '—') +
+          '</span>';
+        }).join('') +
+      '</div>';
+    }
+    var saveBtnHtml = st.answered > 0
+      ? ('<button type="button" class="btn ' + (ab.savedHistoryId ? 'btn-neutral' : 'btn-emerald') + ' btn-sm" data-action="save-custom-exam-now">' + (ab.savedHistoryId ? '💾 به‌روزرسانی تاریخچه' : '💾 ثبت در تاریخچه') + '</button>')
+      : '';
+    return (
+      '<div id="biteProgressBanner" class="bite-progress-banner fade-in">' +
+        '<div>' +
+          '<div style="font-size:13.5px;font-weight:900;color:var(--text-strong);">' + escapeHtml(ab.label) + '</div>' +
+          '<div style="font-size:12px;color:var(--text-soft);margin-top:2px;">پاسخ: ' + toFaDigits(st.answered) + ' از ' + toFaDigits(st.total) +
+            ' • درست: ' + toFaDigits(st.correct) +
+            (st.answered > 0 ? (' • دقت: <strong>' + toFaDigits(st.pct) + '٪</strong>') : '') +
+            (ab.reason ? (' • ' + escapeHtml(ab.reason)) : '') +
+          '</div>' +
+          courseChipsHtml +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">' +
+          saveBtnHtml +
+          (finishedCE ? '<button type="button" class="btn btn-primary btn-sm" data-action="quiz-go-home">✓ پایان و بازگشت به آکادمی</button>' : '<button type="button" class="btn btn-sm" data-action="quiz-go-home">خروج از آزمون</button>') +
+        '</div>' +
+      '</div>'
+    );
   }
+  var doneB = 0, corrB = 0;
+  for (var bi = 0; bi < entries.length; bi++) {
+    var bEnt = entries[bi];
+    var ansB = getDeckAnswers(bEnt.deck.id);
+    if (ansB[bEnt.q.id] !== undefined) {
+      doneB++;
+      if (ansB[bEnt.q.id] === bEnt.q.correct) corrB++;
+    }
+  }
+  var biteTotal = entries.length, biteFinished = doneB >= biteTotal && biteTotal > 0;
+  return (
+    '<div id="biteProgressBanner" class="bite-progress-banner fade-in">' +
+      '<div><div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(ab.label) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--text-soft);">پیشرفت: ' + toFaDigits(doneB) + ' از ' + toFaDigits(biteTotal) + ' (درست: ' + toFaDigits(corrB) + ')' +
+        (ab.reason ? (' • ' + escapeHtml(ab.reason)) : '') +
+      '</div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">✓ مرور تمام شد!</button>' : '') +
+        '<button type="button" class="btn btn-sm" data-action="set-qfilter" data-filter="all">نمایش کل فصل</button>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function updateSingleQuestionInDOM(deck, qId) {
   var cardEl = document.getElementById('qcard-' + deck.id + '-' + qId);
   var qObj = null;
   for (var i = 0; i < deck.questions.length; i++) if (String(deck.questions[i].id) === String(qId)) { qObj = deck.questions[i]; break; }
   if (!cardEl || !qObj) { renderTabQuiz(); return; }
   cardEl.outerHTML = buildQuestionCardHTML(deck, qObj);
+
+  if (state.quizFilter === 'bite' && state.activeBite) {
+    var entries = getActiveBiteEntries();
+    var banEl = document.getElementById('biteProgressBanner');
+    if (banEl) banEl.outerHTML = buildBiteProgressBannerHTML(entries);
+    var fillB = document.getElementById('studyCovBarFill');
+    var ansBEl = document.getElementById('studyAnsTxt');
+    var accBEl = document.getElementById('studyAccTxt');
+    if (state.activeBite.isCustomExam) {
+      var ceSt = computeCustomExamLiveStats();
+      var cePct = ceSt.total > 0 ? Math.round((ceSt.answered / ceSt.total) * 100) : 0;
+      if (fillB) fillB.style.width = cePct + '%';
+      updateFocusProgressBar(cePct);
+      if (ansBEl) ansBEl.textContent = toFaDigits(ceSt.answered) + '/' + toFaDigits(ceSt.total);
+      if (accBEl) accBEl.textContent = ceSt.answered > 0 ? (toFaDigits(ceSt.pct) + '٪') : '—';
+    } else {
+      var dCnt = 0, cCnt = 0;
+      for (var bi = 0; bi < entries.length; bi++) {
+        var aMap = getDeckAnswers(entries[bi].deck.id);
+        if (aMap[entries[bi].q.id] !== undefined) {
+          dCnt++;
+          if (aMap[entries[bi].q.id] === entries[bi].q.correct) cCnt++;
+        }
+      }
+      var bPct = entries.length > 0 ? Math.round((dCnt / entries.length) * 100) : 0;
+      if (fillB) fillB.style.width = bPct + '%';
+      updateFocusProgressBar(bPct);
+      if (ansBEl) ansBEl.textContent = toFaDigits(dCnt) + '/' + toFaDigits(entries.length);
+      if (accBEl) accBEl.textContent = dCnt > 0 ? (toFaDigits(Math.round((cCnt / dCnt) * 100)) + '٪') : '—';
+    }
+    return;
+  }
+
   var s = computeDeckStats(deck);
   var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
   var fillEl = document.getElementById('studyCovBarFill');
@@ -606,8 +632,13 @@ function buildQuestionImageBlockHTML(deckId, qId, slot, rawSrc, caption) {
 }
 
 function buildQuestionCardHTML(deck, q) {
-  var ans = getDeckAnswers(deck.id), stars = getDeckStarred(deck.id);
-  var userChoice = ans[q.id], isAns = userChoice !== undefined, isStar = stars.indexOf(q.id) !== -1;
+  var isCE = isCustomExamActive();
+  var ans = isCE ? (state.activeBite.examAnswers || {}) : getDeckAnswers(deck.id);
+  var stars = getDeckStarred(deck.id);
+  var userChoice = isCE ? ans[deck.id + '::' + q.id] : ans[q.id];
+  var isAns = userChoice !== undefined, isStar = stars.indexOf(q.id) !== -1;
+  var qNoteTxt = getQuestionNote(deck.id, q.id);
+  var qFcCount = countQuestionFlashcards(deck.id, q.id);
   var catObj = { title: q.category, icon: '' };
   for (var c = 0; c < deck.categories.length; c++) if (deck.categories[c].id === q.category) { catObj = deck.categories[c]; break; }
 
@@ -666,9 +697,17 @@ function buildQuestionCardHTML(deck, q) {
       '<div>' + optsHtml + '</div>' +
       (!isAns ? '<button type="button" class="btn btn-neutral btn-dontknow" data-action="select-opt" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" data-opt="-1">🤷 نمی‌دانم — نمایش پاسخ و ثبت در صف مرور</button>' : '') +
       explainHtml +
+      (qNoteTxt ? (
+        '<div class="q-note-bar fade-in" data-action="open-qnote-modal" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="ویرایش یادداشت کوتاه">' +
+          '<span class="q-note-ic">📝</span>' +
+          '<span class="q-note-txt">' + escapeHtml(qNoteTxt) + '</span>' +
+        '</div>'
+      ) : '') +
       '<div class="q-footer-clean">' +
         '<span class="q-exam-meta">' + escapeHtml(q.exam || '') + '</span>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+          '<button type="button" class="btn-qnote' + (qNoteTxt ? ' has-note' : '') + '" data-action="open-qnote-modal" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="' + (qNoteTxt ? 'ویرایش یادداشت شخصی' : 'افزودن یادداشت کوتاه / رمز') + '">📝</button>' +
+          '<button type="button" class="btn-qfc' + (qFcCount > 0 ? ' has-fc' : '') + '" data-action="open-qfc-extract" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="' + (qFcCount > 0 ? ('استخراج فلش‌کارت حفظی (' + toFaDigits(qFcCount) + ' کارت ثبت‌شده)') : 'ساخت فلش‌کارت حفظی از این تست') + '">🃏</button>' +
           '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-star" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="نشان‌دار کردن">' + (isStar ? svgIcon('star', 'sz-16 ic-amber') : svgIcon('starOutline', 'sz-16')) + '</button>' +
           '<button type="button" class="btn btn-sky btn-spark-copy" data-action="ask-gemini-q" data-deck="' + escapeHtml(deck.id) + '" data-qid="' + q.id + '" title="کپی متن تست و پرامپت برای جمینای">' + svgIcon('spark', 'sz-16 ic-cyan') + '</button>' +
         '</div>' +
@@ -677,35 +716,111 @@ function buildQuestionCardHTML(deck, q) {
   );
 }
 
+function buildCustomExamHistoryDrawerHTML() {
+  var hist = Array.isArray(state.customExamHistory) ? state.customExamHistory : [];
+  if (!hist.length) return '';
+  var rowsHtml = '';
+  if (v6Ui.examHistoryOpen) {
+    rowsHtml = '<div class="v6-drawer-body fade-in" style="margin-top:10px;padding-top:10px;">' +
+      hist.map(function (h) {
+        var accCls = getAccuracyPillClass(h.pct);
+        var courseChips = (Array.isArray(h.courseStats) && h.courseStats.length > 1)
+          ? ('<div class="eb-hist-courses">' + h.courseStats.map(function (cs) {
+              return '<span class="eb-course-chip">' + escapeHtml(cs.title) + ': ' + toFaDigits(cs.pct) + '٪ (' + toFaDigits(cs.correct) + '/' + toFaDigits(cs.answered) + ')</span>';
+            }).join('') + '</div>')
+          : '';
+        return (
+          '<div class="eb-hist-row">' +
+            '<div class="eb-hist-top">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(h.title || 'آزمون دلخواه') + '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' +
+                  formatJPretty(h.dateJ) + (h.timeStr ? (' • ' + toFaDigits(h.timeStr)) : '') +
+                  (h.filterSummary ? (' • ' + escapeHtml(h.filterSummary)) : '') +
+                '</div>' +
+                '<div style="font-size:11.5px;color:var(--text-soft);margin-top:2px;">' +
+                  toFaDigits(h.correct) + ' درست از ' + toFaDigits(h.answered) + ' سؤال' +
+                  (h.total > h.answered ? (' (کل ' + toFaDigits(h.total) + ')') : '') +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
+                '<span class="rep-acc-pill ' + accCls + '">' + toFaDigits(h.pct) + '٪</span>' +
+                '<button type="button" class="btn btn-danger btn-xs" style="min-width:34px;padding:4px 8px;" data-action="del-custom-exam-history" data-hid="' + escapeHtml(h.id) + '" title="حذف از تاریخچه">✕</button>' +
+              '</div>' +
+            '</div>' +
+            courseChips +
+          '</div>'
+        );
+      }).join('') +
+    '</div>';
+  }
+  return (
+    '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--border-strong);">' +
+      '<button type="button" class="v6-drawer-btn" style="font-size:13px;" data-action="toggle-exam-history">' +
+        '<span>📜 تاریخچه آزمون‌های اخیر</span>' +
+        '<span class="badge badge-neutral">' + toFaDigits(hist.length) + '</span>' +
+        '<span class="v6-drawer-arrow">' + (v6Ui.examHistoryOpen ? '▲' : '▾') + '</span>' +
+      '</button>' +
+      rowsHtml +
+    '</div>'
+  );
+}
+
 function renderTab2Home(container) {
   var qDecks = getAllDecks();
   var fDecks = getAllFlashDecks();
-  var gList = getAllGuides();
   var totalQ = 0;
   for (var i = 0; i < qDecks.length; i++) totalQ += qDecks[i].questions.length;
-  var totalFC = 0;
-  for (var j = 0; j < fDecks.length; j++) totalFC += fDecks[j].cards.length;
+  var totalFC = 0, readyFC = 0;
+  for (var j = 0; j < fDecks.length; j++) {
+    totalFC += fDecks[j].cards.length;
+    if (!isItemArchived(fDecks[j].id, fDecks[j].course)) readyFC += computeFlashDeckDueStats(fDecks[j]).readyCount;
+  }
 
-  var autoQ = getAutoReviewQueueStats();
+  var examBuilderCardHtml =
+    '<div class="v5-card" style="border-color:rgba(139,92,246,0.45);">' +
+      '<div class="v5-card-head" style="margin-bottom:6px;">' +
+        '<h3 class="v5-card-title">🧪 آزمون‌ساز دلخواه (سال و آزمون)</h3>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">ساخت آزمون تمیز از هر درس و فصل با فیلتر پرانترنی/رزیدنتی، سال، شب امتحان و تله‌ها — بدون خراب شدن سابقه فصل.</div>' +
+      '<button type="button" class="btn btn-primary btn-sm" style="width:100%;max-width:280px;" data-action="open-exam-builder" data-course="">🧪 ساخت آزمون دلخواه</button>' +
+      buildCustomExamHistoryDrawerHTML() +
+    '</div>';
+
+  var revBreak = getAutoReviewCourseBreakdown();
+  var selRevCourse = (state.ui && state.ui.reviewCourseFilter) ? state.ui.reviewCourseFilter : 'all';
+  if (selRevCourse !== 'all' && !revBreak.courses.some(function (c) { return c.courseId === selRevCourse; })) {
+    selRevCourse = 'all';
+    if (state.ui) state.ui.reviewCourseFilter = 'all';
+  }
+  var autoQ = getAutoReviewQueueStats(selRevCourse);
   var cappedDue = Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.dueCount);
   var cappedStart = autoQ.dueCount > 0 ? cappedDue : Math.min(AUTO_REVIEW_DAILY_CAP, autoQ.totalCount);
 
   var autoQueueHtml = '';
-  if (autoQ.totalCount > 0) {
+  if (revBreak.allTotal > 0) {
+    var coursePillsHtml =
+      '<div class="review-course-pills">' +
+        '<button type="button" class="f-pill' + (selRevCourse === 'all' ? ' active' : '') + '" data-action="set-review-course" data-course="all">همه دروس (' + toFaDigits(revBreak.allTotal) + ')</button>' +
+        revBreak.courses.map(function (rc) {
+          return '<button type="button" class="f-pill' + (selRevCourse === rc.courseId ? ' active' : '') + '" data-action="set-review-course" data-course="' + rc.courseId + '">' + escapeHtml(rc.title) + ' (' + toFaDigits(rc.totalCount) + ')</button>';
+        }).join('') +
+      '</div>';
+    var selCourseTitle = selRevCourse === 'all' ? '' : getCourseInfo(selRevCourse).title;
     autoQueueHtml =
       '<div class="v5-card" style="border-color:rgba(244,63,94,0.42);">' +
         '<div class="v5-card-head" style="margin-bottom:8px;">' +
-          '<h3 class="v5-card-title">🔁 صف مرور واحد (سقف ۱۰ مورد/روز)</h3>' +
+          '<h3 class="v5-card-title">🔁 صف مرور غلط‌ها' + (selCourseTitle ? (' — ' + escapeHtml(selCourseTitle)) : '') + '</h3>' +
           '<span class="badge ' + (cappedDue > 0 ? 'badge-weak' : 'badge-review') + '">' +
             (cappedDue > 0
               ? (toFaDigits(cappedDue) + ' مورد امروز' + (autoQ.dueCount > AUTO_REVIEW_DAILY_CAP ? (' • ' + toFaDigits(autoQ.dueCount) + ' سررسید') : ''))
               : (toFaDigits(autoQ.totalCount) + ' مورد در صف آینده')) +
           '</span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">تست‌های غلط و «نمی‌دانم» خودکار در بازه‌های ۱، ۳، ۷ و ۱۴ روزه با سقف آرام ۱۰ سؤال در هر نوبت اینجا آماده می‌شوند.</div>' +
-        '<div class="eq-grid-2" style="max-width:360px;margin:0 auto;">' +
-          '<button type="button" class="btn btn-danger btn-sm" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '">شروع مرور (' + toFaDigits(cappedStart) + ')</button>' +
-          '<button type="button" class="btn btn-sm" data-action="clear-auto-review">پاکسازی صف</button>' +
+        coursePillsHtml +
+        '<div class="eq-grid-2" style="max-width:380px;margin:0 auto;">' +
+          '<button type="button" class="btn btn-danger btn-sm" data-action="start-auto-review" data-all="' + (autoQ.dueCount > 0 ? '0' : '1') + '" data-course="' + escapeHtml(selRevCourse) + '">شروع مرور (' + toFaDigits(cappedStart) + ')</button>' +
+          '<button type="button" class="btn btn-sm" data-action="clear-auto-review" data-course="' + escapeHtml(selRevCourse) + '">' + (selCourseTitle ? ('پاکسازی ' + escapeHtml(selCourseTitle)) : 'پاکسازی صف') + '</button>' +
         '</div>' +
       '</div>';
   }
@@ -725,7 +840,7 @@ function renderTab2Home(container) {
   }
 
   container.innerHTML =
-    '<div class="hub-grid-3">' +
+    '<div class="hub-grid-2">' +
       '<button type="button" class="hub-big-card hub-qbank" data-action="enter-quiz-branch" data-mode="qbank">' +
         '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8.5 9.5l1.7 1.7 3.3-3.4"/><path d="M8.5 15.5h7"/><path d="M15.5 9.5h.5"/></svg></span>' +
         '<span class="hub-big-title">آزمون‌های کیوبی</span>' +
@@ -734,35 +849,28 @@ function renderTab2Home(container) {
       '<button type="button" class="hub-big-card hub-flash" data-action="enter-quiz-branch" data-mode="flashcard">' +
         '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="12" rx="2.5"/><path d="M7 7V5.5A2.5 2.5 0 0 1 9.5 3h9A2.5 2.5 0 0 1 21 5.5v8a2.5 2.5 0 0 1-2.5 2.5H17"/><path d="M8 12.5h4M10 10.5v4"/></svg></span>' +
         '<span class="hub-big-title">فلش‌کارت‌ها</span>' +
-        '<span class="hub-big-sub">' + toFaDigits(fDecks.length) + ' بسته • ' + toFaDigits(totalFC) + ' کارت</span>' +
-      '</button>' +
-      '<button type="button" class="hub-big-card hub-guide" data-action="enter-quiz-branch" data-mode="guide">' +
-        '<span class="hub-svg-wrap"><svg class="hub-svg-ic" stroke="currentColor" viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H9a3 3 0 0 1 3 3v15a2.5 2.5 0 0 0-2.5-2.5H4.5A2.5 2.5 0 0 1 2 16V5.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H15a3 3 0 0 0-3 3v15a2.5 2.5 0 0 1 2.5-2.5h5A2.5 2.5 0 0 0 22 16V5.5z"/><path d="M5.5 8h3M5.5 11.5h3M15.5 8h3M15.5 11.5h3"/></svg></span>' +
-        '<span class="hub-big-title">جزوه‌ها</span>' +
-        '<span class="hub-big-sub">' + toFaDigits(gList.length) + ' جزوه آماده مطالعه</span>' +
+        '<span class="hub-big-sub">' + toFaDigits(totalFC) + ' کارت' + (readyFC > 0 ? (' • 🔁 ' + toFaDigits(readyFC) + ' آماده مرور') : '') + '</span>' +
       '</button>' +
     '</div>' +
+    examBuilderCardHtml +
     autoQueueHtml +
     urgentHtml;
 }
 
 function renderTab2Courses(container) {
   var isFC = state.quizMode === 'flashcard';
-  var isGD = state.quizMode === 'guide';
   var qDecks = getAllDecks();
   var fDecks = getAllFlashDecks();
-  var gDecks = getAllGuides();
 
   var countMap = {};
+  var fcCardCountMap = {};
+  var fcReadyMap = {};
   if (isFC) {
     for (var i = 0; i < fDecks.length; i++) {
       var cid = mapLegacyTrack(fDecks[i].course);
       countMap[cid] = (countMap[cid] || 0) + 1;
-    }
-  } else if (isGD) {
-    for (var g = 0; g < gDecks.length; g++) {
-      var gcid = mapLegacyTrack(gDecks[g].course);
-      countMap[gcid] = (countMap[gcid] || 0) + 1;
+      fcCardCountMap[cid] = (fcCardCountMap[cid] || 0) + (fDecks[i].cards ? fDecks[i].cards.length : 0);
+      fcReadyMap[cid] = (fcReadyMap[cid] || 0) + computeFlashDeckDueStats(fDecks[i]).readyCount;
     }
   } else {
     for (var j = 0; j < qDecks.length; j++) {
@@ -772,14 +880,22 @@ function renderTab2Courses(container) {
   }
 
   function buildCourseCard(cr, cnt) {
+    var subTxt = '';
+    if (isFC) {
+      var cTot = fcCardCountMap[cr.id] || 0;
+      var cRdy = fcReadyMap[cr.id] || 0;
+      subTxt = cnt > 0
+        ? (toFaDigits(cTot) + ' کارت' + (cRdy > 0 ? (' • 🔁 ' + toFaDigits(cRdy) + ' آماده مرور') : ' • ✓ مرور شده'))
+        : 'از زیر تست‌های کیوبی با دکمه 🃏 بساز';
+    } else {
+      subTxt = cnt > 0 ? (toFaDigits(cnt) + ' فصل آزمون') : 'خالی — برای افزودن باز کن';
+    }
     return '<div class="course-card' + (cnt > 0 ? ' has-items' : '') + '">' +
       '<div class="course-card-main" data-action="open-course-chapters" data-course="' + cr.id + '">' +
         '<span class="course-svg-badge">' + courseSvg(cr.id, 'sz-24') + '</span>' +
         '<div style="min-width:0;">' +
           '<div style="font-size:14px;font-weight:900;color:var(--text-strong);">' + escapeHtml(cr.title) + '</div>' +
-          '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' +
-            (cnt > 0 ? toFaDigits(cnt) + (isFC ? ' بسته فلش‌کارت' : (isGD ? ' جزوه آموزشی' : ' فصل آزمون')) : 'خالی — برای افزودن باز کن') +
-          '</div>' +
+          '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">' + subTxt + '</div>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -845,80 +961,14 @@ function renderTab2Courses(container) {
     '<div class="nav-crumb-bar">' +
       '<div style="display:flex;align-items:center;gap:8px;">' +
         '<button type="button" class="btn btn-sm" data-action="quiz-go-home">→ بازگشت</button>' +
-        '<strong style="font-size:14.5px;color:var(--text-strong);">' + (isFC ? '🗂️ فلش‌کارت‌ها — انتخاب درس' : (isGD ? '📖 جزوه‌ها — انتخاب درس' : '📝 کیوبی — انتخاب درس')) + '</strong>' +
+        '<strong style="font-size:14.5px;color:var(--text-strong);">' + (isFC ? '🃏 فلش‌کارت‌های حفظی — انتخاب درس' : '📝 کیوبی — انتخاب درس') + '</strong>' +
       '</div>' +
       (isFC
-        ? '<div style="display:flex;gap:5px;"><button type="button" class="btn btn-primary btn-xs" data-action="open-flash-deck-modal" data-mode="manual">➕ بسته جدید</button><button type="button" class="btn btn-emerald btn-xs" data-action="trigger-flash-import">📥 فایل</button></div>'
-        : (isGD ? '<button type="button" class="btn btn-amber btn-xs" data-action="open-guide-modal" data-mode="html">📖 افزودن جزوه HTML</button>' : '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal">📥 افزودن فایل HTML</button>')) +
+        ? '<span class="badge badge-neutral">ساخت منحصراً از دکمه 🃏 زیر تست‌ها</span>'
+        : '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal">📥 افزودن فایل HTML</button>') +
     '</div>' +
     activeHtml +
     emptyHtml;
-}
-
-function renderGuideActive(container) {
-  var gd = getGuideById(state.activeGuideId);
-  if (!gd) { state.quizView = 'chapters'; renderTab2Chapters(container); return; }
-  state.activeGuideId = gd.id;
-  var isDone = Boolean(state.guideReadMap && state.guideReadMap[gd.id]);
-  var tMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
-
-  container.innerHTML =
-    '<div class="guide-reader-bar">' +
-      '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-sm" data-action="quiz-go-chapters">→ بازگشت</button>' +
-        '<span id="autoStudyLiveBadge" data-full-label="1" class="badge badge-master" style="font-size:10.5px;">⏱️ تایم مطالعه امروز: ' + formatStudyMinutes(tMins) + '</span>' +
-      '</div>' +
-      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-        '<button type="button" class="btn btn-xs" data-action="guide-font-dec" title="کوچک‌تر کردن فونت جزوه">A-</button>' +
-        '<button type="button" class="btn btn-xs" data-action="guide-font-inc" title="بزرگ‌تر کردن فونت جزوه">A+</button>' +
-        '<button type="button" class="btn btn-xs' + (isDone ? ' btn-emerald' : ' btn-primary') + '" data-action="toggle-guide-done" data-gid="' + escapeHtml(gd.id) + '">' + (isDone ? '✓ خوانده شد' : 'علامت‌گذاری خواندم') + '</button>' +
-        '<button type="button" class="btn btn-xs btn-amber" data-action="toggle-focus-mode">⛶ تمام‌صفحه</button>' +
-        '<button type="button" class="btn btn-xs btn-sky" data-action="print-active-guide">🖨️ چاپ / PDF</button>' +
-        (!gd.builtin ? '<button type="button" class="btn btn-xs btn-danger" data-action="delete-guide" data-gid="' + escapeHtml(gd.id) + '">🗑️ حذف</button>' : '') +
-      '</div>' +
-    '</div>' +
-    '<iframe id="guideReaderFrame" class="guide-reader-frame" sandbox="allow-same-origin allow-modals" title="' + escapeHtml(gd.title) + '"></iframe>';
-
-  var fr = document.getElementById('guideReaderFrame');
-  if (fr) {
-    fr.onload = function () {
-      try {
-        var fw = fr.contentWindow, fd = fr.contentDocument;
-        var pingAct = function () {
-          if (state.activeTab === 'quiz' && state.quizView === 'active') {
-            autoStudy.lastAct = Date.now();
-            try {
-              var docEl = fd && (fd.scrollingElement || fd.documentElement || fd.body);
-              if (docEl) {
-                var maxSc = Math.max(1, docEl.scrollHeight - (fw ? fw.innerHeight : 0));
-                updateFocusProgressBar((docEl.scrollTop / maxSc) * 100);
-              }
-            } catch (e2) {}
-          }
-        };
-        updateFocusProgressBar(0);
-        ['scroll', 'touchstart', 'touchmove', 'click', 'wheel', 'keydown'].forEach(function (evN) {
-          if (fw) fw.addEventListener(evN, pingAct, { passive: true });
-          if (fd) fd.addEventListener(evN, pingAct, { passive: true });
-        });
-        if (fd) {
-          linkMedicalAbbrsInDocument(fd);
-          fd.addEventListener('click', function (ev) {
-            var tgt = ev.target && ev.target.closest ? ev.target.closest('.med-abbr') : null;
-            if (tgt) {
-              ev.preventDefault();
-              ev.stopPropagation();
-              showAbbrPopover(tgt.getAttribute('data-abbr') || tgt.textContent);
-            } else {
-              hideAbbrPopover();
-            }
-          });
-        }
-      } catch (e) {}
-    };
-    fr.srcdoc = buildGuideThemedHtml(gd.html || '');
-    autoStudy.lastAct = Date.now();
-  }
 }
 
 function buildMiniDonutHTML(pct, centerTxt, labelTxt, strokeColor) {
@@ -941,7 +991,6 @@ function buildMiniDonutHTML(pct, centerTxt, labelTxt, strokeColor) {
 
 function renderTab2Chapters(container) {
   var isFC = state.quizMode === 'flashcard';
-  var isGD = state.quizMode === 'guide';
   var cid = state.selectedQuizCourse || 'urology';
   var cInf = getCourseInfo(cid);
   var cArch = isCourseArchived(cid);
@@ -952,78 +1001,36 @@ function renderTab2Chapters(container) {
     '</button>';
 
   var selKeys = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
+  var bulkKind = isFC ? 'flashcard' : 'qbank';
   var bulkBarHtml = '';
-  if (v6Ui.bulkMode && (isGD || isFC)) {
+  if (v6Ui.bulkMode) {
     bulkBarHtml =
       '<div class="bulk-bar-glass fade-in">' +
-        '<button type="button" class="btn btn-xs" data-action="bulk-select-all" data-kind="' + (isGD ? 'guide' : 'flashcard') + '" data-course="' + cid + '">انتخاب همه</button>' +
-        '<button type="button" class="btn btn-danger btn-xs" data-action="bulk-delete-selected" data-kind="' + (isGD ? 'guide' : 'flashcard') + '" ' + (selKeys.length ? '' : 'disabled') + '>🗑️ حذف انتخاب‌شده‌ها (' + toFaDigits(selKeys.length) + ')</button>' +
+        '<button type="button" class="btn btn-xs" data-action="bulk-select-all" data-kind="' + bulkKind + '" data-course="' + cid + '">انتخاب همه</button>' +
+        '<button type="button" class="btn btn-amber btn-xs" data-action="bulk-archive-selected" data-kind="' + bulkKind + '" ' + (selKeys.length ? '' : 'disabled') + '>📦 بایگانی (' + toFaDigits(selKeys.length) + ')</button>' +
+        '<button type="button" class="btn btn-danger btn-xs" data-action="bulk-delete-selected" data-kind="' + bulkKind + '" ' + (selKeys.length ? '' : 'disabled') + '>🗑️ حذف (' + toFaDigits(selKeys.length) + ')</button>' +
         '<button type="button" class="btn btn-xs" data-action="toggle-bulk-mode">انصراف</button>' +
       '</div>';
   }
 
   var listHtml = '';
-  if (isGD) {
-    var gList = getAllGuides().filter(function (g) { return mapLegacyTrack(g.course) === cid; });
-    if (!gList.length) {
-      listHtml =
-        '<div class="v5-card" style="text-align:center;padding:24px;">' +
-          '<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">هنوز جزوه‌ای برای درس «' + cInf.title + '» نداری.</div>' +
-          '<div class="eq-grid-2" style="max-width:360px;margin:0 auto;">' +
-            '<button type="button" class="btn btn-amber btn-sm" data-action="open-guide-modal" data-mode="html" data-course="' + cid + '">📂 ایمپورت HTML</button>' +
-            '<button type="button" class="btn btn-primary btn-sm" data-action="open-guide-modal" data-mode="text" data-course="' + cid + '">✍️ افزودن متن</button>' +
-          '</div>' +
-        '</div>';
-    } else {
-      for (var gi = 0; gi < gList.length; gi++) {
-        var gItem = gList[gi];
-        var gDone = Boolean(state.guideReadMap && state.guideReadMap[gItem.id]);
-        var gArch = isItemArchived(gItem.id, null);
-        var isSelG = Boolean(v6Ui.bulkMode && v6Ui.bulkSelected[gItem.id]);
-        listHtml +=
-          '<div class="chapter-pick-card' + (isSelG ? ' bulk-selected' : '') + (gArch ? ' is-archived-card' : '') + '" data-action="' + (v6Ui.bulkMode ? 'bulk-toggle-item' : 'open-guide') + '" data-gid="' + escapeHtml(gItem.id) + '" data-bid="' + escapeHtml(gItem.id) + '">' +
-            '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:900;color:var(--text-strong);">' +
-              (v6Ui.bulkMode ? '<span class="bulk-chk-pill">' + (isSelG ? '✓' : '') + '</span>' : '') +
-              '<span>' + (gDone ? '✅ ' : '📖 ') + escapeHtml(gItem.title) + '</span>' +
-            '</div>' +
-            (gArch ? '<span class="badge badge-neutral">بایگانی‌شده</span>' : '') +
-            (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-amber btn-xs">مطالعه ←</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(gItem.id) + '">' + (gArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
-          '</div>';
-      }
-    }
-    container.innerHTML =
-      '<div class="nav-crumb-bar">' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">' +
-          '<button type="button" class="btn btn-sm" data-action="quiz-go-courses">→ دروس</button>' +
-          '<strong style="font-size:14.5px;color:var(--text-strong);">' + courseSvg(cid, 'sz-20') + ' جزوه‌های ' + escapeHtml(cInf.title) + '</strong>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">' +
-          '<button type="button" class="btn btn-amber btn-xs" data-action="open-guide-modal" data-mode="html" data-course="' + cid + '">➕ افزودن جزوه</button>' +
-          (gList.length ? '<button type="button" class="btn btn-xs ' + (v6Ui.bulkMode ? 'btn-danger' : 'btn-neutral') + '" data-action="toggle-bulk-mode">☑️ انتخاب چندتایی</button>' : '') +
-          archCourseBtn +
-        '</div>' +
-      '</div>' +
-      bulkBarHtml +
-      listHtml;
-    return;
-  }
+  var itemCountForBulk = 0;
+
   if (isFC) {
     var fDecks = getAllFlashDecks().filter(function (fd) { return mapLegacyTrack(fd.course) === cid; });
+    itemCountForBulk = fDecks.length;
     if (!fDecks.length) {
       listHtml =
         '<div class="card" style="text-align:center;padding:24px;">' +
-          '<div style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">هنوز بسته فلش‌کارتی برای درس «' + cInf.title + '» نداری.</div>' +
-          '<div class="action-row" style="justify-content:center;">' +
-            '<button type="button" class="btn btn-primary btn-sm" data-action="open-flash-deck-modal" data-mode="manual" data-course="' + cid + '">➕ ساخت بسته فلش‌کارت</button>' +
-            '<button type="button" class="btn btn-amber btn-sm" data-action="open-flash-deck-modal" data-mode="qbank">⚡ تبدیل از نکات کیوبی</button>' +
-            '<button type="button" class="btn btn-emerald btn-sm" data-action="trigger-flash-import">📥 ایمپورت فایل</button>' +
-          '</div>' +
+          '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);margin-bottom:6px;">هنوز فلش‌کارت حفظی برای «' + escapeHtml(cInf.title) + '» نساخته‌ای</div>' +
+          '<div style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.8;">فلش‌کارت‌ها منحصراً از دل تست‌ها ساخته می‌شوند: وارد آزمون‌های کیوبی همین درس شو و زیر هر تست دکمه <strong>🃏</strong> را بزن.</div>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="open-course-qbank-from-fc" data-course="' + cid + '">📝 رفتن به تست‌های ' + escapeHtml(cInf.title) + '</button>' +
         '</div>';
     } else {
       for (var i = 0; i < fDecks.length; i++) {
-        var fd = fDecks[i], fds = computeFlashDeckStats(fd);
-        var dot = state.flashPendingReset[fd.id] ? '✅' : (fds.accuracy === null ? '⚪' : (fds.accuracy < 60 ? '🔴' : (fds.accuracy < 85 ? '🟡' : '🟢')));
-        var covPctF = fds.total > 0 ? Math.round((fds.answered / fds.total) * 100) : 0;
+        var fd = fDecks[i], fds = computeFlashDeckStats(fd), dDue = computeFlashDeckDueStats(fd);
+        var dot = dDue.readyCount === 0 && fds.total > 0 ? '✅' : (fds.accuracy === null ? '🃏' : (fds.accuracy < 60 ? '🔴' : (fds.accuracy < 85 ? '🟡' : '🟢')));
+        var covPctF = fds.total > 0 ? Math.round(((fds.total - dDue.readyCount) / fds.total) * 100) : 0;
         var accValF = fds.accuracy !== null ? fds.accuracy : 0;
         var accColF = fds.accuracy === null ? '#64748b' : (accValF >= 80 ? '#10b981' : (accValF >= 55 ? '#f59e0b' : '#fb7185'));
         var fArch = isItemArchived(fd.id, null);
@@ -1034,24 +1041,29 @@ function renderTab2Chapters(container) {
               (v6Ui.bulkMode ? '<span class="bulk-chk-pill">' + (isSelF ? '✓' : '') + '</span>' : '') +
               '<span>' + dot + ' ' + escapeHtml(fd.title) + '</span>' +
             '</div>' +
+            '<span class="badge ' + (dDue.readyCount > 0 ? 'badge-review' : 'badge-master') + '">' +
+              (dDue.readyCount > 0 ? ('🔁 ' + toFaDigits(dDue.readyCount) + ' کارت آماده مرور از ' + toFaDigits(fds.total)) : ('✓ همه ' + toFaDigits(fds.total) + ' کارت مرور شده‌اند')) +
+            '</span>' +
             (fArch ? '<span class="badge badge-neutral">بایگانی‌شده</span>' : '') +
             '<div class="mini-donuts-row">' +
-              buildMiniDonutHTML(covPctF, toFaDigits(fds.answered) + '/' + toFaDigits(fds.total), 'مرورشده', '#38bdf8') +
+              buildMiniDonutHTML(covPctF, toFaDigits(fds.total - dDue.readyCount) + '/' + toFaDigits(fds.total), 'تثبیت‌شده', '#38bdf8') +
               buildMiniDonutHTML(accValF, fds.accuracy !== null ? (toFaDigits(accValF) + '٪') : '—', 'دقت', accColF) +
             '</div>' +
-            (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-emerald btn-xs">شروع ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(fd.id) + '">' + (fArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
+            (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-emerald btn-xs">شروع مرور ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(fd.id) + '">' + (fArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
           '</div>';
       }
     }
   } else {
     var allD = getAllDecks().filter(function (d) { return mapLegacyTrack(d.track) === cid; });
     allD.sort(compareDecksByChapter);
+    itemCountForBulk = allD.length;
     var activeCourseDecks = allD.filter(function (d) { return !isItemArchived(d.id, d.track); });
-    if (activeCourseDecks.length > 0) {
+    if (activeCourseDecks.length > 0 && !v6Ui.bulkMode) {
       var cLeeches = getAllLeechEntries(cid);
       listHtml +=
         '<div class="course-quick-bar">' +
-          '<button type="button" class="btn btn-amber btn-sm" style="flex:1;" data-action="start-course-quick-review" data-course="' + cid + '">⚡ مرور سریع غلط‌ها و واجب‌های ' + escapeHtml(cInf.title) + '</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="open-exam-builder" data-course="' + cid + '">🧪 آزمون‌ساز</button>' +
+          '<button type="button" class="btn btn-amber btn-sm" style="flex:1;" data-action="start-course-quick-review" data-course="' + cid + '">⚡ مرور سریع ' + escapeHtml(cInf.title) + '</button>' +
           (cLeeches.length > 0 ? '<button type="button" class="btn btn-danger btn-sm" data-action="start-leech-review" data-course="' + cid + '">🔥 تله‌ها (' + toFaDigits(cLeeches.length) + ')</button>' : '') +
         '</div>';
     }
@@ -1070,16 +1082,20 @@ function renderTab2Chapters(container) {
         var accColQ = ds.accuracy === null ? '#64748b' : (accValQ >= 80 ? '#10b981' : (accValQ >= 55 ? '#f59e0b' : '#fb7185'));
         var qArch = isItemArchived(d.id, null);
         var hyQ = computeDeckHyStats(d);
+        var isSelQ = Boolean(v6Ui.bulkMode && v6Ui.bulkSelected[d.id]);
         listHtml +=
-          '<div class="chapter-pick-card' + (qArch ? ' is-archived-card' : '') + '" data-action="open-qbank-deck" data-deck="' + escapeHtml(d.id) + '">' +
-            '<div style="font-size:14.5px;font-weight:900;color:var(--text-strong);">' + dotQ + ' ' + escapeHtml(d.shortTitle) + '</div>' +
+          '<div class="chapter-pick-card' + (isSelQ ? ' bulk-selected' : '') + (qArch ? ' is-archived-card' : '') + '" data-action="' + (v6Ui.bulkMode ? 'bulk-toggle-item' : 'open-qbank-deck') + '" data-deck="' + escapeHtml(d.id) + '" data-bid="' + escapeHtml(d.id) + '">' +
+            '<div style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:900;color:var(--text-strong);">' +
+              (v6Ui.bulkMode ? '<span class="bulk-chk-pill">' + (isSelQ ? '✓' : '') + '</span>' : '') +
+              '<span>' + dotQ + ' ' + escapeHtml(d.shortTitle) + '</span>' +
+            '</div>' +
             (hyQ.total > 0 ? '<span class="badge badge-hy">⚡ شب امتحان: ' + toFaDigits(hyQ.answered) + '/' + toFaDigits(hyQ.total) + '</span>' : '') +
             (qArch ? '<span class="badge badge-neutral">بایگانی‌شده (خارج از مرور)</span>' : '') +
             '<div class="mini-donuts-row">' +
               buildMiniDonutHTML(covPctQ, toFaDigits(ds.answered) + '/' + toFaDigits(ds.total), 'حل‌شده', '#8b5cf6') +
               buildMiniDonutHTML(accValQ, ds.accuracy !== null ? (toFaDigits(accValQ) + '٪') : '—', 'دقت', accColQ) +
             '</div>' +
-            '<div style="display:flex;gap:6px;"><span class="btn btn-primary btn-xs">شروع ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(d.id) + '">' + (qArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' +
+            (!v6Ui.bulkMode ? '<div style="display:flex;gap:6px;"><span class="btn btn-primary btn-xs">شروع ◀</span><button type="button" class="btn btn-xs" data-action="toggle-archive-item" data-iid="' + escapeHtml(d.id) + '">' + (qArch ? '♻️ بازگردانی' : '📦 بایگانی') + '</button></div>' : '') +
           '</div>';
       }
     }
@@ -1092,15 +1108,84 @@ function renderTab2Chapters(container) {
         '<strong style="font-size:14.5px;color:var(--text-strong);">' + courseSvg(cid, 'sz-20') + ' ' + cInf.title + '</strong>' +
       '</div>' +
       '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;">' +
-        (isFC
-          ? '<button type="button" class="btn btn-primary btn-xs" data-action="open-flash-deck-modal" data-mode="manual" data-course="' + cid + '">➕ بسته جدید</button>' +
-            (fDecks.length ? '<button type="button" class="btn btn-xs ' + (v6Ui.bulkMode ? 'btn-danger' : 'btn-neutral') + '" data-action="toggle-bulk-mode">☑️ انتخاب چندتایی</button>' : '')
-          : '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal" data-course="' + cid + '">📥 فایل HTML</button>') +
+        (!isFC ? '<button type="button" class="btn btn-emerald btn-xs" data-action="open-import-modal" data-course="' + cid + '">📥 فایل HTML</button>' : '') +
+        (itemCountForBulk > 0 ? '<button type="button" class="btn btn-xs ' + (v6Ui.bulkMode ? 'btn-danger' : 'btn-neutral') + '" data-action="toggle-bulk-mode">☑️ انتخاب چندتایی</button>' : '') +
         archCourseBtn +
       '</div>' +
     '</div>' +
     bulkBarHtml +
     listHtml;
+}
+
+function buildSingleFlashCardHTML(fDeck, cd, ans, stars, today) {
+  var grade = ans[cd.id];
+  var flipKey = fDeck.id + '::' + cd.id;
+  var isFlipped = Boolean(flashFlippedMap[flipKey] || grade);
+  var isStar = stars.indexOf(cd.id) !== -1;
+  var sr = getFlashCardSR(fDeck.id, cd.id);
+  var srBadge = '<span class="badge badge-neutral">جدید</span>';
+  var nextKnownDays = FLASH_CARD_SR_INTERVALS[0];
+  if (sr) {
+    var dDiff = sr.nextJ ? diffDaysJ(today, sr.nextJ) : 0;
+    if (dDiff <= 0) srBadge = '<span class="badge badge-review">🔁 سررسید مرور</span>';
+    else srBadge = '<span class="badge badge-master">✓ ' + toFaDigits(dDiff) + ' روز دیگر</span>';
+    var nextIdxPrev = Math.min(FLASH_CARD_SR_INTERVALS.length - 1, (typeof sr.intervalIdx === 'number' ? sr.intervalIdx : -1) + 1);
+    nextKnownDays = FLASH_CARD_SR_INTERVALS[nextIdxPrev];
+  }
+  var cardCls = 'fc-card' + (grade === 'known' ? ' fc-known' : (grade === 'again' ? ' fc-again' : ''));
+  var stBadge = grade === 'known' ? '<span class="badge badge-master">✓</span>' : (grade === 'again' ? '<span class="badge badge-weak">✕</span>' : '');
+  var isSelCard = Boolean(v6Ui.fcBulkMode && v6Ui.fcBulkSelected && v6Ui.fcBulkSelected[cd.id]);
+  if (isSelCard) cardCls += ' bulk-selected';
+
+  var srcTagTxt = cd.hint || (cd.sourceChapter ? (cd.sourceChapter + (cd.sourceQId ? (' • سؤال ' + toFaDigits(cd.sourceQId)) : '')) : '');
+
+  if (v6Ui.fcBulkMode) {
+    return (
+      '<article class="' + cardCls + '" style="cursor:pointer;" data-action="fc-bulk-toggle-card" data-cid="' + cd.id + '">' +
+        '<div class="q-header-one-line">' +
+          '<div class="q-tags-inline">' +
+            '<span class="bulk-chk-pill">' + (isSelCard ? '✓' : '') + '</span>' +
+            '<span class="badge badge-violet">کارت ' + toFaDigits(cd.id) + '</span>' +
+            srBadge +
+          '</div>' +
+        '</div>' +
+        '<div class="fc-front-text" style="font-size:13.5px;">' + formatClinicalText(cd.front, false) + '</div>' +
+        (srcTagTxt ? '<div class="fc-source-tag">📖 ' + escapeHtml(srcTagTxt) + '</div>' : '') +
+      '</article>'
+    );
+  }
+
+  return (
+    '<article class="' + cardCls + '">' +
+      '<div class="q-header-one-line">' +
+        '<div class="q-tags-inline">' +
+          '<span class="badge badge-violet">کارت ' + toFaDigits(cd.id) + '</span>' +
+          srBadge +
+          stBadge +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+          (grade ? '<button type="button" class="btn btn-xs" data-action="reset-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="مرور مجدد">↺</button>' : '') +
+          '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-fc-star" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' + (isStar ? svgIcon('star', 'sz-16 ic-amber') : svgIcon('starOutline', 'sz-16')) + '</button>' +
+          '<button type="button" class="btn btn-danger btn-xs" style="width:32px;height:32px;padding:0;" data-action="delete-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="حذف کارت">' + svgIcon('trash', 'sz-14 ic-rose') + '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fc-face-front" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
+        '<div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:5px;">سؤال (برای دیدن پاسخ لمس کن)</div>' +
+        '<div class="fc-front-text">' + formatClinicalText(cd.front, shouldHighlightKeywords('flashcard', fDeck)) + '</div>' +
+      '</div>' +
+      (isFlipped ? (
+        '<div class="fc-face-back fade-in" style="cursor:pointer;" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
+          '<div style="font-size:11px;font-weight:800;color:#2dd4bf;margin-bottom:5px;">پاسخ</div>' +
+          '<div style="white-space:pre-line;">' + formatClinicalText(cd.back, getKeywordHighlightPref() !== 'off') + '</div>' +
+        '</div>' +
+        '<div class="fc-grade-row fade-in">' +
+          '<button type="button" class="btn ' + (grade === 'known' ? 'btn-emerald' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="known">✓ بلد بودم (' + toFaDigits(nextKnownDays) + ' روز)</button>' +
+          '<button type="button" class="btn ' + (grade === 'again' ? 'btn-danger' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="again">✕ مرور دوباره (فردا)</button>' +
+        '</div>'
+      ) : '') +
+      (srcTagTxt ? '<div class="fc-source-tag">📖 ' + escapeHtml(srcTagTxt) + '</div>' : '') +
+    '</article>'
+  );
 }
 
 function renderFlashcardActive(container) {
@@ -1110,16 +1195,23 @@ function renderFlashcardActive(container) {
 
   var cId = mapLegacyTrack(fDeck.course);
   var cInfo = getCourseInfo(cId);
+  var today = getTodayJStr();
   var s = computeFlashDeckStats(fDeck);
+  var dDue = computeFlashDeckDueStats(fDeck);
   var stars = getFlashStarred(fDeck.id), prevWrong = getFlashLastWrong(fDeck.id);
   var ans = getFlashAnswers(fDeck.id);
   var isPendingReset = Boolean(state.flashPendingReset[fDeck.id]);
   var unseenCnt = Math.max(0, s.total - s.answered);
-  var covPct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
-  var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[getTodayJStr()]) || 0;
+  var covPct = s.total > 0 ? Math.round(((s.total - dDue.readyCount) / s.total) * 100) : 0;
+  var todayMins = (state.studyMinutesByDayJ && state.studyMinutesByDayJ[today]) || 0;
+  var fcLayout = v6Ui.fcBulkMode ? 'list' : getFlashLayoutPref();
 
-  // Smart single-row filters (automatically hide zero-count filters unless currently active!)
-  var filterHtml = '<button type="button" class="f-pill' + (state.flashFilter === 'all' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
+  // Filter pills (with Per-Card Spaced Repetition 'due' filter!)
+  var filterHtml = '';
+  if (dDue.readyCount > 0 || state.flashFilter === 'due') {
+    filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'due' ? ' active-bite' : '') + '" data-action="set-fc-filter" data-filter="due">🔁 سررسید مرور (' + toFaDigits(dDue.readyCount) + ')</button>';
+  }
+  filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'all' ? ' active' : '') + '" data-action="set-fc-filter" data-filter="all">همه (' + toFaDigits(s.total) + ')</button>';
   if (prevWrong.length || state.flashFilter === 'prev_wrong') {
     filterHtml += '<button type="button" class="f-pill' + (state.flashFilter === 'prev_wrong' ? ' active-wrong' : '') + '" data-action="set-fc-filter" data-filter="prev_wrong">غلط دور قبل (' + toFaDigits(prevWrong.length) + ')</button>';
   }
@@ -1137,69 +1229,64 @@ function renderFlashcardActive(container) {
   for (var ci = 0; ci < fDeck.cards.length; ci++) {
     var card = fDeck.cards[ci];
     if (state.flashFilter === 'all') shownCards.push(card);
+    else if (state.flashFilter === 'due') { if (isFlashCardDue(fDeck.id, card.id) || v6Ui.pinnedFcIds[fDeck.id + '::' + card.id]) shownCards.push(card); }
     else if (state.flashFilter === 'prev_wrong') { if (prevWrong.indexOf(card.id) !== -1) shownCards.push(card); }
     else if (state.flashFilter === 'unseen') { if (!ans[card.id] || v6Ui.pinnedFcIds[fDeck.id + '::' + card.id]) shownCards.push(card); }
     else if (state.flashFilter === 'again') { if (ans[card.id] === 'again' || v6Ui.pinnedFcIds[fDeck.id + '::' + card.id]) shownCards.push(card); }
     else if (state.flashFilter === 'starred') { if (stars.indexOf(card.id) !== -1) shownCards.push(card); }
   }
 
+  var selCardIds = Object.keys(v6Ui.fcBulkSelected || {}).filter(function (k) { return v6Ui.fcBulkSelected[k]; });
+  var bulkBarHtml = v6Ui.fcBulkMode ? (
+    '<div class="bulk-bar-glass fade-in">' +
+      '<button type="button" class="btn btn-xs" data-action="fc-bulk-select-all" data-fdeck="' + escapeHtml(fDeck.id) + '">انتخاب همه</button>' +
+      '<button type="button" class="btn btn-danger btn-xs" data-action="fc-bulk-delete-selected" data-fdeck="' + escapeHtml(fDeck.id) + '" ' + (selCardIds.length ? '' : 'disabled') + '>🗑️ حذف کارت‌ها (' + toFaDigits(selCardIds.length) + ')</button>' +
+      '<button type="button" class="btn btn-xs" data-action="toggle-fc-card-bulk">انصراف</button>' +
+    '</div>'
+  ) : '';
+
   var cardsHtml = '';
   if (!shownCards.length) {
-    cardsHtml = '<div class="card" style="text-align:center;padding:22px;"><div style="font-size:13px;color:var(--text-soft);margin-bottom:10px;">کارتی در این فیلتر نیست.</div>' +
-      '<div class="action-row" style="justify-content:center;">' +
-        '<button type="button" class="btn btn-primary btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">افزودن کارت</button>' +
-        (state.flashFilter !== 'all' ? '<button type="button" class="btn btn-sm" data-action="set-fc-filter" data-filter="all">نمایش همه</button>' : '') +
-      '</div></div>';
+    cardsHtml =
+      '<div class="card" style="text-align:center;padding:22px;">' +
+        '<div style="font-size:13.5px;font-weight:800;color:var(--text-strong);margin-bottom:6px;">' +
+          (state.flashFilter === 'due' && fDeck.cards.length > 0 ? '🎉 همه کارت‌های سررسید این بسته مرور شده‌اند!' : 'کارتی در این فیلتر نیست.') +
+        '</div>' +
+        '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">' +
+          (fDeck.cards.length === 0 ? 'برای افزودن کارت جدید، زیر هر تست در بخش کیوبی دکمه 🃏 را بزن.' : 'می‌توانی همه کارت‌های بسته را ببینی یا به تست‌های کیوبی برگردی.') +
+        '</div>' +
+        '<div class="action-row" style="justify-content:center;">' +
+          (state.flashFilter !== 'all' && fDeck.cards.length > 0 ? '<button type="button" class="btn btn-primary btn-sm" data-action="set-fc-filter" data-filter="all">نمایش همه کارت‌ها</button>' : '') +
+          '<button type="button" class="btn btn-neutral btn-sm" data-action="open-course-qbank-from-fc" data-course="' + cId + '">📝 رفتن به تست‌های ' + escapeHtml(cInfo.title) + '</button>' +
+        '</div>' +
+      '</div>';
+  } else if (fcLayout === 'single') {
+    var idxFc = Math.max(0, Math.min(shownCards.length - 1, v6Ui.singleFcIdx || 0));
+    v6Ui.singleFcIdx = idxFc;
+    cardsHtml =
+      buildSingleFlashCardHTML(fDeck, shownCards[idxFc], ans, stars, today) +
+      '<div class="single-q-nav">' +
+        '<button type="button" class="btn btn-neutral btn-sm" data-action="single-fc-prev"' + (idxFc <= 0 ? ' disabled' : '') + '>→ قبلی</button>' +
+        '<span class="single-q-counter">کارت ' + toFaDigits(idxFc + 1) + ' از ' + toFaDigits(shownCards.length) + '</span>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-action="single-fc-next"' + (idxFc >= shownCards.length - 1 ? ' disabled' : '') + '>بعدی ←</button>' +
+      '</div>';
   } else {
     for (var k = 0; k < shownCards.length; k++) {
-      var cd = shownCards[k], grade = ans[cd.id];
-      var flipKey = fDeck.id + '::' + cd.id;
-      var isFlipped = Boolean(flashFlippedMap[flipKey] || grade);
-      var isStar = stars.indexOf(cd.id) !== -1;
-      var cardCls = 'fc-card' + (grade === 'known' ? ' fc-known' : (grade === 'again' ? ' fc-again' : ''));
-      var stBadge = grade === 'known' ? '<span class="badge badge-master">✓</span>' : (grade === 'again' ? '<span class="badge badge-weak">✕</span>' : '');
-
-      cardsHtml +=
-        '<article class="' + cardCls + '">' +
-          '<div class="q-header-one-line">' +
-            '<div class="q-tags-inline">' +
-              '<span class="badge badge-violet">کارت ' + toFaDigits(cd.id) + '</span>' +
-              stBadge +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
-              (grade ? '<button type="button" class="btn btn-xs" data-action="reset-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="مرور مجدد">↺</button>' : '') +
-              '<button type="button" class="btn-star' + (isStar ? ' starred' : '') + '" data-action="toggle-fc-star" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' + (isStar ? svgIcon('star', 'sz-16 ic-amber') : svgIcon('starOutline', 'sz-16')) + '</button>' +
-              '<button type="button" class="btn btn-danger btn-xs" style="width:32px;height:32px;padding:0;" data-action="delete-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" title="حذف کارت">' + svgIcon('trash', 'sz-14 ic-rose') + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="fc-face-front" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
-            '<div style="font-size:11px;font-weight:800;color:var(--text-muted);margin-bottom:5px;">سوال</div>' +
-            '<div class="fc-front-text">' + formatClinicalText(cd.front, shouldHighlightKeywords('flashcard', fDeck)) + '</div>' +
-          '</div>' +
-          (isFlipped ? (
-            '<div class="fc-face-back fade-in" style="cursor:pointer;" data-action="flip-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '">' +
-              '<div style="font-size:11px;font-weight:800;color:#2dd4bf;margin-bottom:5px;">پاسخ</div>' +
-              '<div>' + formatClinicalText(cd.back, getKeywordHighlightPref() !== 'off') + '</div>' +
-            '</div>' +
-            '<div class="fc-grade-row fade-in">' +
-              '<button type="button" class="btn ' + (grade === 'known' ? 'btn-emerald' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="known">✓ بلد بودم</button>' +
-              '<button type="button" class="btn ' + (grade === 'again' ? 'btn-danger' : 'btn-neutral') + '" data-action="grade-fc-card" data-fdeck="' + escapeHtml(fDeck.id) + '" data-cid="' + cd.id + '" data-grade="again">✕ مرور دوباره</button>' +
-            '</div>'
-          ) : '') +
-        '</article>';
+      cardsHtml += buildSingleFlashCardHTML(fDeck, shownCards[k], ans, stars, today);
     }
   }
 
   var kwPrefF = getKeywordHighlightPref();
   var kwActiveF = shouldHighlightKeywords('flashcard', fDeck);
   var kwLblF = kwPrefF === 'auto' ? ('خودکار (' + (kwActiveF ? 'روشن' : 'خاموش در مرور') + ')') : (kwPrefF === 'on' ? 'همیشه روشن' : 'خاموش');
+  var fcLayoutLbl = getFlashLayoutPref() === 'single' ? '🃏 کارت‌به‌کارت (تغییر به لیست)' : '📜 لیست (تغییر به کارت‌به‌کارت)';
   var overflowMenuHtml = v6Ui.studyMenuOpen ? (
     '<div class="study-overflow-menu fade-in">' +
+      '<button type="button" class="btn btn-sm" data-action="toggle-fc-layout">' + fcLayoutLbl + '</button>' +
+      (fDeck.cards.length ? '<button type="button" class="btn btn-sm" data-action="toggle-fc-card-bulk">☑️ حذف گروهی کارت‌ها</button>' : '') +
       '<button type="button" class="btn btn-sm" data-action="cycle-kw-hl">🎨 هایلایت کتاب: ' + kwLblF + '</button>' +
-      '<button type="button" class="btn btn-sm" data-action="open-flash-card-modal" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('plus', 'sz-14 ic-violet') + ' افزودن کارت جدید</button>' +
       (isPendingReset ? '<button type="button" class="btn btn-primary btn-sm" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('repeat', 'sz-14 ic-cyan') + ' شروع دور جدید</button>' : '') +
-      '<button type="button" class="btn btn-sm" data-action="export-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('download', 'sz-14 ic-emerald') + ' خروجی JSON بسته</button>' +
-      '<button type="button" class="btn btn-danger btn-sm" data-action="delete-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف بسته</button>' +
+      '<button type="button" class="btn btn-danger btn-sm" data-action="delete-flash-deck" data-fdeck="' + escapeHtml(fDeck.id) + '">' + svgIcon('trash', 'sz-14 ic-rose') + ' حذف کل بسته</button>' +
     '</div>'
   ) : '';
 
@@ -1207,7 +1294,7 @@ function renderFlashcardActive(container) {
     '<div class="study-compact-bar">' +
       '<div class="study-top-row">' +
         '<button type="button" class="btn btn-xs" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + escapeHtml(cInfo.title) + '</button>' +
-        '<div class="study-top-title" title="' + escapeHtml(fDeck.title) + '">' + escapeHtml(fDeck.shortTitle || fDeck.title) + '</div>' +
+        '<div class="study-top-title" title="' + escapeHtml(fDeck.title) + '">🃏 ' + escapeHtml(fDeck.shortTitle || fDeck.title) + '</div>' +
         '<div class="study-top-actions">' +
           '<button type="button" class="btn study-font-btn" data-action="study-font-dec" title="کوچک‌تر کردن فونت" aria-label="کوچک‌تر کردن فونت">A-</button>' +
           '<button type="button" class="btn study-font-btn" data-action="study-font-inc" title="بزرگ‌تر کردن فونت" aria-label="بزرگ‌تر کردن فونت">A+</button>' +
@@ -1219,17 +1306,17 @@ function renderFlashcardActive(container) {
       '<div class="study-prog-line">' +
         '<div class="study-prog-track"><div class="study-prog-fill fill-green" style="width:' + covPct + '%;"></div></div>' +
         '<div class="study-meta-inline">' +
-          '<span>' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
+          '<span>🔁 ' + toFaDigits(dDue.readyCount) + ' آماده</span>' +
           '<span>•</span>' +
-          '<span style="color:#2dd4bf;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
+          '<span style="color:#2dd4bf;">' + toFaDigits(s.total) + ' کارت</span>' +
           '<span>•</span>' +
           svgIcon('clock', 'sz-14 ic-cyan') +
           '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
         '</div>' +
       '</div>' +
-      (isPendingReset ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-flash-round" data-fdeck="' + escapeHtml(fDeck.id) + '">دور جدید</button></div>' : '') +
       '<div class="filter-scroll-row">' + filterHtml + '</div>' +
     '</div>' +
+    bulkBarHtml +
     '<div>' + cardsHtml + '</div>';
   updateFocusProgressBar(covPct);
 }
@@ -1240,7 +1327,7 @@ function renderTabQuiz() {
   if (state.quizView === 'courses') { renderTab2Courses(container); return; }
   if (state.quizView === 'chapters') { renderTab2Chapters(container); return; }
   if (state.quizMode === 'flashcard') { renderFlashcardActive(container); return; }
-  if (state.quizMode === 'guide') { renderGuideActive(container); return; }
+  if (state.quizMode === 'guide') { state.quizMode = 'qbank'; state.quizView = 'home'; renderTab2Home(container); return; }
 
   var deck = getDeckById(state.activeDeckId);
   if (!deck) { state.quizView = 'courses'; renderTab2Courses(container); return; }
@@ -1270,29 +1357,29 @@ function renderTabQuiz() {
 
   var biteBannerHtml = '';
   var focusPctQ = covPct;
+  var headAnsTxt = toFaDigits(s.answered) + '/' + toFaDigits(s.total);
+  var headAccTxt = s.accuracy !== null ? (toFaDigits(s.accuracy) + '٪') : '—';
   if (isBiteMode) {
-    var doneB = 0, corrB = 0;
-    for (var bi = 0; bi < entries.length; bi++) {
-      var bEnt = entries[bi];
-      var ansB = getDeckAnswers(bEnt.deck.id);
-      if (ansB[bEnt.q.id] !== undefined) {
-        doneB++;
-        if (ansB[bEnt.q.id] === bEnt.q.correct) corrB++;
+    if (state.activeBite.isCustomExam) {
+      var ceLive = computeCustomExamLiveStats();
+      focusPctQ = ceLive.total > 0 ? Math.round((ceLive.answered / ceLive.total) * 100) : 0;
+      headAnsTxt = toFaDigits(ceLive.answered) + '/' + toFaDigits(ceLive.total);
+      headAccTxt = ceLive.answered > 0 ? (toFaDigits(ceLive.pct) + '٪') : '—';
+    } else {
+      var doneB = 0, corrB = 0;
+      for (var bi = 0; bi < entries.length; bi++) {
+        var bEnt = entries[bi];
+        var ansB = getDeckAnswers(bEnt.deck.id);
+        if (ansB[bEnt.q.id] !== undefined) {
+          doneB++;
+          if (ansB[bEnt.q.id] === bEnt.q.correct) corrB++;
+        }
       }
+      focusPctQ = entries.length > 0 ? Math.round((doneB / entries.length) * 100) : 0;
+      headAnsTxt = toFaDigits(doneB) + '/' + toFaDigits(entries.length);
+      headAccTxt = doneB > 0 ? (toFaDigits(Math.round((corrB / doneB) * 100)) + '٪') : '—';
     }
-    var biteTotal = entries.length, biteFinished = doneB >= biteTotal && biteTotal > 0;
-    focusPctQ = biteTotal > 0 ? Math.round((doneB / biteTotal) * 100) : 0;
-    biteBannerHtml =
-      '<div class="bite-progress-banner fade-in">' +
-        '<div><div style="font-size:13px;font-weight:900;color:var(--text-strong);">' + escapeHtml(state.activeBite.label) + '</div>' +
-        '<div style="font-size:11.5px;color:var(--text-soft);">پیشرفت: ' + toFaDigits(doneB) + ' از ' + toFaDigits(biteTotal) + ' (درست: ' + toFaDigits(corrB) + ')' +
-          (state.activeBite.reason ? (' • ' + escapeHtml(state.activeBite.reason)) : '') +
-        '</div></div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          (biteFinished ? '<button type="button" class="btn btn-emerald btn-sm" data-action="finish-bite-to-workout">✓ مرور تمام شد!</button>' : '') +
-          '<button type="button" class="btn btn-sm" data-action="set-qfilter" data-filter="all">نمایش کل فصل</button>' +
-        '</div>' +
-      '</div>';
+    biteBannerHtml = buildBiteProgressBannerHTML(entries);
   }
 
   var qListHtml = '';
@@ -1340,12 +1427,13 @@ function renderTabQuiz() {
     '</div>'
   ) : '';
 
-  var topTitleTxt = isMultiBite ? (state.activeBite.label || deck.shortTitle) : (deck.shortTitle || deck.title);
+  var isCEActiveNow = Boolean(isBiteMode && state.activeBite.isCustomExam);
+  var topTitleTxt = (isMultiBite || isCEActiveNow) ? (state.activeBite.label || deck.shortTitle) : (deck.shortTitle || deck.title);
 
   container.innerHTML =
     '<div class="study-compact-bar">' +
       '<div class="study-top-row">' +
-        '<button type="button" class="btn btn-xs" data-action="quiz-go-chapters" data-course="' + cId + '">→ ' + escapeHtml(cInfo.title) + '</button>' +
+        '<button type="button" class="btn btn-xs" data-action="' + (isCEActiveNow ? 'quiz-go-home' : 'quiz-go-chapters') + '" data-course="' + cId + '">→ ' + (isCEActiveNow ? 'آکادمی' : escapeHtml(cInfo.title)) + '</button>' +
         '<div class="study-top-title" title="' + escapeHtml(topTitleTxt) + '">' + escapeHtml(topTitleTxt) + '</div>' +
         '<div class="study-top-actions">' +
           '<button type="button" class="btn study-font-btn" data-action="study-font-dec" title="کوچک‌تر کردن فونت" aria-label="کوچک‌تر کردن فونت">A-</button>' +
@@ -1358,16 +1446,16 @@ function renderTabQuiz() {
       '<div class="study-prog-line">' +
         '<div class="study-prog-track"><div id="studyCovBarFill" class="study-prog-fill fill-violet" style="width:' + focusPctQ + '%;"></div></div>' +
         '<div class="study-meta-inline">' +
-          '<span id="studyAnsTxt">' + toFaDigits(s.answered) + '/' + toFaDigits(s.total) + '</span>' +
+          '<span id="studyAnsTxt">' + headAnsTxt + '</span>' +
           '<span>•</span>' +
-          '<span id="studyAccTxt" style="color:#a78bfa;">' + (s.accuracy !== null ? toFaDigits(s.accuracy) + '٪' : '—') + '</span>' +
+          '<span id="studyAccTxt" style="color:#a78bfa;">' + headAccTxt + '</span>' +
           '<span>•</span>' +
           svgIcon('clock', 'sz-14 ic-cyan') +
           '<span id="autoStudyLiveBadge">' + formatStudyShort(todayMins) + '</span>' +
         '</div>' +
       '</div>' +
-      (isPendingReset && !isMultiBite ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
-      '<div id="studyFilterRow" class="filter-scroll-row">' + filterHtml + '</div>' +
+      (isPendingReset && !isMultiBite && !isCEActiveNow ? '<div style="margin-bottom:6px;display:flex;align-items:center;justify-content:center;gap:8px;"><span class="badge badge-master">✓ دور خودکار ثبت شد</span><button type="button" class="btn btn-primary btn-xs" data-action="start-fresh-round" data-deck="' + escapeHtml(deck.id) + '">دور جدید</button></div>' : '') +
+      (!isCEActiveNow ? ('<div id="studyFilterRow" class="filter-scroll-row">' + filterHtml + '</div>') : '') +
     '</div>' +
     biteBannerHtml +
     '<div id="quizFeed">' + qListHtml + '</div>';
@@ -1876,17 +1964,14 @@ function renderTabReview() {
 
     '<div class="v5-card">' +
       '<div class="v5-card-head">' +
-        '<h2 class="v5-card-title">🎯 هدف هفتگی و نقشه ۳۰ روزه مطالعه</h2>' +
+        '<h2 class="v5-card-title">🎯 هدف هفتگی مطالعه</h2>' +
         '<button type="button" class="btn btn-neutral btn-xs" data-action="open-weekly-goal-modal">⚙️ تنظیم هدف هفته</button>' +
       '</div>' +
-      '<div class="mini-donuts-row" style="margin:6px 0 12px 0;">' +
+      '<div class="mini-donuts-row" style="margin:6px 0 8px 0;">' +
         buildMiniDonutHTML(wgStudyPct, toFaDigits(wgStudyPct) + '٪', 'ساعت (' + formatStudyShort(curWeekMins) + ' / ' + toFaDigits(wg.studyHours) + 'س)', '#8b5cf6') +
         buildMiniDonutHTML(wgDaysPct, toFaDigits(curWeekDays) + '/۶', 'روز فعال هفته', '#10b981') +
       '</div>' +
-      (wg.rewardText ? '<div style="font-size:11.5px;color:var(--text-soft);margin-bottom:10px;">🎁 جایزه پایان هفته: ' + escapeHtml(wg.rewardText) + (wgStudyPct >= 100 ? ' 🔓' : '') + '</div>' : '') +
-      '<div class="heatmap-wrap-center">' +
-        build30DayHeatmapHTML() +
-      '</div>' +
+      (wg.rewardText ? '<div style="font-size:12px;color:var(--text-soft);margin-top:6px;">🎁 جایزه پایان هفته: ' + escapeHtml(wg.rewardText) + (wgStudyPct >= 100 ? ' 🔓' : '') + '</div>' : '') +
     '</div>';
 }
 
@@ -2129,75 +2214,6 @@ function openExamModal(dateJ) {
   pushNavHistory();
 }
 
-function setFcCreateMode(mode) {
-  fcCreateMode = mode;
-  document.getElementById('fcCreateManualTab').className = 'btn btn-sm' + (mode === 'manual' ? ' btn-primary' : '');
-  document.getElementById('fcCreateFromQbankTab').className = 'btn btn-sm' + (mode === 'qbank' ? ' btn-primary' : '');
-  document.getElementById('fcCreateManualPanel').classList.toggle('is-hidden', mode !== 'manual');
-  document.getElementById('fcCreateQbankPanel').classList.toggle('is-hidden', mode !== 'qbank');
-}
-
-function openFlashDeckModal(mode) {
-  document.getElementById('fcDeckCourseSel').innerHTML = COURSES.map(function (c) {
-    return '<option value="' + c.id + '">' + c.icon + ' ' + c.title + '</option>';
-  }).join('');
-  document.getElementById('fcFromQbankSel').innerHTML = getAllDecks().map(function (d) {
-    return '<option value="' + escapeHtml(d.id) + '">' + escapeHtml(d.shortTitle) + ' (' + toFaDigits(d.questions.length) + ' سؤال)</option>';
-  }).join('');
-  document.getElementById('fcDeckTitleInp').value = '';
-  document.getElementById('fcDeckBulkTa').value = '';
-  setFcCreateMode(mode || 'manual');
-  document.getElementById('flashDeckModal').classList.remove('is-hidden');
-}
-
-function setFcAddMode(mode) {
-  fcAddMode = mode;
-  document.getElementById('fcAddSingleTab').className = 'btn btn-sm' + (mode === 'single' ? ' btn-primary' : '');
-  document.getElementById('fcAddBulkTab').className = 'btn btn-sm' + (mode === 'bulk' ? ' btn-primary' : '');
-  document.getElementById('fcAddSinglePanel').classList.toggle('is-hidden', mode !== 'single');
-  document.getElementById('fcAddBulkPanel').classList.toggle('is-hidden', mode !== 'bulk');
-}
-
-function openFlashCardModal(fDeckId) {
-  var fd = getFlashDeckById(fDeckId || state.activeFlashDeckId);
-  if (!fd) return;
-  state.activeFlashDeckId = fd.id;
-  document.getElementById('flashCardModalTitle').textContent = '➕ افزودن کارت به: ' + fd.shortTitle;
-  document.getElementById('fcSingleFrontInp').value = '';
-  document.getElementById('fcSingleBackInp').value = '';
-  document.getElementById('fcSingleHintInp').value = '';
-  document.getElementById('fcBulkCardsTa').value = '';
-  setFcAddMode('single');
-  document.getElementById('flashCardModal').classList.remove('is-hidden');
-}
-
-function setGuideAddMode(m) {
-  guideAddMode = m === 'text' ? 'text' : 'html';
-  document.getElementById('guideAddHtmlPanel').classList.toggle('is-hidden', guideAddMode !== 'html');
-  document.getElementById('guideAddTextPanel').classList.toggle('is-hidden', guideAddMode !== 'text');
-  document.getElementById('guideTabHtmlBtn').className = 'btn btn-sm' + (guideAddMode === 'html' ? ' btn-primary' : '');
-  document.getElementById('guideTabTextBtn').className = 'btn btn-sm' + (guideAddMode === 'text' ? ' btn-primary' : '');
-}
-
-function openGuideModal(mode, preCourse) {
-  var selH = document.getElementById('guideImportCourseSel');
-  var selT = document.getElementById('guideTextCourseSel');
-  var optsAuto = '<option value="auto">✨ تشخیص خودکار درس</option>';
-  var optsPlain = '';
-  for (var i = 0; i < COURSES.length; i++) {
-    optsAuto += '<option value="' + COURSES[i].id + '">' + COURSES[i].icon + ' ' + escapeHtml(COURSES[i].title) + '</option>';
-    optsPlain += '<option value="' + COURSES[i].id + '">' + COURSES[i].icon + ' ' + escapeHtml(COURSES[i].title) + '</option>';
-  }
-  selH.innerHTML = optsAuto;
-  selT.innerHTML = optsPlain;
-  if (preCourse) { selH.value = preCourse; selT.value = preCourse; }
-  else { selH.value = 'auto'; selT.value = state.selectedQuizCourse || 'social_med'; }
-  document.getElementById('guideTextTitleInp').value = '';
-  document.getElementById('guideTextBodyTa').value = '';
-  setGuideAddMode(mode || 'html');
-  document.getElementById('guideImportModal').classList.remove('is-hidden');
-}
-
 function openImportModal() {
   var sel = document.getElementById('importCourseSel');
   var html = '<option value="auto">✨ تشخیص خودکار درس از نام و عنوان فایل</option>';
@@ -2205,6 +2221,8 @@ function openImportModal() {
     html += '<option value="' + COURSES[i].id + '">' + COURSES[i].icon + ' ' + COURSES[i].title + '</option>';
   }
   sel.innerHTML = html;
+  var cmpChk = document.getElementById('importCompressImgChk');
+  if (cmpChk) cmpChk.checked = false;
   document.getElementById('importHtmlModal').classList.remove('is-hidden');
 }
 
@@ -2223,4 +2241,337 @@ function openTipsModal(deckId, mode) {
   }
   document.getElementById('tipsModalList').innerHTML = html || '<div style="text-align:center;padding:16px;color:var(--text-muted);">نکته‌ای یافت نشد.</div>';
   document.getElementById('tipsModal').classList.remove('is-hidden');
+}
+
+
+/* =====================================================================
+   v7.2 STAGE 2 & 3 MODALS: EXAM BUILDER, QUESTION NOTE & FLASHCARD EXTRACTOR
+   ===================================================================== */
+function openQNoteModal(deckId, qId) {
+  var dk = getDeckById(deckId);
+  if (!dk) return;
+  activeQNoteTarget = { deckId: dk.id, qId: Number(qId) };
+  var curNote = getQuestionNote(dk.id, qId);
+  var tit = document.getElementById('qNoteModalTitle');
+  var sub = document.getElementById('qNoteModalSub');
+  var inp = document.getElementById('qNoteInp');
+  var delBtn = document.getElementById('qNoteDeleteBtn');
+  if (tit) tit.textContent = '📝 یادداشت کوتاه — سؤال ' + toFaDigits(qId);
+  if (sub) sub.textContent = dk.shortTitle || dk.title;
+  if (inp) inp.value = curNote;
+  if (delBtn) delBtn.classList.toggle('is-hidden', !curNote);
+  document.getElementById('qNoteModal').classList.remove('is-hidden');
+  pushNavHistory();
+  if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+}
+
+function openQFlashExtractModal(deckId, qId) {
+  var dk = getDeckById(deckId);
+  if (!dk) return;
+  var q = null;
+  for (var i = 0; i < dk.questions.length; i++) {
+    if (String(dk.questions[i].id) === String(qId)) { q = dk.questions[i]; break; }
+  }
+  if (!q) return;
+
+  var cid = mapLegacyTrack(dk.track);
+  var cands = extractMemorizableCardsFromQuestion(dk, q);
+  fcExtractState = {
+    deckId: dk.id,
+    qId: q.id,
+    courseId: cid,
+    chapterTitle: dk.shortTitle || dk.title || '',
+    candidates: cands
+  };
+
+  var ttl = document.getElementById('qFlashExtractTitle');
+  if (ttl) ttl.textContent = '🃏 فلش‌کارت حفظی — سؤال ' + toFaDigits(q.id);
+  renderQFlashExtractBody();
+  document.getElementById('qFlashExtractModal').classList.remove('is-hidden');
+  pushNavHistory();
+}
+
+function updateQFlashSaveBtn() {
+  var btn = document.getElementById('qfcSaveBtn');
+  if (!btn) return;
+  var cands = fcExtractState.candidates || [];
+  var picked = 0;
+  for (var i = 0; i < cands.length; i++) if (cands[i] && cands[i].checked) picked++;
+  var cTitle = getCourseInfo(fcExtractState.courseId).title;
+  btn.disabled = (picked === 0);
+  btn.textContent = picked > 0
+    ? ('🃏 ذخیره در بسته «' + cTitle + '» (' + toFaDigits(picked) + ' کارت) ✓')
+    : 'حداقل ۱ کارت انتخاب کن';
+}
+
+function renderQFlashExtractBody() {
+  var body = document.getElementById('qFlashExtractBody');
+  if (!body) return;
+  var cTitle = getCourseInfo(fcExtractState.courseId).title;
+  var cands = fcExtractState.candidates || [];
+
+  if (!cands.length) {
+    body.innerHTML =
+      '<div style="padding:18px;font-size:13px;color:var(--text-muted);">مطلب حفظی قابل استخراجی در متن این سؤال یافت نشد.</div>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-sm" data-action="close-modals">بستن</button></div>';
+    return;
+  }
+
+  var cardsHtml = cands.map(function (c, idx) {
+    return (
+      '<div class="qfc-cand-card' + (c.checked ? ' is-picked' : ' is-unchecked') + '" id="qfcCandBox-' + idx + '">' +
+        '<div class="qfc-cand-head" data-action="qfc-toggle-cand" data-cidx="' + idx + '">' +
+          '<div style="display:flex;align-items:center;gap:7px;">' +
+            '<span class="eb-chk' + (c.checked ? ' checked' : '') + '">' + (c.checked ? '✓' : '') + '</span>' +
+            '<span class="badge badge-violet">' + escapeHtml(c.badge || '⚡ نکته حفظی') + '</span>' +
+          '</div>' +
+          '<span style="font-size:11px;color:var(--text-muted);">کارت ' + toFaDigits(idx + 1) + '</span>' +
+        '</div>' +
+        '<label class="field-lbl" style="margin-top:2px;">روی کارت (پرسش)</label>' +
+        '<textarea class="qfc-ta qfc-front-ta" data-cidx="' + idx + '">' + escapeHtml(c.front) + '</textarea>' +
+        '<label class="field-lbl" style="margin-top:5px;">پشت کارت (پاسخ حفظی)</label>' +
+        '<textarea class="qfc-ta qfc-back-ta" data-cidx="' + idx + '">' + escapeHtml(c.back) + '</textarea>' +
+      '</div>'
+    );
+  }).join('');
+
+  body.innerHTML =
+    '<div style="font-size:12px;color:var(--text-muted);text-align:right;margin-bottom:6px;line-height:1.7;">' +
+      'مقصد خودکار: بسته <strong>«' + escapeHtml(cTitle) + '»</strong> • تگ منبع: <span>' + escapeHtml(fcExtractState.chapterTitle) + ' • سؤال ' + toFaDigits(fcExtractState.qId) + '</span>' +
+    '</div>' +
+    '<div class="qfc-cand-list">' + cardsHtml + '</div>' +
+    '<div class="modal-actions">' +
+      '<button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>' +
+      '<button type="button" id="qfcSaveBtn" class="btn btn-emerald btn-sm" data-action="save-extracted-flashcards"></button>' +
+    '</div>';
+
+  var frontTas = body.querySelectorAll('.qfc-front-ta');
+  for (var fi = 0; fi < frontTas.length; fi++) {
+    frontTas[fi].addEventListener('input', function (ev) {
+      var idx = Number(ev.target.getAttribute('data-cidx'));
+      if (fcExtractState.candidates[idx]) fcExtractState.candidates[idx].front = ev.target.value;
+    });
+  }
+  var backTas = body.querySelectorAll('.qfc-back-ta');
+  for (var bi = 0; bi < backTas.length; bi++) {
+    backTas[bi].addEventListener('input', function (ev) {
+      var idx = Number(ev.target.getAttribute('data-cidx'));
+      if (fcExtractState.candidates[idx]) fcExtractState.candidates[idx].back = ev.target.value;
+    });
+  }
+  updateQFlashSaveBtn();
+}
+
+function openExamBuilderModal(preCourse) {
+  var allActiveDecks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
+  if (!allActiveDecks.length) {
+    showToast('ابتدا حداقل یک فصل آزمون HTML ایمپورت کن.', 'info');
+    return;
+  }
+  var selDecks = {};
+  var expCourses = {};
+  var pc = (preCourse && preCourse !== 'all') ? mapLegacyTrack(preCourse) : '';
+  for (var i = 0; i < allActiveDecks.length; i++) {
+    var d = allActiveDecks[i];
+    var cid = mapLegacyTrack(d.track);
+    if (!pc || cid === pc) selDecks[d.id] = true;
+  }
+  if (pc) expCourses[pc] = true;
+
+  var availYrs = getAvailableExamYears(selDecks);
+  examBuilderState = {
+    selectedDecks: selDecks,
+    expandedCourses: expCourses,
+    examType: 'all',
+    yearMode: 'all',
+    yearVal: availYrs.length ? String(availYrs[0]) : '1400',
+    status: 'all',
+    order: 'grouped'
+  };
+
+  renderExamBuilderModalBody();
+  document.getElementById('examBuilderModal').classList.remove('is-hidden');
+  pushNavHistory();
+}
+
+function updateExamBuilderLiveFooter() {
+  var res = collectCustomExamEntries(examBuilderState);
+  var cnt = res.entries.length;
+  var liveEl = document.getElementById('ebLiveCountTxt');
+  var startBtn = document.getElementById('ebStartExamBtn');
+  if (liveEl) {
+    liveEl.innerHTML = cnt > 0
+      ? ('🎯 <strong>' + toFaDigits(cnt) + ' سؤال</strong> آماده آزمون (از ' + toFaDigits(res.deckCount) + ' فصل • ' + toFaDigits(res.courseIds.length) + ' درس)')
+      : '⚠️ هیچ سؤالی با این فیلترها پیدا نشد';
+  }
+  if (startBtn) {
+    startBtn.disabled = (cnt === 0);
+    startBtn.textContent = cnt > 0 ? ('🧪 شروع آزمون (' + toFaDigits(cnt) + ' سؤال)') : 'سؤالی یافت نشد';
+  }
+}
+
+function renderExamBuilderModalBody() {
+  var body = document.getElementById('examBuilderBody');
+  if (!body) return;
+
+  var byCourse = {};
+  var allDecks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
+  for (var i = 0; i < allDecks.length; i++) {
+    var cid = mapLegacyTrack(allDecks[i].track);
+    if (!byCourse[cid]) byCourse[cid] = [];
+    byCourse[cid].push(allDecks[i]);
+  }
+
+  var coursesHtml = '';
+  for (var c = 0; c < COURSES.length; c++) {
+    var cr = COURSES[c];
+    var cDecks = byCourse[cr.id];
+    if (!cDecks || !cDecks.length) continue;
+    cDecks.sort(compareDecksByChapter);
+
+    var selCnt = 0;
+    for (var di = 0; di < cDecks.length; di++) {
+      if (examBuilderState.selectedDecks[cDecks[di].id]) selCnt++;
+    }
+    var allSel = (selCnt === cDecks.length);
+    var partSel = (selCnt > 0 && !allSel);
+    var isExp = Boolean(examBuilderState.expandedCourses[cr.id]);
+
+    var chListHtml = '';
+    if (isExp) {
+      chListHtml = '<div class="eb-chapters-sub">' +
+        cDecks.map(function (dk) {
+          var picked = Boolean(examBuilderState.selectedDecks[dk.id]);
+          return (
+            '<div class="eb-ch-item' + (picked ? ' picked' : '') + '" data-action="eb-toggle-deck" data-deck="' + escapeHtml(dk.id) + '">' +
+              '<div style="display:flex;align-items:center;gap:7px;min-width:0;flex:1;">' +
+                '<span class="eb-chk' + (picked ? ' checked' : '') + '">' + (picked ? '✓' : '') + '</span>' +
+                '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(dk.shortTitle || dk.title) + '</span>' +
+              '</div>' +
+              '<span style="font-size:11px;color:var(--text-muted);flex-shrink:0;">' + toFaDigits(dk.questions.length) + '</span>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>';
+    }
+
+    coursesHtml +=
+      '<div class="eb-course-box' + (selCnt > 0 ? ' has-sel' : '') + '">' +
+        '<div class="eb-course-row">' +
+          '<button type="button" class="eb-course-toggle" data-action="eb-toggle-course" data-course="' + cr.id + '">' +
+            '<span class="eb-chk' + (allSel ? ' checked' : (partSel ? ' partial' : '')) + '">' + (allSel ? '✓' : (partSel ? '−' : '')) + '</span>' +
+            '<span>' + escapeHtml(cr.title) + '</span>' +
+            '<span style="font-size:11px;color:var(--text-muted);font-weight:700;">(' + toFaDigits(selCnt) + '/' + toFaDigits(cDecks.length) + ' فصل)</span>' +
+          '</button>' +
+          '<button type="button" class="btn btn-xs" style="min-height:32px;padding:3px 9px;" data-action="eb-toggle-course-expand" data-course="' + cr.id + '">' + (isExp ? '▲ فصل‌ها' : '▾ فصل‌ها') + '</button>' +
+        '</div>' +
+        chListHtml +
+      '</div>';
+  }
+
+  var availYrs = getAvailableExamYears(examBuilderState.selectedDecks);
+  if (!availYrs.length) availYrs = getAvailableExamYears(null);
+  var normCurYr = normalizeJalaliYear(examBuilderState.yearVal);
+  if ((examBuilderState.yearMode === 'exact' || examBuilderState.yearMode === 'from') && !normCurYr && availYrs.length) {
+    examBuilderState.yearVal = String(availYrs[0]);
+    normCurYr = availYrs[0];
+  }
+
+  var yearControlsHtml = '';
+  if (examBuilderState.yearMode === 'exact' || examBuilderState.yearMode === 'from') {
+    var yrOpts = availYrs.map(function (y) {
+      return '<option value="' + y + '"' + (normCurYr === y ? ' selected' : '') + '>' + toFaDigits(y) + '</option>';
+    }).join('');
+    yearControlsHtml =
+      '<div class="eb-year-row">' +
+        '<select id="ebYearSel" class="field-sel">' +
+          (yrOpts || '<option value="1400">۱۴۰۰</option>') +
+        '</select>' +
+        '<input id="ebYearInp" type="text" class="field-inp" dir="ltr" placeholder="مثلاً ۹۸ یا ۱۴۰۲" value="' + escapeHtml(examBuilderState.yearVal || '') + '" />' +
+      '</div>' +
+      '<div style="font-size:11px;color:var(--text-muted);text-align:right;margin-top:4px;">سال دو رقمی مثل «۹۸» یا «۰۲» خودکار به ۱۳۹۸ و ۱۴۰۲ تبدیل می‌شود.</div>';
+  }
+
+  var et = examBuilderState.examType;
+  var ym = examBuilderState.yearMode;
+  var st = examBuilderState.status;
+  var ord = examBuilderState.order;
+  var liveRes = collectCustomExamEntries(examBuilderState);
+  var cnt = liveRes.entries.length;
+
+  body.innerHTML =
+    '<div class="eb-sec-lbl">' +
+      '<span>۱) انتخاب درس و فصل‌ها</span>' +
+      '<span style="display:flex;gap:5px;">' +
+        '<button type="button" class="btn btn-xs" style="min-height:30px;padding:2px 8px;" data-action="eb-select-all">همه</button>' +
+        '<button type="button" class="btn btn-xs" style="min-height:30px;padding:2px 8px;" data-action="eb-select-none">هیچکدام</button>' +
+      '</span>' +
+    '</div>' +
+    '<div class="eb-course-list">' + coursesHtml + '</div>' +
+
+    '<div class="eb-sec-lbl"><span>۲) نوع آزمون (از روی فیلد exam)</span></div>' +
+    '<div class="eq-grid-3">' +
+      '<button type="button" class="btn btn-xs ' + (et === 'all' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-exam-type" data-val="all">همه</button>' +
+      '<button type="button" class="btn btn-xs ' + (et === 'preintern' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-exam-type" data-val="preintern">پرانترنی</button>' +
+      '<button type="button" class="btn btn-xs ' + (et === 'residency' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-exam-type" data-val="residency">رزیدنتی</button>' +
+    '</div>' +
+
+    '<div class="eb-sec-lbl"><span>۳) فیلتر سال</span></div>' +
+    '<div class="eq-grid-3">' +
+      '<button type="button" class="btn btn-xs ' + (ym === 'all' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-year-mode" data-val="all">همه سال‌ها</button>' +
+      '<button type="button" class="btn btn-xs ' + (ym === 'exact' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-year-mode" data-val="exact">سال خاص</button>' +
+      '<button type="button" class="btn btn-xs ' + (ym === 'from' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-year-mode" data-val="from">از X به بعد</button>' +
+    '</div>' +
+    yearControlsHtml +
+
+    '<div class="eb-sec-lbl"><span>۴) وضعیت سؤالات</span></div>' +
+    '<div class="eq-grid-2">' +
+      '<button type="button" class="btn btn-xs ' + (st === 'all' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-status" data-val="all">همه</button>' +
+      '<button type="button" class="btn btn-xs ' + (st === 'hy' ? 'btn-amber' : 'btn-neutral') + '" data-action="eb-set-status" data-val="hy">⚡ شب امتحان</button>' +
+      '<button type="button" class="btn btn-xs ' + (st === 'unanswered' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-status" data-val="unanswered">بی‌پاسخ</button>' +
+      '<button type="button" class="btn btn-xs ' + (st === 'wrong_leech' ? 'btn-danger' : 'btn-neutral') + '" data-action="eb-set-status" data-val="wrong_leech">غلط و تله</button>' +
+    '</div>' +
+
+    '<div class="eb-sec-lbl"><span>۵) ترتیب نمایش</span></div>' +
+    '<div class="eq-grid-2">' +
+      '<button type="button" class="btn btn-xs ' + (ord === 'grouped' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-order" data-val="grouped">📚 هم‌گروه درس و فصل</button>' +
+      '<button type="button" class="btn btn-xs ' + (ord === 'random' ? 'btn-primary' : 'btn-neutral') + '" data-action="eb-set-order" data-val="random">🔀 تصادفی</button>' +
+    '</div>' +
+
+    '<div class="eb-live-box">' +
+      '<div id="ebLiveCountTxt" style="font-size:13px;color:var(--text-strong);">' +
+        (cnt > 0
+          ? ('🎯 <strong>' + toFaDigits(cnt) + ' سؤال</strong> آماده آزمون (از ' + toFaDigits(liveRes.deckCount) + ' فصل • ' + toFaDigits(liveRes.courseIds.length) + ' درس)')
+          : '⚠️ هیچ سؤالی با این فیلترها پیدا نشد') +
+      '</div>' +
+    '</div>' +
+
+    '<div class="modal-actions">' +
+      '<button type="button" class="btn btn-sm" data-action="close-modals">انصراف</button>' +
+      '<button type="button" id="ebStartExamBtn" class="btn btn-emerald btn-sm" data-action="eb-start-exam"' + (cnt === 0 ? ' disabled' : '') + '>' +
+        (cnt > 0 ? ('🧪 شروع آزمون (' + toFaDigits(cnt) + ' سؤال)') : 'سؤالی یافت نشد') +
+      '</button>' +
+    '</div>';
+
+  var ySel = document.getElementById('ebYearSel');
+  var yInp = document.getElementById('ebYearInp');
+  if (ySel) {
+    ySel.addEventListener('change', function () {
+      examBuilderState.yearVal = ySel.value;
+      if (yInp) yInp.value = ySel.value;
+      updateExamBuilderLiveFooter();
+    });
+  }
+  if (yInp) {
+    yInp.addEventListener('input', function () {
+      examBuilderState.yearVal = yInp.value;
+      var norm = normalizeJalaliYear(yInp.value);
+      if (ySel && norm) {
+        for (var oi = 0; oi < ySel.options.length; oi++) {
+          if (ySel.options[oi].value === String(norm)) { ySel.value = String(norm); break; }
+        }
+      }
+      updateExamBuilderLiveFooter();
+    });
+  }
 }

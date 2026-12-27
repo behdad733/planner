@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
+   Behdad Planner v7.2.0 — Core Engine, Jalali Calendar, State & Storage (js/core.js)
    تاریخ شمسی، مدیریت state، ذخیره localStorage/IndexedDB، تایمر تمرکز و ابزارهای پایه
    ===================================================================== */
 'use strict';
@@ -210,6 +210,17 @@ function mapLegacyTrack(t, hintText) {
   return 'urology';
 }
 
+function pruneEmptyDayPlans(dpObj) {
+  var out = {};
+  if (!dpObj || typeof dpObj !== 'object') return out;
+  var keys = Object.keys(dpObj);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (Array.isArray(dpObj[k]) && dpObj[k].length > 0) out[k] = dpObj[k];
+  }
+  return out;
+}
+
 function createDefaultState() {
   var chapters = [];
   for (var i = 0; i < BUILTIN_DECKS.length; i++) {
@@ -257,6 +268,9 @@ function createDefaultState() {
     wrongCountByDeck: {},     // deckId -> { qId: cumulativeWrongCount }
     everAnsweredByDeck: {},   // deckId -> { qId: true } persistent unique coverage
     deckPendingReset: {},     // deckId -> true when auto-completed and ready to reset on next review
+    qNotesByDeck: {},         // deckId -> { qId: { t, ts } } personal one-line notes
+    customExamHistory: [],    // last 20 custom exam results (synced in Gist)
+    autoReviewCourseClearedAt: {}, // courseId -> ts when cleared per-course
     dailyCountsJ: {},         // '1405-09-01' -> number of questions answered that day
     studyMinutesByDayJ: {},   // '1405-09-01' -> total minutes studied that day
     studyMinutesByDevDayJ: {}, // '1405-09-01' -> { devId: { m, ts } }
@@ -288,6 +302,7 @@ function createDefaultState() {
     lastWrongByFlashDeck: {}, // fDeckId -> [cardId, ...]
     flashPendingReset: {},    // fDeckId -> true
     flashSR: {},              // fDeckId -> { fDeckId, acc, intervalIdx, nextReviewJ, lastTestedJ, attempts, wrongCardIds:[] }
+    flashCardSR: {},          // fDeckId -> { cardId: { intervalIdx, nextJ, lastJ, wrongCount, updatedAt } }
     activeDeckId: BUILTIN_DECKS.length ? BUILTIN_DECKS[0].id : '',
     quizFilter: 'all',
     quizCourseFilter: 'all',
@@ -313,7 +328,7 @@ function createDefaultState() {
     weeklyBasketMode: 'all',
     dailyStatsByDayJ: {},
     progressUpdatedAt: 0,
-    ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '' }
+    ui: { examsOpen: false, physOpen: false, srMapOpen: false, ctxSubOpen: '', nextPartMode: 'new', reviewCourseFilter: 'all' }
   };
 }
 
@@ -454,6 +469,9 @@ function migrateFromRaw(s) {
     })(),
     everAnsweredByDeck: ever,
     deckPendingReset: (s.deckPendingReset && typeof s.deckPendingReset === 'object') ? s.deckPendingReset : {},
+    qNotesByDeck: (s.qNotesByDeck && typeof s.qNotesByDeck === 'object') ? s.qNotesByDeck : {},
+    customExamHistory: Array.isArray(s.customExamHistory) ? s.customExamHistory.slice(0, 20) : [],
+    autoReviewCourseClearedAt: (s.autoReviewCourseClearedAt && typeof s.autoReviewCourseClearedAt === 'object') ? s.autoReviewCourseClearedAt : {},
     dailyCountsJ: (s.dailyCountsJ && typeof s.dailyCountsJ === 'object') ? s.dailyCountsJ : {},
     studyMinutesByDayJ: (s.studyMinutesByDayJ && typeof s.studyMinutesByDayJ === 'object') ? s.studyMinutesByDayJ : {},
     studyMinutesByDevDayJ: (s.studyMinutesByDevDayJ && typeof s.studyMinutesByDevDayJ === 'object') ? s.studyMinutesByDevDayJ : {},
@@ -466,12 +484,12 @@ function migrateFromRaw(s) {
     reportPeriod: (s.reportPeriod === 'daily' || s.reportPeriod === 'monthly') ? s.reportPeriod : 'weekly',
     subcatSR: (s.subcatSR && typeof s.subcatSR === 'object') ? s.subcatSR : {},
     chapters: chapters,
-    dayPlans: (s.dayPlans && typeof s.dayPlans === 'object') ? s.dayPlans : {},
+    dayPlans: pruneEmptyDayPlans(s.dayPlans),
     workouts: Array.isArray(s.workouts) ? s.workouts : [],
     workoutSkips: Array.isArray(s.workoutSkips) ? s.workoutSkips : [],
     roundHistory: rh,
     exams: (Array.isArray(s.exams) && s.exams.length) ? s.exams : def.exams,
-    quizMode: (s.quizMode === 'flashcard' || s.quizMode === 'guide') ? s.quizMode : 'qbank',
+    quizMode: (s.quizMode === 'flashcard') ? 'flashcard' : 'qbank',
     quizView: (s.quizView === 'courses' || s.quizView === 'chapters' || s.quizView === 'active') ? s.quizView : 'home',
     selectedQuizCourse: s.selectedQuizCourse || 'urology',
     flashDecks: Array.isArray(s.flashDecks) ? s.flashDecks : [],
@@ -485,6 +503,7 @@ function migrateFromRaw(s) {
     lastWrongByFlashDeck: (s.lastWrongByFlashDeck && typeof s.lastWrongByFlashDeck === 'object') ? s.lastWrongByFlashDeck : {},
     flashPendingReset: (s.flashPendingReset && typeof s.flashPendingReset === 'object') ? s.flashPendingReset : {},
     flashSR: (s.flashSR && typeof s.flashSR === 'object') ? s.flashSR : {},
+    flashCardSR: (s.flashCardSR && typeof s.flashCardSR === 'object') ? s.flashCardSR : {},
     activeDeckId: s.activeDeckId || def.activeDeckId,
     quizFilter: s.quizFilter || 'all',
     quizCourseFilter: s.quizCourseFilter || 'all',
@@ -516,7 +535,7 @@ function migrateFromRaw(s) {
     dailyStatsByDayJ: (s.dailyStatsByDayJ && typeof s.dailyStatsByDayJ === 'object') ? s.dailyStatsByDayJ : {},
     progressUpdatedAt: Number(s.progressUpdatedAt) || 0,
     lastBackupJ: s.lastBackupJ || '',
-    ui: (s.ui && typeof s.ui === 'object') ? { examsOpen: Boolean(s.ui.examsOpen), physOpen: false, srMapOpen: Boolean(s.ui.srMapOpen), ctxSubOpen: '' } : def.ui
+    ui: (s.ui && typeof s.ui === 'object') ? { examsOpen: Boolean(s.ui.examsOpen), physOpen: false, srMapOpen: Boolean(s.ui.srMapOpen), ctxSubOpen: '', nextPartMode: (s.ui.nextPartMode === 'review') ? 'review' : 'new', reviewCourseFilter: (typeof s.ui.reviewCourseFilter === 'string' && s.ui.reviewCourseFilter) ? s.ui.reviewCourseFilter : 'all' } : def.ui
   };
 }
 
@@ -660,9 +679,27 @@ var pickerMode = 'quiz';
 
 var pendingImportCourse = 'auto';
 
-var fcCreateMode = 'manual';
+var pendingImportCompress = false;
 
-var fcAddMode = 'single';
+var activeQNoteTarget = { deckId: '', qId: 0 };
+
+var examBuilderState = {
+  selectedDecks: {},
+  expandedCourses: {},
+  examType: 'all',
+  yearMode: 'all',
+  yearVal: '',
+  status: 'all',
+  order: 'grouped'
+};
+
+var fcExtractState = {
+  deckId: '',
+  qId: 0,
+  courseId: '',
+  chapterTitle: '',
+  candidates: []
+};
 
 var flashFlippedMap = {};
 
@@ -692,7 +729,11 @@ var v6Ui = {
   pinnedFilterQIds: {},
   pinnedFcIds: {},
   singleQIdx: 0,
-  openReportCourses: {}
+  singleFcIdx: 0,
+  fcBulkMode: false,
+  fcBulkSelected: {},
+  openReportCourses: {},
+  examHistoryOpen: false
 };
 
 function updateFocusProgressBar(pct) {
@@ -808,7 +849,7 @@ function tickAutoStudyNow(forceSavePartial) {
   var now = Date.now();
   var deltaSec = Math.floor((now - autoStudy.lastTick) / 1000);
   autoStudy.lastTick = now;
-  var idleMsLimit = (state.quizMode === 'guide') ? 360000 : 180000;
+  var idleMsLimit = 180000;
   var idleExceeded = (now - autoStudy.lastAct) > idleMsLimit || deltaSec > (idleMsLimit / 1000);
   if (idleExceeded) {
     var prevSessMins = Math.floor(autoStudy.currentSessionSec / 60);
@@ -926,12 +967,38 @@ function isItemArchived(itemId, courseId) {
   return Boolean(itemId && state.archivedItems && state.archivedItems[itemId]);
 }
 
+function removeArchivedFromWeeklyBasket(courseId, itemId) {
+  if (!Array.isArray(state.weeklyBasket) || !state.weeklyBasket.length) return 0;
+  var cid = courseId ? mapLegacyTrack(courseId) : '';
+  var removed = 0;
+  state.weeklyBasket = state.weeklyBasket.filter(function (b) {
+    if (!b) return false;
+    var matchItem = Boolean(itemId && b.refId === itemId);
+    var matchCourse = false;
+    if (cid) {
+      if (b.course && mapLegacyTrack(b.course) === cid) matchCourse = true;
+      else if (b.kind === 'deck' && typeof getDeckById === 'function') {
+        var dk = getDeckById(b.refId);
+        if (dk && mapLegacyTrack(dk.track) === cid) matchCourse = true;
+      }
+    }
+    if (matchItem || matchCourse) {
+      if (typeof markDeletedId === 'function' && b.id) markDeletedId(b.id);
+      removed++;
+      return false;
+    }
+    return true;
+  });
+  return removed;
+}
+
 function toggleCourseArchive(courseId) {
   var cid = mapLegacyTrack(courseId);
   if (!Array.isArray(state.archivedCourses)) state.archivedCourses = [];
   var idx = state.archivedCourses.indexOf(cid);
   if (idx === -1) {
     state.archivedCourses.push(cid);
+    removeArchivedFromWeeklyBasket(cid, null);
     return true; // now archived
   } else {
     state.archivedCourses.splice(idx, 1);
@@ -947,6 +1014,7 @@ function toggleItemArchive(itemId) {
     return false;
   }
   state.archivedItems[itemId] = true;
+  removeArchivedFromWeeklyBasket(null, itemId);
   return true;
 }
 

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — QBank, Flashcards, Study Guides & Importer (js/study.js)
+   Behdad Planner v7.2.0 — QBank, Flashcards, Study Guides & Importer (js/study.js)
    موتور آزمون کیوبی، فلش‌کارت، جزوه HTML، مرور هوشمند، هایلایت کتاب و جمینای
    ===================================================================== */
 'use strict';
@@ -173,76 +173,121 @@ function getAllDecks() {
 
 function getAllFlashDecks() { return Array.isArray(state.flashDecks) ? state.flashDecks : []; }
 
-function getAllGuides() { return BUILTIN_GUIDES.concat(Array.isArray(state.studyGuides) ? state.studyGuides : []); }
+function hardDeleteQBankDecks(deckIds) {
+  var ids = Array.isArray(deckIds) ? deckIds.filter(Boolean) : [];
+  if (!ids.length) return 0;
+  var delMap = {};
+  for (var i = 0; i < ids.length; i++) delMap[ids[i]] = true;
 
-function getGuideById(id) {
-  var all = getAllGuides();
-  for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
-  return null;
-}
+  state.customDecks = (state.customDecks || []).filter(function (x) { return !x || !delMap[x.id]; });
+  state.chapters = (state.chapters || []).filter(function (ch) { return !ch || !ch.deckId || !delMap[ch.deckId]; });
 
-var guideAddMode = 'html';
+  for (var j = 0; j < ids.length; j++) {
+    var dkId = ids[j];
+    if (state.answersByDeck) delete state.answersByDeck[dkId];
+    if (state.answersMetaByDeck) delete state.answersMetaByDeck[dkId];
+    if (state.starredByDeck) delete state.starredByDeck[dkId];
+    if (state.lastWrongByDeck) delete state.lastWrongByDeck[dkId];
+    if (state.wrongCountByDeck) delete state.wrongCountByDeck[dkId];
+    if (state.everAnsweredByDeck) delete state.everAnsweredByDeck[dkId];
+    if (state.deckPendingReset) delete state.deckPendingReset[dkId];
+    if (state.qNotesByDeck) delete state.qNotesByDeck[dkId];
+    if (state.archivedItems) delete state.archivedItems[dkId];
+    if (state.remoteChapterProgress) delete state.remoteChapterProgress['ch_' + dkId];
+  }
 
-function wrapPlainTextAsGuideHtml(title, bodyText) {
-  var safeT = escapeHtml(title);
-  var lines = String(bodyText || '').split(/\r?\n/).map(function (ln) {
-    var t = ln.trim();
-    if (!t) return '<br/>';
-    if (t.indexOf('# ') === 0) return '<h2>' + escapeHtml(t.slice(2)) + '</h2>';
-    if (t.indexOf('## ') === 0) return '<h3>' + escapeHtml(t.slice(3)) + '</h3>';
-    if (t.indexOf('- ') === 0 || t.indexOf('* ') === 0) return '<li>' + escapeHtml(t.slice(2)) + '</li>';
-    return '<p>' + escapeHtml(t) + '</p>';
-  }).join('\n');
-  return '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-    '<title>' + safeT + '</title><style>body{font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;background:#f8f6f0;color:#1c1917;line-height:1.85;padding:18px;max-width:820px;margin:0 auto;}' +
-    '.box{background:#fff;border:1px solid #d6d0c4;border-radius:14px;padding:20px;}h1{color:#1e1b4b;font-size:20px;border-bottom:3px solid #4f46e5;padding-bottom:8px;margin-top:0;}' +
-    'h2{color:#312e81;font-size:17px;margin-top:18px;}h3{color:#0f766e;font-size:15px;}p,li{font-size:14.5px;}</style></head><body><div class="box"><h1>' + safeT + '</h1>' + lines + '</div></body></html>';
-}
-
-function importHtmlGuideFile(filename, htmlText, selectedCourse) {
-  if (!htmlText || htmlText.length < 30) return { ok: false, error: 'فایل خالی یا نامعتبر است.' };
-  var titleMatch = htmlText.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  var title = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : filename.replace(/\.(html|htm)$/i, '');
-  if (!title) title = filename;
-  var courseId = (selectedCourse && selectedCourse !== 'auto') ? selectedCourse : detectCourseFromText(filename + ' ' + title + ' ' + htmlText.slice(0, 3000));
-  var cInf = getCourseInfo(courseId);
-  var newId = 'guide_h_' + hashContentStr(title.replace(/\s+/g, ' ').trim().toLowerCase() + '|' + htmlText.length + '|' + htmlText.slice(0, 240));
-  var newGuide = {
-    id: newId,
-    title: title,
-    shortTitle: title.length > 48 ? (title.slice(0, 48) + '…') : title,
-    course: courseId,
-    scheduledJ: getTodayJStr(),
-    builtin: false,
-    html: htmlText
-  };
-  if (!Array.isArray(state.studyGuides)) state.studyGuides = [];
-  var gExistIdx = -1;
-  for (var gei = 0; gei < state.studyGuides.length; gei++) if (state.studyGuides[gei].id === newId) { gExistIdx = gei; break; }
-  if (gExistIdx !== -1) state.studyGuides[gExistIdx] = newGuide;
-  else state.studyGuides.push(newGuide);
-  var gChExists = false;
-  for (var gci = 0; gci < state.chapters.length; gci++) if (state.chapters[gci].guideId === newId) { gChExists = true; break; }
-  if (!gChExists) {
-    state.chapters.push({
-      id: 'ch_' + newId,
-      deckId: null,
-      flashDeckId: null,
-      guideId: newId,
-      title: newGuide.shortTitle,
-      course: courseId,
-      scheduledJ: getTodayJStr(),
-      desc: '📖 جزوه آموزشی HTML',
-      done: Boolean(state.guideReadMap && state.guideReadMap[newId]),
-      doneDateJ: null,
-      note: '',
-      custom: true
+  if (state.subcatSR && typeof state.subcatSR === 'object') {
+    Object.keys(state.subcatSR).forEach(function (sk) {
+      var entry = state.subcatSR[sk];
+      if ((entry && delMap[entry.deckId]) || ids.some(function (id) { return sk.indexOf(id + '::') === 0; })) {
+        delete state.subcatSR[sk];
+      }
     });
   }
-  state.activeGuideId = newId;
-  state.selectedQuizCourse = courseId;
-  saveState(true);
-  return { ok: true, guide: newGuide, courseTitle: cInf.title };
+
+  if (state.autoReviewQueue && typeof state.autoReviewQueue === 'object') {
+    Object.keys(state.autoReviewQueue).forEach(function (qk) {
+      var it = state.autoReviewQueue[qk];
+      if ((it && it.kind === 'q' && delMap[it.deckId]) || ids.some(function (id) { return qk.indexOf('q::' + id + '::') === 0; })) {
+        delete state.autoReviewQueue[qk];
+      }
+    });
+  }
+
+  if (Array.isArray(state.weeklyBasket)) {
+    state.weeklyBasket = state.weeklyBasket.filter(function (b) {
+      if (b && b.kind === 'deck' && delMap[b.refId]) {
+        if (typeof markDeletedId === 'function' && b.id) markDeletedId(b.id);
+        return false;
+      }
+      return true;
+    });
+  }
+
+  if (state.dayPlans && typeof state.dayPlans === 'object') {
+    Object.keys(state.dayPlans).forEach(function (dt) {
+      var arr = state.dayPlans[dt];
+      if (!Array.isArray(arr)) { delete state.dayPlans[dt]; return; }
+      var kept = arr.filter(function (pl) {
+        if (pl && pl.deckId && delMap[pl.deckId]) {
+          if (typeof markDeletedId === 'function' && pl.id) markDeletedId(pl.id);
+          return false;
+        }
+        return true;
+      });
+      if (kept.length > 0) state.dayPlans[dt] = kept;
+      else delete state.dayPlans[dt];
+    });
+  }
+
+  if (state.activeBite) {
+    var biteAffected = delMap[state.activeBite.deckId] ||
+      (Array.isArray(state.activeBite.items) && state.activeBite.items.some(function (it) { return it && delMap[it.deckId]; }));
+    if (biteAffected) {
+      state.activeBite = null;
+      state.quizFilter = 'all';
+    }
+  }
+
+  if (delMap[state.activeDeckId]) {
+    var remDecks = getAllDecks();
+    state.activeDeckId = remDecks.length ? remDecks[0].id : '';
+    state.quizFilter = 'all';
+  }
+
+  return ids.length;
+}
+
+function bulkArchiveQBankDecks(deckIds) {
+  var ids = Array.isArray(deckIds) ? deckIds.filter(Boolean) : [];
+  if (!ids.length) return 0;
+  if (!state.archivedItems || typeof state.archivedItems !== 'object') state.archivedItems = {};
+  var count = 0;
+  for (var i = 0; i < ids.length; i++) {
+    var dkId = ids[i];
+    state.archivedItems[dkId] = true;
+    removeArchivedFromWeeklyBasket(null, dkId);
+    count++;
+  }
+  return count;
+}
+
+function getQuestionNote(deckId, qId) {
+  if (!deckId || qId === undefined || qId === null) return '';
+  var dkNotes = state.qNotesByDeck && state.qNotesByDeck[deckId];
+  if (!dkNotes) return '';
+  var raw = dkNotes[qId];
+  if (raw === undefined || raw === null) return '';
+  var txt = (typeof raw === 'object') ? String(raw.t || '') : String(raw);
+  return txt.trim();
+}
+
+function setQuestionNote(deckId, qId, text) {
+  if (!deckId || qId === undefined || qId === null) return;
+  if (!state.qNotesByDeck || typeof state.qNotesByDeck !== 'object') state.qNotesByDeck = {};
+  if (!state.qNotesByDeck[deckId] || typeof state.qNotesByDeck[deckId] !== 'object') state.qNotesByDeck[deckId] = {};
+  var clean = String(text || '').replace(/[\r\n]+/g, ' ').trim();
+  state.qNotesByDeck[deckId][qId] = { t: clean, ts: getMonotonicSyncTs() };
 }
 
 function getFlashDeckById(id) {
@@ -395,22 +440,377 @@ function getAllFlashReviewRows() {
   return rows;
 }
 
-function parseBulkFlashcardsText(rawText, startId) {
-  var lines = String(rawText || '').split(/\r?\n/);
-  var cards = [], nextId = startId || 1;
-  for (var i = 0; i < lines.length; i++) {
-    var ln = lines[i].trim();
-    if (!ln) continue;
-    var sep = ln.indexOf('|') !== -1 ? '|' : (ln.indexOf('\t') !== -1 ? '\t' : (ln.indexOf('::') !== -1 ? '::' : ''));
-    if (!sep) continue;
-    var parts = ln.split(sep);
-    var front = (parts[0] || '').trim();
-    var back = parts.slice(1).join(sep).trim();
-    if (front && back) {
-      cards.push({ id: nextId++, front: front, back: back, hint: '' });
+var FLASH_CARD_SR_INTERVALS = [1, 3, 7, 14, 30];
+
+var FC_LAYOUT_KEY = 'behdad_fc_layout_v1';
+
+function getFlashLayoutPref() {
+  try {
+    var v = window.localStorage.getItem(FC_LAYOUT_KEY);
+    if (v === 'single' || v === 'list') return v;
+  } catch (e) {}
+  return 'single';
+}
+
+function toggleFlashLayoutPref() {
+  var next = getFlashLayoutPref() === 'single' ? 'list' : 'single';
+  try { window.localStorage.setItem(FC_LAYOUT_KEY, next); } catch (e) {}
+  return next;
+}
+
+function getFlashCardSR(fDeckId, cardId) {
+  if (!fDeckId || cardId === undefined || cardId === null) return null;
+  var sub = state.flashCardSR && state.flashCardSR[fDeckId];
+  return (sub && sub[cardId]) ? sub[cardId] : null;
+}
+
+function isFlashCardDue(fDeckId, cardId) {
+  var sr = getFlashCardSR(fDeckId, cardId);
+  if (!sr) return true;
+  if (!sr.nextJ) return true;
+  return diffDaysJ(getTodayJStr(), sr.nextJ) <= 0;
+}
+
+function computeFlashDeckDueStats(fDeck) {
+  var dueNow = 0, unseen = 0, scheduledFuture = 0;
+  var cards = (fDeck && Array.isArray(fDeck.cards)) ? fDeck.cards : [];
+  var today = getTodayJStr();
+  for (var i = 0; i < cards.length; i++) {
+    var sr = getFlashCardSR(fDeck.id, cards[i].id);
+    if (!sr) unseen++;
+    else if (!sr.nextJ || diffDaysJ(today, sr.nextJ) <= 0) dueNow++;
+    else scheduledFuture++;
+  }
+  return { total: cards.length, dueNow: dueNow, unseen: unseen, readyCount: dueNow + unseen, scheduledFuture: scheduledFuture };
+}
+
+function recordFlashCardSROutcome(fDeckId, cardId, grade) {
+  if (!state.flashCardSR || typeof state.flashCardSR !== 'object') state.flashCardSR = {};
+  if (!state.flashCardSR[fDeckId] || typeof state.flashCardSR[fDeckId] !== 'object') state.flashCardSR[fDeckId] = {};
+  var prev = state.flashCardSR[fDeckId][cardId] || { intervalIdx: -1, wrongCount: 0 };
+  var today = getTodayJStr();
+  var nextIdx = 0, nextDays = 1, wrongCnt = Number(prev.wrongCount) || 0;
+  if (grade === 'known') {
+    nextIdx = Math.min(FLASH_CARD_SR_INTERVALS.length - 1, (typeof prev.intervalIdx === 'number' ? prev.intervalIdx : -1) + 1);
+    nextDays = FLASH_CARD_SR_INTERVALS[nextIdx];
+  } else {
+    nextIdx = 0;
+    nextDays = 1;
+    wrongCnt++;
+  }
+  state.flashCardSR[fDeckId][cardId] = {
+    intervalIdx: nextIdx,
+    nextJ: addDaysJ(today, nextDays),
+    lastJ: today,
+    wrongCount: wrongCnt,
+    updatedAt: getMonotonicSyncTs()
+  };
+  return { nextDays: nextDays, nextJ: addDaysJ(today, nextDays) };
+}
+
+function deleteFlashCardsByIds(fDeckId, cardIds) {
+  var fd = getFlashDeckById(fDeckId);
+  if (!fd || !Array.isArray(cardIds) || !cardIds.length) return 0;
+  var idMap = {};
+  for (var i = 0; i < cardIds.length; i++) idMap[String(cardIds[i])] = true;
+  var removed = 0;
+  var ts = getMonotonicSyncTs();
+  var kept = [];
+  for (var j = 0; j < fd.cards.length; j++) {
+    var cd = fd.cards[j];
+    if (cd && idMap[String(cd.id)]) {
+      if (cd.uid) markDeletedId(cd.uid);
+      markDeletedId(fDeckId + '::' + String(cd.id));
+      if (state.flashAnswersByDeck && state.flashAnswersByDeck[fDeckId]) delete state.flashAnswersByDeck[fDeckId][cd.id];
+      recordFlashAnswerMeta(fDeckId, cd.id, null);
+      if (state.flashCardSR && state.flashCardSR[fDeckId]) delete state.flashCardSR[fDeckId][cd.id];
+      delete flashFlippedMap[fDeckId + '::' + cd.id];
+      removed++;
+    } else {
+      kept.push(cd);
     }
   }
-  return cards;
+  fd.cards = kept;
+  fd.updatedAt = ts;
+  if (Array.isArray(state.flashStarredByDeck[fDeckId])) {
+    state.flashStarredByDeck[fDeckId] = state.flashStarredByDeck[fDeckId].filter(function (x) { return !idMap[String(x)]; });
+  }
+  if (Array.isArray(state.lastWrongByFlashDeck[fDeckId])) {
+    state.lastWrongByFlashDeck[fDeckId] = state.lastWrongByFlashDeck[fDeckId].filter(function (x) { return !idMap[String(x)]; });
+  }
+  for (var ci = 0; ci < (state.chapters || []).length; ci++) {
+    if (state.chapters[ci] && state.chapters[ci].flashDeckId === fDeckId) {
+      state.chapters[ci].desc = toFaDigits(fd.cards.length) + ' کارت';
+    }
+  }
+  return removed;
+}
+
+function countQuestionFlashcards(deckId, qId) {
+  var allF = getAllFlashDecks(), cnt = 0;
+  for (var i = 0; i < allF.length; i++) {
+    var cards = allF[i].cards || [];
+    for (var j = 0; j < cards.length; j++) {
+      if (cards[j] && cards[j].sourceDeckId === deckId && String(cards[j].sourceQId) === String(qId)) cnt++;
+    }
+  }
+  return cnt;
+}
+
+function extractMemorizableCardsFromQuestion(deck, q) {
+  if (!deck || !q) return [];
+  var catTitle = getCategoryPersianTitle(deck, q.category);
+  var topicShort = (catTitle && catTitle !== 'مرور فصل') ? catTitle : (deck.shortTitle || deck.title || 'این مبحث');
+  var correctOpt = (Array.isArray(q.options) && q.options[q.correct]) ? q.options[q.correct] : null;
+  var correctOptTxt = correctOpt ? stripExplicitHighlightMarkers(correctOpt.text || '').trim() : '';
+
+  function cleanText(s) {
+    return stripExplicitHighlightMarkers(String(s || '')).replace(/\s+/g, ' ').trim();
+  }
+  function splitClauses(raw) {
+    if (!raw) return [];
+    var parts = String(raw).split(/(?:\r?\n|[•▪●]|(?<=[.!؟])\s+|\s+\|\s+)/);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var t = parts[i].trim();
+      if (t.length >= 10) out.push(t);
+    }
+    return out;
+  }
+
+  var tipRaw = String(q.tip || '');
+  var summaryRaw = String(q.summary || '');
+  var optClauses = [];
+  if (Array.isArray(q.options)) {
+    for (var oi = 0; oi < q.options.length; oi++) {
+      var o = q.options[oi];
+      if (!o) continue;
+      if (o.analysis) {
+        var oParts = splitClauses(o.analysis);
+        for (var op = 0; op < oParts.length; op++) {
+          optClauses.push({ raw: oParts[op], isCorrectOpt: (oi === q.correct), optText: cleanText(o.text) });
+        }
+      }
+    }
+  }
+
+  var rawChunks = [];
+  splitClauses(tipRaw).forEach(function (r) { rawChunks.push({ raw: r, src: 'tip', priority: 3 }); });
+  splitClauses(summaryRaw).forEach(function (r) { rawChunks.push({ raw: r, src: 'summary', priority: 2 }); });
+  optClauses.forEach(function (oc) { rawChunks.push({ raw: oc.raw, src: 'option', priority: oc.isCorrectOpt ? 2 : 1, optText: oc.optText }); });
+
+  var candidates = [];
+  var seenNorm = {};
+
+  function normKey(s) {
+    return toEnDigits(cleanText(s)).toLowerCase().replace(/[\s،,.:;!?؟\-–—()\[\]«»"'⚡🧠💊🔢📋]+/g, '').slice(0, 60);
+  }
+
+  function pushCand(badge, front, back, score) {
+    var cf = cleanText(front);
+    var cb = cleanText(back);
+    if (!cf || !cb || cb.length < 4) return;
+    var nk = normKey(cb);
+    if (!nk || seenNorm[nk]) return;
+    // Avoid near-duplicate containment
+    var keys = Object.keys(seenNorm);
+    for (var k = 0; k < keys.length; k++) {
+      if (keys[k].length >= 16 && (keys[k].indexOf(nk) !== -1 || nk.indexOf(keys[k]) !== -1)) return;
+    }
+    seenNorm[nk] = true;
+    candidates.push({ checked: true, badge: badge, front: cf, back: cb, score: score || 1 });
+  }
+
+  var reMnem = /(?:🧠|رمز\s*(?:حفظی|یادیاری)?|مخفف\s*حفظی|mnemonic)/i;
+  var reArrow = /(.{6,}?)\s*(?:←|→|->|=>)\s*(.{4,})/;
+  var reHighlight = /==([^\n]{4,140}?)==/g;
+  var reFirstLine = /(?:خط\s*(?:اول|دوم|سوم)|درمان\s*(?:انتخابی|ارجح|اصلی|قطعی|خط)|داروی\s*(?:انتخابی|ارجح|خط)|اولین\s*اقدام|بهترین\s*(?:اقدام|تست|روش|درمان)|اقدام\s*(?:اول|اولیه|ارجح|مناسب)|گام\s*اول|استاندارد\s*طلایی|gold\s*standard|first[\s\-]*line|second[\s\-]*line|drug\s*of\s*choice|\bDOC\b)/i;
+  var reDose = /(?:[۰-۹\d]+(?:\.[۰-۹\d]+)?\s*(?:mg\/kg|mcg\/kg|mg|mcg|μg|gr|g\b|mEq|IU|U\b|mL|cc|میلی[‌\s]*گرم|میکروگرم|گرم|واحد|سی[‌\s]*سی)|(?:^|[^a-z])(?:q\d+h|BID|TID|QID|IV|IM|SC|PO)(?:$|[^a-z]))/i;
+  var reCutoff = /(?:(?:>=|<=|>|<|≥|≤|بالای|بیش\s*از|کمتر\s*از|زیر|حداقل|حداکثر|بیشتر\s*از)\s*[۰-۹\d]+|[۰-۹\d]+(?:\.[۰-۹\d]+)?\s*(?:%|٪|mmHg|mEq\/L|mg\/dL|mmol\/L|g\/dL|cm|mm|ساعت|روز|هفته|ماه|سال|حساسیت|ویژگی))/i;
+  var reIndicList = /(?:اندیکاسیون|موارد\s*(?:مصرف|تجویز|انجام|جراحی)|کنتراندیکاسیون|ممنوعیت|تریاد|تتراد|پنتاد|معیار(?:های)?|کرایتریا|علائم\s*کلاسیک|علل\s*شایع|شامل\s*:)/i;
+
+  // PASS 1: Mnemonics (🧠)
+  for (var i1 = 0; i1 < rawChunks.length; i1++) {
+    var ch1 = rawChunks[i1];
+    if (reMnem.test(ch1.raw)) {
+      pushCand('🧠 رمز حفظی', '🧠 رمز حفظی مرتبط با «' + topicShort + '» چیست؟', ch1.raw, 10 + ch1.priority);
+    }
+  }
+
+  // PASS 2: Arrow rules (← / → / ->)
+  for (var i2 = 0; i2 < rawChunks.length; i2++) {
+    var ch2 = rawChunks[i2];
+    var clean2 = cleanText(ch2.raw);
+    var mArr = reArrow.exec(clean2);
+    if (mArr) {
+      var lhs = mArr[1].trim(), rhs = mArr[2].trim();
+      if (lhs.length >= 6 && rhs.length >= 4) {
+        pushCand('⚡ الگوی کلیدی', lhs + ' ← اقدام یا نتیجه چیست؟', rhs, 9 + ch2.priority);
+      }
+    }
+  }
+
+  // PASS 3: First/Second-line treatment & First/Best action
+  for (var i3 = 0; i3 < rawChunks.length; i3++) {
+    var ch3 = rawChunks[i3];
+    if (reFirstLine.test(ch3.raw)) {
+      var c3 = cleanText(ch3.raw);
+      var f3 = '💊 خط درمان / اقدام ارجح در «' + topicShort + '»' + (ch3.optText && ch3.src === 'option' ? (' (' + ch3.optText.slice(0, 42) + ')') : '') + ' چیست؟';
+      pushCand('💊 درمان / اقدام', f3, c3, 8 + ch3.priority);
+    }
+  }
+
+  // PASS 4: Explicit ==...== highlights in tip & summary
+  var hlSources = [tipRaw, summaryRaw];
+  for (var hs = 0; hs < hlSources.length; hs++) {
+    var srcStr = hlSources[hs];
+    if (!srcStr) continue;
+    reHighlight.lastIndex = 0;
+    var mHl;
+    while ((mHl = reHighlight.exec(srcStr)) !== null) {
+      var phrase = cleanText(mHl[1]);
+      if (phrase.length < 5) continue;
+      // Find enclosing sentence for context
+      var enclosing = '';
+      var sents = splitClauses(srcStr);
+      for (var si = 0; si < sents.length; si++) {
+        if (sents[si].indexOf(mHl[0]) !== -1) { enclosing = cleanText(sents[si]); break; }
+      }
+      var backHl = enclosing || phrase;
+      var frontHl = (enclosing && enclosing.length > phrase.length + 10)
+        ? ('⚡ جای خالی / نکته هایلایت‌شده در «' + topicShort + '»: ' + enclosing.replace(phrase, ' [ ..... ] '))
+        : ('⚡ نکته هایلایت‌شده در «' + topicShort + '» چیست؟');
+      pushCand('🖍️ نکته هایلایت', frontHl, phrase + (enclosing && enclosing !== phrase ? ('\n(' + enclosing + ')') : ''), 7 + (hs === 0 ? 2 : 1));
+    }
+  }
+
+  // PASS 5: Drugs & Doses
+  for (var i5 = 0; i5 < rawChunks.length; i5++) {
+    var ch5 = rawChunks[i5];
+    if (reDose.test(ch5.raw)) {
+      var c5 = cleanText(ch5.raw);
+      pushCand('💉 دارو و دوز', '💉 دارو و دوز کلیدی در «' + topicShort + '» چیست؟', c5, 7 + ch5.priority);
+    }
+  }
+
+  // PASS 6: Indications, Contraindications, Triads & Multi-item lists
+  for (var i6 = 0; i6 < rawChunks.length; i6++) {
+    var ch6 = rawChunks[i6];
+    var c6 = cleanText(ch6.raw);
+    var commaCnt = (c6.match(/[،,]/g) || []).length;
+    if (reIndicList.test(c6) || (ch6.src !== 'option' && commaCnt >= 2 && c6.length <= 240)) {
+      var colonIdx = c6.indexOf(':');
+      var f6 = (colonIdx > 4 && colonIdx < 70)
+        ? ('📋 ' + c6.slice(0, colonIdx).trim() + ' چیست؟')
+        : ('📋 اندیکاسیون‌ها / موارد کلیدی «' + topicShort + '» کدام‌اند؟');
+      var b6 = (colonIdx > 4 && colonIdx < 70) ? c6.slice(colonIdx + 1).trim() : c6;
+      pushCand('📋 اندیکاسیون / لیست', f6, b6 || c6, 6 + ch6.priority);
+    }
+  }
+
+  // PASS 7: Numbers & Cutoffs
+  for (var i7 = 0; i7 < rawChunks.length; i7++) {
+    var ch7 = rawChunks[i7];
+    if (reCutoff.test(ch7.raw)) {
+      var c7 = cleanText(ch7.raw);
+      pushCand('🔢 عدد و کات‌آف', '🔢 عدد / کات‌آف امتحانی در «' + topicShort + '» چقدر است؟', c7, 6 + ch7.priority);
+    }
+  }
+
+  // Sort by highest memorizable score and keep top 4
+  candidates.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+  candidates = candidates.slice(0, 4);
+
+  // Fallback: if nothing matched strict rules, generate 1 concise pearl card from tip + correct answer
+  if (!candidates.length) {
+    var fbBack = cleanText(tipRaw) || (correctOptTxt ? ('پاسخ صحیح: ' + correctOptTxt) : cleanText(summaryRaw).slice(0, 220));
+    if (fbBack) {
+      var stemSnip = cleanText(q.stem || '');
+      if (stemSnip.length > 120) stemSnip = stemSnip.slice(0, 118) + '…';
+      candidates.push({
+        checked: true,
+        badge: '⚡ نکته حفظی',
+        front: '⚡ نکته کلیدی «' + topicShort + '»: ' + (stemSnip || ('سؤال ' + toFaDigits(q.id))),
+        back: (correctOptTxt ? ('✅ ' + correctOptTxt + '\n') : '') + fbBack,
+        score: 1
+      });
+    }
+  }
+
+  return candidates;
+}
+
+function getOrCreateCourseFlashDeck(courseId) {
+  var cid = mapLegacyTrack(courseId);
+  var cInf = getCourseInfo(cid);
+  var stableId = 'fc_course_' + cid;
+  if (!Array.isArray(state.flashDecks)) state.flashDecks = [];
+
+  for (var i = 0; i < state.flashDecks.length; i++) {
+    if (state.flashDecks[i] && state.flashDecks[i].id === stableId) return state.flashDecks[i];
+  }
+  // If user already had a deck with exact course title, reuse it seamlessly
+  for (var j = 0; j < state.flashDecks.length; j++) {
+    var fd = state.flashDecks[j];
+    if (fd && mapLegacyTrack(fd.course) === cid && (fd.title === cInf.title || fd.shortTitle === cInf.title)) {
+      return fd;
+    }
+  }
+
+  var newFD = {
+    id: stableId,
+    title: cInf.title,
+    shortTitle: cInf.title,
+    course: cid,
+    desc: 'فلش‌کارت‌های حفظی استخراج‌شده از تست‌های ' + cInf.title,
+    updatedAt: getMonotonicSyncTs(),
+    cards: []
+  };
+  state.flashDecks.push(newFD);
+  return newFD;
+}
+
+function saveExtractedFlashcardsToCourseDeck(deckId, qId, pickedCards) {
+  var dk = getDeckById(deckId);
+  if (!dk || !Array.isArray(pickedCards) || !pickedCards.length) return { ok: false, count: 0 };
+  var cid = mapLegacyTrack(dk.track);
+  var targetDeck = getOrCreateCourseFlashDeck(cid);
+  var maxId = 0;
+  for (var i = 0; i < targetDeck.cards.length; i++) {
+    var nid = Number(targetDeck.cards[i].id) || 0;
+    if (nid > maxId) maxId = nid;
+  }
+  var chapterLabel = dk.shortTitle || dk.title || '';
+  var sourceTag = chapterLabel + ' • سؤال ' + toFaDigits(qId);
+  var ts = getMonotonicSyncTs();
+  var added = 0;
+
+  for (var k = 0; k < pickedCards.length; k++) {
+    var pc = pickedCards[k];
+    var fr = String(pc.front || '').trim();
+    var bk = String(pc.back || '').trim();
+    if (!fr || !bk) continue;
+    maxId++;
+    targetDeck.cards.push({
+      id: maxId,
+      uid: 'fcc_' + Date.now() + '_' + k + '_' + Math.floor(Math.random() * 10000),
+      front: fr,
+      back: bk,
+      hint: sourceTag,
+      sourceDeckId: dk.id,
+      sourceChapter: chapterLabel,
+      sourceQId: Number(qId),
+      updatedAt: ts
+    });
+    added++;
+  }
+  targetDeck.updatedAt = ts;
+  if (added > 0) {
+    // Ensure course deck is not archived in deletedIds
+    if (state.deletedIds && state.deletedIds[targetDeck.id]) delete state.deletedIds[targetDeck.id];
+    saveState(true);
+  }
+  return { ok: added > 0, count: added, fDeck: targetDeck, courseTitle: getCourseInfo(cid).title };
 }
 
 function getDeckById(id) {
@@ -690,9 +1090,10 @@ function recordAutoReviewOutcome(kind, deckId, itemId, isCorrect) {
   }
 }
 
-function getAutoReviewQueueStats() {
+function getAutoReviewQueueStats(courseFilter) {
   var q = state.autoReviewQueue || {};
   var today = getTodayJStr();
+  var cFilt = (courseFilter && courseFilter !== 'all') ? mapLegacyTrack(courseFilter) : '';
   var keys = Object.keys(q);
   var dueItems = [], allItems = [];
   for (var i = 0; i < keys.length; i++) {
@@ -700,10 +1101,60 @@ function getAutoReviewQueueStats() {
     if (!it || it.kind !== 'q') continue;
     var qDkCheck = getDeckById(it.deckId);
     if (!qDkCheck || isItemArchived(qDkCheck.id, qDkCheck.track)) continue;
+    if (cFilt && mapLegacyTrack(qDkCheck.track) !== cFilt) continue;
     allItems.push(it);
     if (!it.nextJ || diffDaysJ(today, it.nextJ) <= 0) dueItems.push(it);
   }
   return { due: dueItems, all: allItems, dueCount: dueItems.length, totalCount: allItems.length };
+}
+
+function getAutoReviewCourseBreakdown() {
+  var q = state.autoReviewQueue || {};
+  var today = getTodayJStr();
+  var byCourse = {};
+  var allDue = 0, allTotal = 0;
+  var keys = Object.keys(q);
+  for (var i = 0; i < keys.length; i++) {
+    var it = q[keys[i]];
+    if (!it || it.kind !== 'q') continue;
+    var dk = getDeckById(it.deckId);
+    if (!dk || isItemArchived(dk.id, dk.track)) continue;
+    var cid = mapLegacyTrack(dk.track);
+    if (!byCourse[cid]) byCourse[cid] = { courseId: cid, title: getCourseInfo(cid).title, dueCount: 0, totalCount: 0 };
+    byCourse[cid].totalCount++;
+    allTotal++;
+    if (!it.nextJ || diffDaysJ(today, it.nextJ) <= 0) {
+      byCourse[cid].dueCount++;
+      allDue++;
+    }
+  }
+  var list = [];
+  for (var c = 0; c < COURSES.length; c++) {
+    if (byCourse[COURSES[c].id]) list.push(byCourse[COURSES[c].id]);
+  }
+  return { allDue: allDue, allTotal: allTotal, courses: list };
+}
+
+function clearAutoReviewQueueForCourse(courseFilter) {
+  var cFilt = (courseFilter && courseFilter !== 'all') ? mapLegacyTrack(courseFilter) : '';
+  var ts = getMonotonicSyncTs();
+  if (!cFilt) {
+    state.autoReviewQueue = {};
+    state.autoReviewClearedAt = ts;
+    return 'all';
+  }
+  if (!state.autoReviewCourseClearedAt || typeof state.autoReviewCourseClearedAt !== 'object') {
+    state.autoReviewCourseClearedAt = {};
+  }
+  state.autoReviewCourseClearedAt[cFilt] = ts;
+  var q = state.autoReviewQueue || {};
+  Object.keys(q).forEach(function (k) {
+    var it = q[k];
+    if (!it || it.kind !== 'q') return;
+    var dk = getDeckById(it.deckId);
+    if (dk && mapLegacyTrack(dk.track) === cFilt) delete q[k];
+  });
+  return cFilt;
 }
 
 var QUIZ_LAYOUT_KEY = 'behdad_quiz_layout_v1';
@@ -808,11 +1259,12 @@ function startGroupedQBankSession(entries, label, reason, clearCurrentAnswers) {
   return true;
 }
 
-function launchAutoReviewSession(includeUpcoming) {
-  var qs = getAutoReviewQueueStats();
+function launchAutoReviewSession(includeUpcoming, courseFilter) {
+  var cFilt = (courseFilter && courseFilter !== 'all') ? mapLegacyTrack(courseFilter) : '';
+  var qs = getAutoReviewQueueStats(cFilt || 'all');
   var pool = (qs.dueCount > 0 && !includeUpcoming) ? qs.due : qs.all;
   if (!pool.length) {
-    showToast('✨ هیچ غلط ثبت‌شده‌ای در صف مرور نداری!', 'success');
+    showToast(cFilt ? ('✨ صف مرور درس «' + getCourseInfo(cFilt).title + '» خالی است!') : '✨ هیچ غلط ثبت‌شده‌ای در صف مرور نداری!', 'success');
     return;
   }
 
@@ -856,9 +1308,10 @@ function launchAutoReviewSession(includeUpcoming) {
   var uniqueDecks = {};
   for (var u = 0; u < picked.length; u++) uniqueDecks[picked[u].deck.id] = true;
   var dCnt = Object.keys(uniqueDecks).length;
+  var cPrefix = cFilt ? (' ' + getCourseInfo(cFilt).title) : '';
   var lbl = dCnt === 1
     ? ('🔁 مرور غلط‌ها — ' + picked[0].deck.shortTitle)
-    : ('🔁 مرور غلط‌ها (' + toFaDigits(dCnt) + ' فصل هم‌گروه‌بندی‌شده)');
+    : ('🔁 مرور غلط‌ها' + cPrefix + ' (' + toFaDigits(dCnt) + ' فصل)');
   startGroupedQBankSession(picked, lbl, toFaDigits(picked.length) + ' سؤال از صف فراموشی', true);
 }
 
@@ -1100,55 +1553,6 @@ function computeCourseAndChapterReport() {
   };
 }
 
-function buildGuideThemedHtml(rawHtml) {
-  if (!rawHtml) return '';
-  var sc = getGuideFontScale();
-  var pctStr = Math.round(sc * 100) + '%';
-  var commonOverride =
-    '<style id="gbGuideCommonOverride">' +
-    'html{font-size:' + pctStr + ' !important;}' +
-    'body{font-size:1rem !important;line-height:1.9 !important;}' +
-    'p,li,td,th,.term-def,.ans,.box-summary,.box-exam,.box-warn,.box-mnem,.recall-q{font-size:max(0.92rem, 12px) !important;}' +
-    '.med-abbr{display:inline;direction:ltr;unicode-bidi:isolate;border-bottom:1.6px dotted ' + (state.theme === 'dark' ? 'rgba(56,189,248,0.82)' : '#0284c7') + ';border-radius:3px;padding:0 2px;cursor:help;}' +
-    '.med-abbr:hover{background:' + (state.theme === 'dark' ? 'rgba(56,189,248,0.18)' : 'rgba(2,132,199,0.12)') + ';}' +
-    '</style>';
-  var injected = rawHtml.indexOf('</head>') !== -1 ? rawHtml.replace('</head>', commonOverride + '</head>') : (commonOverride + rawHtml);
-  if (state.theme !== 'dark') return injected;
-  rawHtml = injected;
-  var darkOverride =
-    '<style id="gbDarkGuideOverride">' +
-    'html,body{background:#0d0f17 !important;color:#e2e8f0 !important;}' +
-    '.page-wrap{background:#141724 !important;border-color:#2a2f45 !important;box-shadow:none !important;}' +
-    '.main-col{border-color:#262b40 !important;}' +
-    '.margin-col{background:#10131e !important;color:#cbd5e1 !important;}' +
-    '.margin-title{color:#a5b4fc !important;border-color:#312e81 !important;}' +
-    '.term-card{background:#181c2c !important;border-color:#2a3048 !important;border-right-color:#8b5cf6 !important;}' +
-    '.term-en{color:#e0e7ff !important;}.term-etym{color:#5eead4 !important;}.term-def{color:#cbd5e1 !important;}' +
-    'h2{background:rgba(99,102,241,0.16) !important;color:#e0e7ff !important;border-right-color:#8b5cf6 !important;}' +
-    'h3{color:#5eead4 !important;}' +
-    'table{background:#161a29 !important;color:#e2e8f0 !important;}' +
-    'th{background:#1e1b4b !important;color:#f8fafc !important;border-color:#3730a3 !important;}' +
-    'td{border-color:#2a3048 !important;}' +
-    'tr:nth-child(even) td{background:#1b2032 !important;}' +
-    '.box-summary{background:rgba(79,70,229,0.16) !important;border-color:#4338ca !important;color:#e0e7ff !important;}' +
-    '.box-exam{background:rgba(217,119,6,0.16) !important;border-color:#b45309 !important;color:#fef3c7 !important;}' +
-    '.box-warn{background:rgba(225,29,72,0.16) !important;border-color:#be123c !important;color:#ffe4e6 !important;}' +
-    '.box-mnem{background:rgba(16,185,129,0.15) !important;border-color:#059669 !important;color:#d1fae5 !important;}' +
-    '.flow-box{background:#121521 !important;border-color:#475569 !important;color:#e2e8f0 !important;}' +
-    '.flow-step{background:#312e81 !important;color:#e0e7ff !important;}' +
-    '.flow-step.warn{background:#881337 !important;color:#ffe4e6 !important;}' +
-    '.flow-step.ok{background:#065f46 !important;color:#d1fae5 !important;}' +
-    '.recall-card{background:#181c2c !important;border-color:#2e344e !important;}' +
-    '.recall-q{color:#f8fafc !important;}' +
-    'details summary{color:#a78bfa !important;}' +
-    'details .ans{background:rgba(16,185,129,0.15) !important;color:#d1fae5 !important;}' +
-    '</style>';
-  if (rawHtml.indexOf('</head>') !== -1) {
-    return rawHtml.replace('</head>', darkOverride + '</head>');
-  }
-  return darkOverride + rawHtml;
-}
-
 var AUTO_REVIEW_DAILY_CAP = 10;
 
 function countUrgentReviews() {
@@ -1201,65 +1605,10 @@ function shouldHighlightKeywords(kind, deckObj) {
 
 function stripExplicitHighlightMarkers(rawText) {
   return String(rawText === undefined || rawText === null ? '' : rawText)
-    .replace(/==((?:(?!==)[^\n])+?)==/g, '$1')
+    .replace(/==([^\n]+?)==/g, '$1')
     .replace(/\*\*([^*]+?)\*\*/g, '$1')
     .replace(/<mark(?:\s+[^>]*)?>([\s\S]*?)<\/mark>/gi, '$1')
     .replace(/<span\s+[^>]*class=["'][^"']*(?:kw-|hl|highlight|book)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi, '$1');
-}
-
-function wrapLtrClean(raw) {
-  var leadMatch = raw.match(/^[ \t]*/);
-  var trailMatch = raw.match(/[ \t]*$/);
-  var lead = leadMatch ? leadMatch[0] : '';
-  var trail = trailMatch ? trailMatch[0] : '';
-  var core = raw.replace(/^[ \t]+|[ \t]+$/g, '');
-  var tail = '';
-  while (core.length > 0) {
-    var lastCh = core.charAt(core.length - 1);
-    if (lastCh === ')') {
-      var openCnt = (core.match(/\(/g) || []).length;
-      var closeCnt = (core.match(/\)/g) || []).length;
-      if (closeCnt > openCnt) {
-        core = core.slice(0, -1);
-        tail = ')' + tail;
-        continue;
-      }
-      break;
-    }
-    if (lastCh === ',' || lastCh === ':' || lastCh === '+' || lastCh === '|' || lastCh === ' ' || lastCh === '\t') {
-      tail = lastCh + tail;
-      core = core.slice(0, -1);
-      continue;
-    }
-    if (lastCh === ';' && !/&(?:lt|gt|amp|quot);$/.test(core)) {
-      tail = ';' + tail;
-      core = core.slice(0, -1);
-      continue;
-    }
-    break;
-  }
-  if (!core) return raw;
-  var finalOpen = (core.match(/\(/g) || []).length;
-  var finalClose = (core.match(/\)/g) || []).length;
-  if (finalOpen !== finalClose) return raw;
-  return lead + '<bdi dir="ltr" class="ltr-val">' + core + '</bdi>' + tail + trail;
-}
-
-function isolateLtrSegment(escapedText) {
-  if (!escapedText) return '';
-  var res = escapedText.replace(
-    /\b(?:[0-9]+-?[A-Za-z]+\s+)?[A-Za-z][A-Za-z0-9\s\-\/\(\)]{0,42}\s*(?::|=|&lt;|&gt;|≤|≥)\s*(?:(?:&lt;|&gt;|≤|≥|±)\s*)?(?:[0-9]|(?:Normal|NL|Negative|Neg|Positive|Pos)\b)[A-Za-z0-9\.\,\-–\/%\sµμ°×\+\(\):=&lt;&gt;≤≥;]*?(?=[،؛\!\؟\n\|]|\s+\+\s|\.(?!\d)|$|\s+[\u0600-\u06FF])/g,
-    wrapLtrClean
-  );
-  var parts = res.split(/(<bdi[^>]*>.*?<\/bdi>)/g);
-  for (var i = 0; i < parts.length; i++) {
-    if (i % 2 === 1) continue;
-    parts[i] = parts[i].replace(
-      /(?:(?:&lt;|&gt;|≤|≥|±)\s*)?[0-9]+(?:[\.\/\-–×][0-9]+)*\s*(?:mmHg|cmH2O|mEq\/[Ll]it|mEq\/[Ll]|mmol\/[Ll]|mg\/d[Ll]|mg\/[Ll]|mg\/day|mg\/week|mg\/wk|µg\/d[Ll]|μg\/d[Ll]|µg\/[Ll]|µg\/day|µg\/d|mcg\/[Ll]|ng\/m[Ll]\/h|ng\/d[Ll]\/h|ng\/m[Ll]|ng\/d[Ll]|ng\/[Ll]|pg\/m[Ll]|mIU\/[Ll]|mIU\/m[Ll]|mIu\/m[Ll]|mIu\/[Ll]|µIU\/m[Ll]|µU\/m[Ll]|µu\/m[Ll]|IU\/[Ll]|IU\/m[Ll]|U\/[Ll]|mOsm\/[Kk]g|mosmol\/kg|mOsm\/[Ll]|mosmol\/[Ll]|g\/d[Ll]|gr\/[Ll]|fL|\/mm³|\/mm3|kg\/m²|cm|mm|kg|m²|mg|mcg|µg|μg|ng|pg|mL|dL|\/min|%)(?![A-Za-z])(?:\s*\((?:NL|nl|Normal|N)[^)]*\))?/g,
-      wrapLtrClean
-    );
-  }
-  return parts.join('');
 }
 
 // Strictly renders ONLY explicit book-marked highlights specified in the HTML quiz/flashcard file (NO auto-detection!)
@@ -1268,46 +1617,25 @@ function formatHighlightableText(rawText, enableHighlight) {
   var bookMarks = [];
   function capture(_m, inner) {
     var tok = '\u0001BM' + bookMarks.length + '\u0002';
-    bookMarks.push(isolateLtrSegment(escapeHtml(inner)));
+    bookMarks.push(escapeHtml(inner));
     return tok;
   }
-  // Extract explicit markers from the HTML file: ==...== (safe with single '='), <mark>...</mark>, or highlight <span>
+  // Extract explicit markers from the HTML file: ==...==, <mark>...</mark>, or highlight <span>
   var staged = txt
-    .replace(/==((?:(?!==)[^\n])+?)==/g, capture)
+    .replace(/==([^\n]+?)==/g, capture)
     .replace(/<mark(?:\s+[^>]*)?>([\s\S]*?)<\/mark>/gi, capture)
     .replace(/<span\s+[^>]*class=["'][^"']*(?:kw-|hl|highlight|book)[^"']*["'][^>]*>([\s\S]*?)<\/span>/gi, capture);
-  var escaped = escapeHtml(staged);
-  var segs = escaped.split(/(\u0001BM\d+\u0002)/g);
-  for (var sIdx = 0; sIdx < segs.length; sIdx++) {
-    if (sIdx % 2 === 0) segs[sIdx] = isolateLtrSegment(segs[sIdx]);
-  }
-  var safe = segs.join('');
+  var safe = escapeHtml(staged);
   for (var i = 0; i < bookMarks.length; i++) {
     var rep = enableHighlight ? ('<mark class="kw-book">' + bookMarks[i] + '</mark>') : bookMarks[i];
-    safe = safe.replace('\u0001BM' + i + '\u0002', function () { return rep; });
+    safe = safe.replace('\u0001BM' + i + '\u0002', rep);
   }
   // Safely render **bold** after escapeHtml
   safe = safe.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
   return safe;
 }
 
-var GUIDE_FONT_SCALE_KEY = 'behdad_guide_font_scale_v1';
-
 var STUDY_FONT_SCALE_KEY = 'behdad_study_font_scale_v1';
-
-function getGuideFontScale() {
-  try {
-    var v = parseFloat(window.localStorage.getItem(GUIDE_FONT_SCALE_KEY));
-    if (!isNaN(v) && v >= 0.85 && v <= 1.6) return v;
-  } catch (e) {}
-  return 1.15;
-}
-
-function setGuideFontScale(val) {
-  var clamped = Math.max(0.85, Math.min(1.5, Math.round(val * 100) / 100));
-  try { window.localStorage.setItem(GUIDE_FONT_SCALE_KEY, String(clamped)); } catch (e) {}
-  return clamped;
-}
 
 function getStudyFontScale() {
   try {
@@ -1343,7 +1671,10 @@ function sendPromptToGemini(promptText, successMsg) {
 }
 
 function buildQuestionGeminiPrompt(deck, q) {
-  var ans = getDeckAnswers(deck.id), userChoice = ans[q.id], correctOpt = q.options[q.correct];
+  var userChoice = isCustomExamActive()
+    ? (state.activeBite.examAnswers ? state.activeBite.examAnswers[deck.id + '::' + q.id] : undefined)
+    : getDeckAnswers(deck.id)[q.id];
+  var correctOpt = q.options[q.correct];
   var catTitle = q.category;
   for (var i = 0; i < deck.categories.length; i++) if (deck.categories[i].id === q.category) catTitle = deck.categories[i].title;
   var optsTxt = '';
@@ -1359,7 +1690,7 @@ function buildQuestionGeminiPrompt(deck, q) {
     'لطفاً این سؤال را برایم کامل، روان، از پایه و با توضیح ریشه و معنای اصطلاحات تخصصی آموزش بده؛ انگار اولین بار است می‌خوانم.\n' +
     'حتماً همراه با متن:\n۱) یک تصویر/دیاگرام آموزشی مرتبط بیاور.\n۲) یک رمز یا Mnemonic کوتاه و به‌یادماندنی بساز.\n۳) شفاف بگو چرا گزینه صحیح درست است و چرا هرکدام از گزینه‌های دیگر غلط هستند.\n\n' +
     '📝 متن سؤال:\n' + stripExplicitHighlightMarkers(q.stem) +
-    ((isSafeClinicalImageSrc(q.image) || isSafeClinicalImageSrc(q.explanationImage)) ? '\n🖼️ [این سؤال دارای تصویر بالینی/نوار قلب است]' : '') +
+    (isSafeClinicalImageSrc(q.image) ? '\n🖼️ [این سؤال دارای تصویر بالینی/نوار قلب است]' : '') +
     '\n\nگزینه‌ها:\n' + optsTxt +
     '\n✅ پاسخ صحیح: گزینه ' + getOptionLabel(correctOpt, q.correct) + ' — ' + stripExplicitHighlightMarkers(correctOpt ? correctOpt.text : '') + wrongNote
   );
@@ -1596,4 +1927,386 @@ function importHtmlQuizFile(fileName, content, forcedCourse) {
   state.activeBite = null;
   saveState(true);
   return { ok: true, deck: newDeck, courseTitle: cInfo.title };
+}
+
+
+/* =====================================================================
+   v7.2 STAGE 1: OPTIONAL GENTLE CLINICAL IMAGE COMPRESSION (>1400px, WebP 85%)
+   ===================================================================== */
+function compressClinicalImageDataUrl(dataUrl, maxDim, quality) {
+  return new Promise(function (resolve) {
+    if (typeof dataUrl !== 'string' || !/^data:image\/(?:png|jpe?g|webp|bmp|avif);base64,/i.test(dataUrl)) {
+      resolve({ src: dataUrl, changed: false });
+      return;
+    }
+    var limit = maxDim || 1400;
+    var qVal = quality || 0.85;
+    try {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width || 0;
+          var h = img.naturalHeight || img.height || 0;
+          var maxSide = Math.max(w, h);
+          if (!w || !h || maxSide <= limit) {
+            resolve({ src: dataUrl, changed: false });
+            return;
+          }
+          var ratio = limit / maxSide;
+          var tw = Math.max(1, Math.round(w * ratio));
+          var th = Math.max(1, Math.round(h * ratio));
+          var canvas = document.createElement('canvas');
+          canvas.width = tw;
+          canvas.height = th;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) { resolve({ src: dataUrl, changed: false }); return; }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, tw, th);
+          var out = '';
+          try { out = canvas.toDataURL('image/webp', qVal); } catch (eW) { out = ''; }
+          if (!out || out.indexOf('data:image/webp') !== 0) {
+            try { out = canvas.toDataURL('image/jpeg', qVal); } catch (eJ) { out = ''; }
+          }
+          if (out && out.length > 0 && out.length < dataUrl.length) {
+            resolve({ src: out, changed: true });
+          } else {
+            resolve({ src: dataUrl, changed: false });
+          }
+        } catch (errC) {
+          resolve({ src: dataUrl, changed: false });
+        }
+      };
+      img.onerror = function () { resolve({ src: dataUrl, changed: false }); };
+      img.src = dataUrl;
+    } catch (e) {
+      resolve({ src: dataUrl, changed: false });
+    }
+  });
+}
+
+function compressDeckImagesIfNeeded(deck, enabled) {
+  if (!enabled || !deck || !Array.isArray(deck.questions)) {
+    return Promise.resolve({ compressedCount: 0 });
+  }
+  var tasks = [];
+  for (var i = 0; i < deck.questions.length; i++) {
+    (function (q) {
+      if (q && typeof q.image === 'string' && q.image.indexOf('data:image/') === 0) {
+        tasks.push(compressClinicalImageDataUrl(q.image, 1400, 0.85).then(function (r) {
+          if (r.changed) { q.image = r.src; return 1; }
+          return 0;
+        }));
+      }
+      if (q && typeof q.explanationImage === 'string' && q.explanationImage.indexOf('data:image/') === 0) {
+        tasks.push(compressClinicalImageDataUrl(q.explanationImage, 1400, 0.85).then(function (r) {
+          if (r.changed) { q.explanationImage = r.src; return 1; }
+          return 0;
+        }));
+      }
+    })(deck.questions[i]);
+  }
+  if (!tasks.length) return Promise.resolve({ compressedCount: 0 });
+  return Promise.all(tasks).then(function (counts) {
+    var sum = 0;
+    for (var k = 0; k < counts.length; k++) sum += counts[k];
+    return { compressedCount: sum };
+  });
+}
+
+/* =====================================================================
+   v7.2 STAGE 2: CUSTOM EXAM BUILDER (YEAR / EXAM TYPE / HYBRID LOGIC)
+   ===================================================================== */
+function isCustomExamActive() {
+  return Boolean(state.quizFilter === 'bite' && state.activeBite && state.activeBite.isCustomExam);
+}
+
+function normalizeJalaliYear(raw) {
+  if (raw === undefined || raw === null) return null;
+  var s = toEnDigits(String(raw)).trim();
+  if (!/^\d{1,4}$/.test(s)) return null;
+  var n = parseInt(s, 10);
+  if (isNaN(n)) return null;
+  if (n >= 1350 && n <= 1450) return n;
+  if (n >= 50 && n <= 99) return 1300 + n;
+  if (n >= 0 && n <= 30 && s.length <= 2) return 1400 + n;
+  return null;
+}
+
+function parseExamMetadata(examStr) {
+  var raw = toEnDigits(String(examStr || '')).replace(/[\u200c\u200f]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!raw) return { type: 'none', years: [], primaryYear: null };
+
+  var isPreIntern = /(?:پرانترنی|پره\s*انترنی|پیش\s*کارورزی|pre[\s\-_]*intern)/i.test(raw);
+  var type = isPreIntern ? 'preintern' : 'residency';
+
+  var yearSet = {};
+  var years = [];
+  function addYr(y) {
+    if (y && !yearSet[y]) { yearSet[y] = true; years.push(y); }
+  }
+
+  var stripped = raw.replace(/دوره\s*(?:ی\s*)?\d{1,3}/g, ' ');
+
+  stripped = stripped.replace(/(?:^|[^\d])(13\d{2}|14\d{2})(?=$|[^\d])/g, function (_m, y4) {
+    addYr(parseInt(y4, 10));
+    return ' ';
+  });
+
+  var re2 = /(?:^|[^\d])(\d{2})(?=$|[^\d])/g;
+  var m2;
+  while ((m2 = re2.exec(stripped)) !== null) {
+    var tok = m2[1];
+    var num = parseInt(tok, 10);
+    if (num >= 70 && num <= 99) addYr(1300 + num);
+    else if (num >= 0 && num <= 15 && tok.charAt(0) === '0') addYr(1400 + num);
+  }
+
+  years.sort(function (a, b) { return b - a; });
+  return { type: type, years: years, primaryYear: years.length ? years[0] : null };
+}
+
+function getAvailableExamYears(deckFilterMap) {
+  var yearSet = {};
+  var decks = getAllDecks();
+  for (var i = 0; i < decks.length; i++) {
+    var d = decks[i];
+    if (isItemArchived(d.id, d.track)) continue;
+    if (deckFilterMap && !deckFilterMap[d.id]) continue;
+    for (var j = 0; j < d.questions.length; j++) {
+      var meta = parseExamMetadata(d.questions[j].exam);
+      for (var y = 0; y < meta.years.length; y++) yearSet[meta.years[y]] = true;
+    }
+  }
+  var list = Object.keys(yearSet).map(function (k) { return parseInt(k, 10); });
+  list.sort(function (a, b) { return b - a; });
+  return list;
+}
+
+function collectCustomExamEntries(cfg) {
+  var c = cfg || examBuilderState;
+  var selDecks = c.selectedDecks || {};
+  var targetYear = (c.yearMode === 'exact' || c.yearMode === 'from') ? normalizeJalaliYear(c.yearVal) : null;
+
+  var courseOrder = {};
+  for (var ci = 0; ci < COURSES.length; ci++) courseOrder[COURSES[ci].id] = ci;
+
+  var decks = getAllDecks().filter(function (d) {
+    return !isItemArchived(d.id, d.track) && Boolean(selDecks[d.id]);
+  });
+  decks.sort(function (a, b) {
+    var ca = mapLegacyTrack(a.track), cb = mapLegacyTrack(b.track);
+    if (ca !== cb) return (courseOrder[ca] || 999) - (courseOrder[cb] || 999);
+    return compareDecksByChapter(a, b);
+  });
+
+  var entries = [];
+  var usedDeckSet = {};
+  var usedCourseSet = {};
+
+  for (var di = 0; di < decks.length; di++) {
+    var dk = decks[di];
+    var cid = mapLegacyTrack(dk.track);
+    var ans = getDeckAnswers(dk.id);
+    var lastWrong = getDeckLastWrong(dk.id);
+
+    for (var qi = 0; qi < dk.questions.length; qi++) {
+      var q = dk.questions[qi];
+      var meta = parseExamMetadata(q.exam);
+
+      if (c.examType === 'preintern' && meta.type !== 'preintern') continue;
+      if (c.examType === 'residency' && meta.type !== 'residency') continue;
+
+      if (c.yearMode === 'exact' && targetYear !== null) {
+        if (meta.years.indexOf(targetYear) === -1) continue;
+      } else if (c.yearMode === 'from' && targetYear !== null) {
+        var hasFrom = false;
+        for (var yi = 0; yi < meta.years.length; yi++) {
+          if (meta.years[yi] >= targetYear) { hasFrom = true; break; }
+        }
+        if (!hasFrom) continue;
+      }
+
+      if (c.status === 'hy' && !q.highYield) continue;
+      if (c.status === 'unanswered' && ans[q.id] !== undefined) continue;
+      if (c.status === 'wrong_leech') {
+        var isCurWrong = (ans[q.id] !== undefined && ans[q.id] !== q.correct);
+        var isLastW = lastWrong.indexOf(q.id) !== -1;
+        var inQ = Boolean(state.autoReviewQueue && state.autoReviewQueue['q::' + dk.id + '::' + q.id]);
+        var isL = isQuestionLeech(dk.id, q.id);
+        if (!isCurWrong && !isLastW && !inQ && !isL) continue;
+      }
+
+      entries.push({ deck: dk, q: q, courseId: cid });
+      usedDeckSet[dk.id] = true;
+      usedCourseSet[cid] = true;
+    }
+  }
+
+  return {
+    entries: entries,
+    deckCount: Object.keys(usedDeckSet).length,
+    courseIds: Object.keys(usedCourseSet)
+  };
+}
+
+function buildCustomExamFilterSummary(cfg, courseIds) {
+  var parts = [];
+  if (courseIds.length === 1) parts.push(getCourseInfo(courseIds[0]).title);
+  else if (courseIds.length > 1) parts.push(toFaDigits(courseIds.length) + ' درس');
+
+  if (cfg.examType === 'preintern') parts.push('پرانترنی');
+  else if (cfg.examType === 'residency') parts.push('رزیدنتی');
+
+  var yr = normalizeJalaliYear(cfg.yearVal);
+  if (cfg.yearMode === 'exact' && yr) parts.push('سال ' + toFaDigits(yr));
+  else if (cfg.yearMode === 'from' && yr) parts.push('از ' + toFaDigits(yr) + ' به بعد');
+
+  if (cfg.status === 'hy') parts.push('⚡ شب امتحان');
+  else if (cfg.status === 'unanswered') parts.push('بی‌پاسخ');
+  else if (cfg.status === 'wrong_leech') parts.push('غلط و تله');
+
+  if (cfg.order === 'random') parts.push('تصادفی');
+  return parts.join(' • ') || 'همه سؤالات';
+}
+
+function computeCustomExamLiveStats() {
+  var ab = state.activeBite;
+  if (!ab || !ab.isCustomExam || !Array.isArray(ab.items)) {
+    return { total: 0, answered: 0, correct: 0, wrong: 0, pct: 0, courseStats: [] };
+  }
+  var ansMap = ab.examAnswers || {};
+  var total = ab.items.length, answered = 0, correct = 0, wrong = 0;
+  var byCourse = {}, courseOrder = [];
+
+  for (var i = 0; i < ab.items.length; i++) {
+    var it = ab.items[i];
+    var dk = getDeckById(it.deckId);
+    if (!dk) continue;
+    var qObj = null;
+    for (var j = 0; j < dk.questions.length; j++) {
+      if (String(dk.questions[j].id) === String(it.qId)) { qObj = dk.questions[j]; break; }
+    }
+    if (!qObj) continue;
+    var cid = it.courseId || mapLegacyTrack(dk.track);
+    if (!byCourse[cid]) {
+      byCourse[cid] = { courseId: cid, title: getCourseInfo(cid).title, total: 0, answered: 0, correct: 0, pct: 0 };
+      courseOrder.push(cid);
+    }
+    byCourse[cid].total++;
+
+    var key = dk.id + '::' + qObj.id;
+    if (ansMap[key] !== undefined) {
+      answered++;
+      byCourse[cid].answered++;
+      if (ansMap[key] === qObj.correct) {
+        correct++;
+        byCourse[cid].correct++;
+      } else {
+        wrong++;
+      }
+    }
+  }
+
+  var courseStats = [];
+  for (var c = 0; c < courseOrder.length; c++) {
+    var cs = byCourse[courseOrder[c]];
+    cs.pct = cs.answered > 0 ? Math.round((cs.correct / cs.answered) * 100) : 0;
+    courseStats.push(cs);
+  }
+  var pct = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+  return { total: total, answered: answered, correct: correct, wrong: wrong, pct: pct, courseStats: courseStats };
+}
+
+function saveCustomExamToHistory(silent) {
+  var ab = state.activeBite;
+  if (!ab || !ab.isCustomExam) return false;
+  var st = computeCustomExamLiveStats();
+  if (st.answered === 0) {
+    if (!silent) showToast('ابتدا حداقل به یک سؤال پاسخ بده.', 'error');
+    return false;
+  }
+  var nw = new Date();
+  var histId = ab.savedHistoryId || ('ceh_' + (ab.examId || Date.now()));
+  var rec = {
+    id: histId,
+    dateJ: getTodayJStr(),
+    timeStr: pad2(nw.getHours()) + ':' + pad2(nw.getMinutes()),
+    title: ab.examTitle || ab.label || 'آزمون دلخواه',
+    filterSummary: ab.filterSummary || '',
+    answered: st.answered,
+    correct: st.correct,
+    total: st.total,
+    pct: st.pct,
+    courseStats: st.courseStats.length > 1 ? st.courseStats : [],
+    updatedAt: getMonotonicSyncTs()
+  };
+
+  if (!Array.isArray(state.customExamHistory)) state.customExamHistory = [];
+  var existIdx = -1;
+  for (var i = 0; i < state.customExamHistory.length; i++) {
+    if (state.customExamHistory[i] && state.customExamHistory[i].id === histId) { existIdx = i; break; }
+  }
+  if (existIdx !== -1) state.customExamHistory.splice(existIdx, 1);
+  state.customExamHistory.unshift(rec);
+  if (state.customExamHistory.length > 20) state.customExamHistory = state.customExamHistory.slice(0, 20);
+  ab.savedHistoryId = histId;
+  saveState();
+  if (!silent) showToast('💾 نتیجه آزمون در تاریخچه ثبت شد (دقت ' + toFaDigits(st.pct) + '٪)!', 'success');
+  return true;
+}
+
+function launchCustomExamFromBuilder() {
+  var res = collectCustomExamEntries(examBuilderState);
+  if (!res.entries.length) {
+    showToast('هیچ سؤالی با این فیلترها پیدا نشد.', 'error');
+    return false;
+  }
+  var list = res.entries.slice();
+  if (examBuilderState.order === 'random') {
+    for (var i = list.length - 1; i > 0; i--) {
+      var r = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[r]; list[r] = tmp;
+    }
+  }
+  var items = [];
+  for (var k = 0; k < list.length; k++) {
+    items.push({ deckId: list[k].deck.id, qId: list[k].q.id, courseId: list[k].courseId });
+  }
+  var firstDeck = list[0].deck;
+  var filterSummary = buildCustomExamFilterSummary(examBuilderState, res.courseIds);
+  var title = res.courseIds.length === 1
+    ? ('آزمون ' + getCourseInfo(res.courseIds[0]).title)
+    : ('آزمون ترکیبی (' + toFaDigits(res.courseIds.length) + ' درس)');
+
+  state.quizMode = 'qbank';
+  state.activeDeckId = firstDeck.id;
+  state.activeBite = {
+    deckId: firstDeck.id,
+    qIds: items.map(function (it) { return it.qId; }),
+    items: items,
+    isMulti: res.deckCount > 1 || examBuilderState.order === 'random',
+    isCustomExam: true,
+    examId: 'ce_' + Date.now(),
+    examAnswers: {},
+    examTitle: title,
+    filterSummary: filterSummary,
+    chapterCount: res.deckCount,
+    label: '🧪 ' + title,
+    reason: filterSummary,
+    savedHistoryId: ''
+  };
+  state.quizFilter = 'bite';
+  state.quizView = 'active';
+  state.selectedQuizCourse = mapLegacyTrack(firstDeck.track);
+  state.activeTab = 'quiz';
+  v6Ui.singleQIdx = 0;
+  v6Ui.pinnedFilterQIds = {};
+  closeAllModals();
+  pushNavHistory();
+  saveState();
+  renderAll();
+  window.scrollTo(0, 0);
+  showToast('🧪 آزمون آماده شد (' + toFaDigits(items.length) + ' سؤال — بی‌پاسخ و تمیز)!', 'success');
+  return true;
 }

@@ -1,5 +1,5 @@
 /* =====================================================================
-   Behdad Planner v7.1.0 — Event Delegation & App Bootstrap (js/app.js)
+   Behdad Planner v7.2.0 — Event Delegation & App Bootstrap (js/app.js)
    مدیریت کلیک‌ها، ورودی‌ها، چرخه حیات و راه‌اندازی اپ (init)
    ===================================================================== */
 'use strict';
@@ -88,6 +88,12 @@ function bindEvents() {
   document.getElementById('pickerCourseSel').addEventListener('change', populatePickerDecks);
   document.getElementById('pickerDeckSel').addEventListener('change', populatePickerSubcats);
   document.getElementById('wbCourseFilterSel').addEventListener('change', renderWeeklyBasketPickerList);
+  var qnInpEl = document.getElementById('qNoteInp');
+  if (qnInpEl) {
+    qnInpEl.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); handleAction('save-qnote', qnInpEl); }
+    });
+  }
 
   // Toggle whole-deck checkbox vs individual subcat checkboxes
   document.getElementById('pickerSubcatBox').addEventListener('change', function (e) {
@@ -105,26 +111,45 @@ function bindEvents() {
   document.getElementById('htmlImportInput').addEventListener('change', function (e) {
     var files = e.target.files;
     if (!files || !files.length) return;
-    var totalFiles = files.length, doneCnt = 0, okCnt = 0, lastCourse = '', lastCourseId = '', errMsgs = [];
+    var totalFiles = files.length, doneCnt = 0, okCnt = 0, compressedImgTotal = 0, lastCourse = '', lastCourseId = '', errMsgs = [];
+    var shouldCompress = Boolean(pendingImportCompress);
+    function finishOne() {
+      doneCnt++;
+      if (doneCnt === totalFiles) {
+        closeAllModals();
+        state.quizMode = 'qbank';
+        if (lastCourseId) state.selectedQuizCourse = lastCourseId;
+        state.quizView = (okCnt > 1) ? 'chapters' : 'active';
+        state.activeTab = 'quiz';
+        saveState(true);
+        renderAll();
+        if (okCnt > 0) {
+          var cmpNote = compressedImgTotal > 0 ? (' (🖼️ ' + toFaDigits(compressedImgTotal) + ' تصویر فشرده شد)') : '';
+          showToast('✅ ' + toFaDigits(okCnt) + ' آزمون به درس «' + lastCourse + '» اضافه و به ترتیب فصل مرتب شد!' + cmpNote, 'success');
+        }
+        if (errMsgs.length) showToast('❌ ' + errMsgs[0], 'error');
+      }
+    }
     for (var i = 0; i < totalFiles; i++) {
       (function (file) {
         var reader = new FileReader();
         reader.onload = function (ev) {
           var res = importHtmlQuizFile(file.name, ev.target.result, pendingImportCourse);
-          if (res.ok) { okCnt++; lastCourse = res.courseTitle; lastCourseId = res.deck ? mapLegacyTrack(res.deck.track) : ''; }
-          else errMsgs.push(res.error);
-          doneCnt++;
-          if (doneCnt === totalFiles) {
-            closeAllModals();
-            state.quizMode = 'qbank';
-            if (lastCourseId) state.selectedQuizCourse = lastCourseId;
-            state.quizView = (okCnt > 1) ? 'chapters' : 'active';
-            state.activeTab = 'quiz';
-            saveState();
-            renderAll();
-            if (okCnt > 0) showToast('✅ ' + toFaDigits(okCnt) + ' آزمون به درس «' + lastCourse + '» اضافه و به ترتیب فصل مرتب شد!', 'success');
-            if (errMsgs.length) showToast('❌ ' + errMsgs[0], 'error');
+          if (res.ok) {
+            okCnt++;
+            lastCourse = res.courseTitle;
+            lastCourseId = res.deck ? mapLegacyTrack(res.deck.track) : '';
+            if (shouldCompress && res.deck && typeof compressDeckImagesIfNeeded === 'function') {
+              compressDeckImagesIfNeeded(res.deck, true).then(function (cRes) {
+                compressedImgTotal += (cRes && cRes.compressedCount) || 0;
+                finishOne();
+              });
+              return;
+            }
+          } else {
+            errMsgs.push(res.error);
           }
+          finishOne();
         };
         reader.readAsText(file, 'utf-8');
       })(files[i]);
@@ -132,86 +157,6 @@ function bindEvents() {
     e.target.value = '';
   });
 
-
-  document.getElementById('flashImportInput').addEventListener('change', function (e) {
-    var file = e.target.files && e.target.files[0];
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function (ev) {
-      var txt = ev.target.result || '';
-      var imported = null;
-      try {
-        var obj = JSON.parse(txt);
-        if (obj && Array.isArray(obj.cards) && obj.cards.length) {
-          imported = {
-            id: 'fc_' + Date.now(),
-            title: obj.title || file.name.replace(/\.(json|txt|csv)$/i, ''),
-            shortTitle: obj.shortTitle || (obj.title || file.name.replace(/\.(json|txt|csv)$/i, '')).slice(0, 36),
-            course: mapLegacyTrack(obj.course || detectCourseFromText(file.name + ' ' + (obj.title || ''))),
-            desc: obj.desc || ('واردشده از فایل (' + toFaDigits(obj.cards.length) + ' کارت)'),
-            cards: obj.cards.map(function (c, idx) {
-              return { id: c.id || (idx + 1), front: String(c.front || ''), back: String(c.back || ''), hint: String(c.hint || '') };
-            })
-          };
-        }
-      } catch (errJson) {
-        var parsedCards = parseBulkFlashcardsText(txt, 1);
-        if (parsedCards.length) {
-          var baseName = file.name.replace(/\.(json|txt|csv)$/i, '');
-          imported = {
-            id: 'fc_' + Date.now(),
-            title: baseName,
-            shortTitle: baseName.slice(0, 36),
-            course: detectCourseFromText(baseName),
-            desc: 'واردشده از فایل متنی (' + toFaDigits(parsedCards.length) + ' کارت)',
-            cards: parsedCards
-          };
-        }
-      }
-      if (imported) {
-        state.flashDecks.push(imported);
-        state.chapters.push({ id: 'ch_fc_' + imported.id, deckId: null, flashDeckId: imported.id, title: imported.shortTitle, course: imported.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(imported.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-              state.activeFlashDeckId = imported.id;
-        state.quizMode = 'flashcard';
-        state.flashFilter = 'all';
-        state.activeTab = 'quiz';
-        saveState(true); renderAll();
-        showToast('🗂️ بسته فلش‌کارت «' + imported.shortTitle + '» (' + toFaDigits(imported.cards.length) + ' کارت) اضافه شد!', 'success');
-      } else {
-        showToast('❌ فرمت فایل فلش‌کارت معتبر نیست (JSON یا خطوط «پرسش | پاسخ»).', 'error');
-      }
-      e.target.value = '';
-    };
-    reader.readAsText(file, 'utf-8');
-  });
-
-  document.getElementById('guideHtmlInput').addEventListener('change', function (e) {
-    var files = e.target.files;
-    if (!files || !files.length) return;
-    var selCourse = document.getElementById('guideImportCourseSel').value || 'auto';
-    var totalF = files.length, doneF = 0, okF = 0, lastCourseT = '';
-    for (var i = 0; i < totalF; i++) {
-      (function (file) {
-        var reader = new FileReader();
-        reader.onload = function (ev) {
-          var res = importHtmlGuideFile(file.name, ev.target.result, selCourse);
-          if (res.ok) { okF++; lastCourseT = res.courseTitle; }
-          doneF++;
-          if (doneF === totalF) {
-            closeAllModals();
-            state.quizMode = 'guide';
-            state.quizView = 'active';
-            state.activeTab = 'quiz';
-            renderAll();
-            if (okF > 0) showToast('📖 ' + toFaDigits(okF) + ' جزوه به درس «' + lastCourseT + '» و برنامه‌ریزی اضافه شد!', 'success');
-            else showToast('خطا در خواندن فایل جزوه.', 'error');
-          }
-        };
-        reader.readAsText(file, 'utf-8');
-      })(files[i]);
-    }
-    e.target.value = '';
-  });
 
   document.getElementById('jsonRestoreInput').addEventListener('change', function (e) {
     var file = e.target.files && e.target.files[0];
@@ -247,7 +192,7 @@ function bindEvents() {
 
 function handleAction(act, el) {
   if (act === 'switch-tab') { flushAutoStudyBuffer(); var nt = el.getAttribute('data-tab'); if (nt === 'quiz' && state.activeTab !== 'quiz') state.quizView = 'home'; state.activeTab = nt; pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0); return; }
-  if (act === 'toggle-theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); if (state.activeTab === 'quiz' && state.quizMode === 'guide' && state.quizView === 'active') renderTabQuiz(); return; }
+  if (act === 'toggle-theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); applyTheme(); return; }
   if (act === 'smart-catchup') { smartCatchUp(); return; }
   if (act === 'toggle-exams-drawer') { state.ui.examsOpen = !state.ui.examsOpen; saveState(); renderTabCalendar(); return; }
   if (act === 'toggle-quick-study') { studyQuickLogOpen = !studyQuickLogOpen; renderTabNext(); return; }
@@ -312,13 +257,13 @@ function handleAction(act, el) {
 
   // TAB 2 HIERARCHY NAVIGATION
   if (act === 'enter-quiz-branch') {
-    var dm = el.getAttribute('data-mode'); state.quizMode = (dm === 'flashcard' || dm === 'guide') ? dm : 'qbank';
+    var dm = el.getAttribute('data-mode'); state.quizMode = (dm === 'flashcard') ? 'flashcard' : 'qbank';
     state.quizView = 'courses';
     pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
   }
-  if (act === 'quiz-go-home') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
-  if (act === 'quiz-go-courses') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {};  flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
-  if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false; v6Ui.pinnedFilterQIds = {}; v6Ui.pinnedFcIds = {};  flushAutoStudyBuffer();
+  if (act === 'quiz-go-home') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {}; v6Ui.fcBulkMode = false; v6Ui.fcBulkSelected = {}; flushAutoStudyBuffer(); state.quizView = 'home'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'quiz-go-courses') { v6Ui.bulkMode = false; v6Ui.bulkSelected = {}; v6Ui.fcBulkMode = false; v6Ui.fcBulkSelected = {}; flushAutoStudyBuffer(); state.quizView = 'courses'; saveState(); renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'quiz-go-chapters' || act === 'open-course-chapters') { v6Ui.studyMenuOpen = false; v6Ui.fcBulkMode = false; v6Ui.fcBulkSelected = {}; v6Ui.pinnedFilterQIds = {}; v6Ui.pinnedFcIds = {}; flushAutoStudyBuffer();
     state.selectedQuizCourse = el.getAttribute('data-course') || state.selectedQuizCourse || 'urology';
     state.quizView = 'chapters';
     pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
@@ -334,15 +279,21 @@ function handleAction(act, el) {
   if (act === 'open-flash-deck') {
     var _fdkId = el.getAttribute('data-fdeck');
     if (!checkConditionalGate(function () {
-      v6Ui.pinnedFcIds = {}; state.quizMode = 'flashcard'; state.activeFlashDeckId = _fdkId; state.flashFilter = 'all'; state.quizView = 'active';
+      var _fObj = getFlashDeckById(_fdkId);
+      var _hasDue = _fObj ? (computeFlashDeckDueStats(_fObj).readyCount > 0) : false;
+      v6Ui.pinnedFcIds = {}; v6Ui.fcBulkMode = false; v6Ui.fcBulkSelected = {}; v6Ui.singleFcIdx = 0;
+      state.quizMode = 'flashcard'; state.activeFlashDeckId = _fdkId; state.flashFilter = _hasDue ? 'due' : 'all'; state.quizView = 'active';
       pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0);
     })) return;
     return;
   }
 
-  // TAB 1
-  if (act === 'set-loc') { state.context.location = el.getAttribute('data-val'); state.ui.ctxSubOpen = ''; mentalSkipIdx = 0; exerciseSkipIdx = 0; saveState(); renderTabNext(); return; }
-  if (act === 'set-eng') { state.context.energy = el.getAttribute('data-val'); state.ui.ctxSubOpen = ''; mentalSkipIdx = 0; exerciseSkipIdx = 0; saveState(); renderTabNext(); return; }
+  // TAB 1 ("پارت بعدی")
+  if (act === 'set-next-mode') {
+    if (!state.ui) state.ui = {};
+    state.ui.nextPartMode = (el.getAttribute('data-mode') === 'review') ? 'review' : 'new';
+    saveState(); renderTabNext(); return;
+  }
   if (act === 'next-mental') { mentalSkipIdx++; renderTabNext(); return; }
 
   if (act === 'start-bite') {
@@ -357,32 +308,13 @@ function handleAction(act, el) {
       return;
     }
     var sg = sugs[mentalSkipIdx % sugs.length];
-    if (!sg) return;
-    if (sg.type === 'guide_bite' && sg.guide) {
-      state.activeGuideId = sg.guide.id;
-      state.quizMode = 'guide';
-      state.quizView = 'active';
-      state.selectedQuizCourse = mapLegacyTrack(sg.guide.course);
-      state.activeTab = 'quiz';
-      saveState(); renderAll(); window.scrollTo(0, 0); return;
-    }
-    if (sg.type === 'flash_bite' && sg.fDeck) {
-      prepareFreshFlashReview(sg.fDeck, false);
-      state.activeFlashDeckId = sg.fDeck.id;
-      state.quizMode = 'flashcard';
-      state.flashFilter = 'all';
-      state.quizView = 'active';
-      state.selectedQuizCourse = mapLegacyTrack(sg.fDeck.course);
-      state.activeTab = 'quiz';
-      saveState(); renderAll(); window.scrollTo(0, 0); return;
-    }
-    if (!sg.deck) return;
-    if (sg.type === 'sr_subcat' || state.deckPendingReset[sg.deck.id]) {
+    if (!sg || !sg.deck) return;
+    if (state.deckPendingReset[sg.deck.id]) {
       prepareFreshForReview(sg.deck, sg.catId || null, false);
     }
     state.quizMode = 'qbank';
     state.activeDeckId = sg.deck.id;
-    state.activeBite = { deckId: sg.deck.id, qIds: sg.qIds, label: sg.title, reason: '' };
+    state.activeBite = { deckId: sg.deck.id, qIds: sg.qIds, label: sg.title, reason: sg.sub || '' };
     state.quizFilter = 'bite';
     state.quizView = 'active';
     state.selectedQuizCourse = mapLegacyTrack(sg.deck.track);
@@ -430,6 +362,8 @@ function handleAction(act, el) {
   if (act === 'open-import-modal') { openImportModal(); var ic = el.getAttribute('data-course'); if (ic) document.getElementById('importCourseSel').value = ic; return; }
   if (act === 'pick-html-files') {
     pendingImportCourse = document.getElementById('importCourseSel').value || 'auto';
+    var cmpEl = document.getElementById('importCompressImgChk');
+    pendingImportCompress = Boolean(cmpEl && cmpEl.checked);
     document.getElementById('htmlImportInput').click(); return;
   }
   if (act === 'set-qfilter') { v6Ui.pinnedFilterQIds = {}; v6Ui.singleQIdx = 0; state.quizFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
@@ -459,6 +393,43 @@ function handleAction(act, el) {
       if (String(dk.questions[qsIdx].id) === String(rawQId)) { qObjSel = dk.questions[qsIdx]; break; }
     }
     var qId = qObjSel ? qObjSel.id : Number(rawQId);
+    var isCorrQ = qObjSel ? (optIdx === qObjSel.correct) : false;
+
+    if (isCustomExamActive()) {
+      if (!state.activeBite.examAnswers) state.activeBite.examAnswers = {};
+      state.activeBite.examAnswers[dId + '::' + qId] = optIdx;
+      if (qObjSel) recordAutoReviewOutcome('q', dk.id, qId, isCorrQ);
+
+      var origAns = getDeckAnswers(dId);
+      var wasUnansweredInChapter = (origAns[qId] === undefined) && !state.deckPendingReset[dId];
+      if (wasUnansweredInChapter) {
+        origAns[qId] = optIdx;
+        recordDeckAnswerMeta(dId, qId, optIdx);
+        if (!state.everAnsweredByDeck[dId]) state.everAnsweredByDeck[dId] = {};
+        state.everAnsweredByDeck[dId][qId] = true;
+        if (qObjSel) updateSubcatSRFor(dk, qObjSel.category, false);
+        recordDailyAnswerStat('q::' + dId + '::' + qId, isCorrQ);
+        var stChCe = computeDeckStats(dk);
+        if (stChCe.answered >= stChCe.total && !state.deckPendingReset[dk.id]) {
+          commitDeckRound(dk, false, true);
+        }
+      } else {
+        recordDailyAnswerStat('ce::' + (state.activeBite.examId || 'x') + '::' + dId + '::' + qId, isCorrQ);
+      }
+
+      touchAutoStudy();
+      var ceDoneSt = computeCustomExamLiveStats();
+      if (ceDoneSt.total > 0 && ceDoneSt.answered >= ceDoneSt.total) {
+        saveCustomExamToHistory(true);
+        showToast('🎉 آزمون تمام شد و در تاریخچه ثبت شد! دقت کل: ' + toFaDigits(ceDoneSt.pct) + '٪', 'success');
+      } else {
+        saveState();
+      }
+      renderHeaderAndCountdowns();
+      updateSingleQuestionInDOM(dk, qId);
+      return;
+    }
+
     var ans = getDeckAnswers(dId);
     ans[qId] = optIdx;
     recordDeckAnswerMeta(dId, qId, optIdx);
@@ -467,9 +438,7 @@ function handleAction(act, el) {
     if (!state.everAnsweredByDeck[dId]) state.everAnsweredByDeck[dId] = {};
     state.everAnsweredByDeck[dId][qId] = true;
 
-    var isCorrQ = false;
     if (qObjSel) {
-      isCorrQ = (optIdx === qObjSel.correct);
       recordAutoReviewOutcome('q', dk.id, qId, isCorrQ);
       updateSubcatSRFor(dk, qObjSel.category, false);
     }
@@ -516,6 +485,13 @@ function handleAction(act, el) {
   if (act === 'reset-q') {
     var rdId = el.getAttribute('data-deck'), rqId = Number(el.getAttribute('data-qid'));
     var rDk = getDeckById(rdId);
+    if (isCustomExamActive()) {
+      if (state.activeBite && state.activeBite.examAnswers) delete state.activeBite.examAnswers[rdId + '::' + rqId];
+      saveState();
+      if (rDk) updateSingleQuestionInDOM(rDk, rqId);
+      else renderTabQuiz();
+      return;
+    }
     delete getDeckAnswers(rdId)[rqId];
     recordDeckAnswerMeta(rdId, rqId, null);
     state.deckPendingReset[rdId] = false;
@@ -602,97 +578,18 @@ function handleAction(act, el) {
     showToast('امتحان از روزشمار و تقویم حذف شد.', 'info'); return;
   }
 
-  // FLASHCARD MODE & DECK ACTIONS
-  if (act === 'set-fc-filter') { v6Ui.pinnedFcIds = {}; state.flashFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
-  if (act === 'open-flash-deck-modal') { openFlashDeckModal(el.getAttribute('data-mode') || 'manual'); var fc = el.getAttribute('data-course'); if (fc) document.getElementById('fcDeckCourseSel').value = fc; return; }
-  if (act === 'set-fc-create-mode') { setFcCreateMode(el.getAttribute('data-mode')); return; }
-  if (act === 'open-flash-card-modal') { v6Ui.studyMenuOpen = false; openFlashCardModal(el.getAttribute('data-fdeck')); return; }
-  if (act === 'set-fc-add-mode') { setFcAddMode(el.getAttribute('data-mode')); return; }
-  if (act === 'trigger-flash-import') { document.getElementById('flashImportInput').click(); return; }
-
-  if (act === 'submit-new-flash-deck') {
-    if (fcCreateMode === 'qbank') {
-      var qdId = document.getElementById('fcFromQbankSel').value;
-      var scope = document.getElementById('fcFromQbankScope').value;
-      var qDeck = getDeckById(qdId);
-      if (!qDeck) return;
-      var genCards = [], cidGen = 1;
-      for (var qi = 0; qi < qDeck.questions.length; qi++) {
-        var qq = qDeck.questions[qi];
-        if (scope === 'hy' && !qq.highYield) continue;
-        genCards.push({
-          id: cidGen++,
-          front: qq.stem,
-          back: '✅ پاسخ صحیح: ' + qq.options[qq.correct].text + '\n\n' + qq.tip,
-          hint: qq.highYield ? '⚡' : 'نکته کیوبی'
-        });
-      }
-      if (!genCards.length) { showToast('سؤالی در این محدوده یافت نشد.', 'error'); return; }
-      var newFc = {
-        id: 'fc_qb_' + Date.now(),
-        title: 'فلش‌کارت ' + qDeck.shortTitle + (scope === 'hy' ? ' (واجب‌ها)' : ''),
-        shortTitle: qDeck.shortTitle + (scope === 'hy' ? ' ⚡' : ''),
-        course: mapLegacyTrack(qDeck.track),
-        desc: 'تولیدشده از کیوبی (' + toFaDigits(genCards.length) + ' کارت)',
-        cards: genCards
-      };
-      state.flashDecks.push(newFc);
-      state.chapters.push({ id: 'ch_fc_' + newFc.id, deckId: null, flashDeckId: newFc.id, title: newFc.shortTitle, course: newFc.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(newFc.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-          state.activeFlashDeckId = newFc.id;
-      state.quizMode = 'flashcard';
-      state.quizView = 'active';
-      state.selectedQuizCourse = newFc.course;
-      state.flashFilter = 'all';
-      saveState(true); closeAllModals(); renderAll();
-      showToast('⚡ بسته فلش‌کارت با ' + toFaDigits(genCards.length) + ' کارت ساخته شد!', 'success'); return;
-    } else {
-      var fCourse = document.getElementById('fcDeckCourseSel').value || 'urology';
-      var fTitle = (document.getElementById('fcDeckTitleInp').value || '').trim();
-      var fBulk = document.getElementById('fcDeckBulkTa').value || '';
-      if (!fTitle) { showToast('عنوان بسته فلش‌کارت را وارد کن.', 'error'); return; }
-      var initCards = parseBulkFlashcardsText(fBulk, 1);
-      var newFD = {
-        id: 'fc_' + Date.now(),
-        title: fTitle,
-        shortTitle: fTitle.length > 36 ? fTitle.slice(0, 35) + '…' : fTitle,
-        course: fCourse,
-        desc: 'درس ' + getCourseInfo(fCourse).title,
-        cards: initCards
-      };
-      state.flashDecks.push(newFD);
-      state.chapters.push({ id: 'ch_fc_' + newFD.id, deckId: null, flashDeckId: newFD.id, title: newFD.shortTitle, course: newFD.course, scheduledJ: getTodayJStr(), autoReviewJ: null, desc: toFaDigits(newFD.cards.length) + ' کارت', done: false, doneDateJ: null, note: '', custom: true });
-          state.activeFlashDeckId = newFD.id;
-      state.quizMode = 'flashcard';
-      state.quizView = 'active';
-      state.selectedQuizCourse = newFD.course;
-      state.flashFilter = 'all';
-      saveState(true); closeAllModals(); renderAll();
-      showToast('🗂️ بسته «' + newFD.shortTitle + '» ساخته شد (' + toFaDigits(initCards.length) + ' کارت)!', 'success'); return;
-    }
+  // FLASHCARD MODE & PER-CARD SPACED REPETITION ACTIONS (v7.2.0)
+  if (act === 'set-fc-filter') { v6Ui.pinnedFcIds = {}; v6Ui.singleFcIdx = 0; state.flashFilter = el.getAttribute('data-filter'); saveState(); renderTabQuiz(); return; }
+  if (act === 'toggle-fc-layout') { v6Ui.studyMenuOpen = false; v6Ui.singleFcIdx = 0; var nfl = toggleFlashLayoutPref(); renderTabQuiz(); showToast(nfl === 'single' ? '🃏 نمایش کارت‌به‌کارت فعال شد' : '📜 نمایش لیستی فعال شد', 'info'); return; }
+  if (act === 'single-fc-prev') { v6Ui.singleFcIdx = Math.max(0, (v6Ui.singleFcIdx || 0) - 1); renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'single-fc-next') { v6Ui.singleFcIdx = (v6Ui.singleFcIdx || 0) + 1; renderTabQuiz(); window.scrollTo(0, 0); return; }
+  if (act === 'open-course-qbank-from-fc') {
+    var _qfcCid = el.getAttribute('data-course') || state.selectedQuizCourse || 'urology';
+    state.quizMode = 'qbank';
+    state.selectedQuizCourse = _qfcCid;
+    state.quizView = 'chapters';
+    pushNavHistory(); saveState(); renderTabQuiz(); window.scrollTo(0, 0); return;
   }
-
-  if (act === 'submit-add-flashcards') {
-    var tgtFD = getFlashDeckById(state.activeFlashDeckId);
-    if (!tgtFD) return;
-    var maxId = 0;
-    for (var mi = 0; mi < tgtFD.cards.length; mi++) if (tgtFD.cards[mi].id > maxId) maxId = tgtFD.cards[mi].id;
-    if (fcAddMode === 'single') {
-      var fr = (document.getElementById('fcSingleFrontInp').value || '').trim();
-      var bk = (document.getElementById('fcSingleBackInp').value || '').trim();
-      var hn = (document.getElementById('fcSingleHintInp').value || '').trim();
-      if (!fr || !bk) { showToast('هر دو بخش روی کارت و پشت کارت را پر کن.', 'error'); return; }
-      tgtFD.cards.push({ id: maxId + 1, front: fr, back: bk, hint: hn });
-      saveState(true); closeAllModals(); renderAll();
-      showToast('🃏 کارت جدید اضافه شد!', 'success'); return;
-    } else {
-      var added = parseBulkFlashcardsText(document.getElementById('fcBulkCardsTa').value || '', maxId + 1);
-      if (!added.length) { showToast('هیچ خط معتبری با فرمت «روی کارت | پشت کارت» پیدا نشد.', 'error'); return; }
-      for (var ai = 0; ai < added.length; ai++) tgtFD.cards.push(added[ai]);
-      saveState(true); closeAllModals(); renderAll();
-      showToast('🃏 ' + toFaDigits(added.length) + ' کارت جدید اضافه شد!', 'success'); return;
-    }
-  }
-
   if (act === 'flip-fc-card') {
     var fk = el.getAttribute('data-fdeck') + '::' + el.getAttribute('data-cid');
     flashFlippedMap[fk] = !flashFlippedMap[fk];
@@ -703,19 +600,22 @@ function handleAction(act, el) {
     var gFD = getFlashDeckById(gdId);
     if (!gFD) return;
     var fAns = getFlashAnswers(gdId);
-    var wasNew = !fAns[gcId];
     fAns[gcId] = grd;
     recordFlashAnswerMeta(gdId, gcId, grd);
-    if (state.flashFilter === 'unseen' || state.flashFilter === 'again') v6Ui.pinnedFcIds[gdId + '::' + gcId] = true;
-    touchAutoStudy();
-    var fstNow = computeFlashDeckStats(gFD);
-    if (fstNow.answered >= fstNow.total && fstNow.total > 0 && !state.flashPendingReset[gFD.id]) {
-      commitFlashRound(gFD, false);
-      renderAll();
-      showToast('🎉 همه ' + toFaDigits(fstNow.total) + ' فلش‌کارت تمام شد! دور خودکار ثبت (دقت ' + toFaDigits(fstNow.accuracy) + '٪) و مرور در تقویم چیده شد.', 'success');
-      return;
+    var srRes = recordFlashCardSROutcome(gdId, gcId, grd);
+    if (getFlashLayoutPref() === 'list' && (state.flashFilter === 'due' || state.flashFilter === 'unseen' || state.flashFilter === 'again')) {
+      v6Ui.pinnedFcIds[gdId + '::' + gcId] = true;
+    } else if (getFlashLayoutPref() === 'single') {
+      if (state.flashFilter !== 'due') v6Ui.singleFcIdx = (v6Ui.singleFcIdx || 0) + 1;
+      else delete flashFlippedMap[gdId + '::' + gcId];
     }
-    saveState(); renderHeaderAndCountdowns(); renderTabQuiz(); return;
+    touchAutoStudy();
+    updateFlashSRFor(gFD, false);
+    saveState(); renderHeaderAndCountdowns(); renderTabQuiz();
+    showToast(grd === 'known'
+      ? ('✓ عالی! مرور بعدی این کارت: ' + toFaDigits(srRes.nextDays) + ' روز دیگر')
+      : '🔁 فردا دوباره برای مرور می‌آید', grd === 'known' ? 'success' : 'info');
+    return;
   }
   if (act === 'reset-fc-card') {
     var rfdId = el.getAttribute('data-fdeck'), rfcId = Number(el.getAttribute('data-cid'));
@@ -732,36 +632,75 @@ function handleAction(act, el) {
   }
   if (act === 'delete-fc-card') {
     var dfdId = el.getAttribute('data-fdeck'), dfcId = Number(el.getAttribute('data-cid'));
-    var dfdObj = getFlashDeckById(dfdId);
-    if (!dfdObj) return;
-    dfdObj.cards = dfdObj.cards.filter(function (c) { return c.id !== dfcId; });
-    delete getFlashAnswers(dfdId)[dfcId];
-    saveState(true); renderAll(); showToast('کارت حذف شد.', 'info'); return;
+    deleteFlashCardsByIds(dfdId, [dfcId]);
+    saveState(true); renderAll(); showToast('🗑️ کارت حذف شد.', 'info'); return;
+  }
+  if (act === 'toggle-fc-card-bulk') {
+    v6Ui.studyMenuOpen = false;
+    v6Ui.fcBulkMode = !v6Ui.fcBulkMode;
+    v6Ui.fcBulkSelected = {};
+    renderTabQuiz(); return;
+  }
+  if (act === 'fc-bulk-toggle-card') {
+    var bCid = el.getAttribute('data-cid');
+    if (!v6Ui.fcBulkSelected) v6Ui.fcBulkSelected = {};
+    v6Ui.fcBulkSelected[bCid] = !v6Ui.fcBulkSelected[bCid];
+    renderTabQuiz(); return;
+  }
+  if (act === 'fc-bulk-select-all') {
+    var bFd = getFlashDeckById(el.getAttribute('data-fdeck') || state.activeFlashDeckId);
+    if (!bFd) return;
+    var allCids = (bFd.cards || []).map(function (c) { return String(c.id); });
+    var allSelC = allCids.length > 0 && allCids.every(function (id) { return v6Ui.fcBulkSelected[id]; });
+    v6Ui.fcBulkSelected = {};
+    if (!allSelC) for (var fsi = 0; fsi < allCids.length; fsi++) v6Ui.fcBulkSelected[allCids[fsi]] = true;
+    renderTabQuiz(); return;
+  }
+  if (act === 'fc-bulk-delete-selected') {
+    var delFdObj = getFlashDeckById(el.getAttribute('data-fdeck') || state.activeFlashDeckId);
+    if (!delFdObj) return;
+    var delCids = Object.keys(v6Ui.fcBulkSelected || {}).filter(function (k) { return v6Ui.fcBulkSelected[k]; });
+    if (!delCids.length) return;
+    if (!confirm('آیا ' + toFaDigits(delCids.length) + ' کارت انتخاب‌شده از این بسته حذف شوند؟')) return;
+    deleteFlashCardsByIds(delFdObj.id, delCids);
+    v6Ui.fcBulkMode = false;
+    v6Ui.fcBulkSelected = {};
+    v6Ui.singleFcIdx = 0;
+    saveState(true); renderAll();
+    showToast('🗑️ ' + toFaDigits(delCids.length) + ' کارت حذف شد.', 'info'); return;
   }
   if (act === 'delete-flash-deck') {
     v6Ui.studyMenuOpen = false;
     var delFdId = el.getAttribute('data-fdeck');
-    if (!confirm('آیا این بسته فلش‌کارت به‌طور کامل حذف شود؟')) { renderTabQuiz(); return; }
+    if (!confirm('آیا کل این بسته فلش‌کارت و کارت‌هایش حذف شود؟')) { renderTabQuiz(); return; }
+    markDeletedId(delFdId);
     state.flashDecks = state.flashDecks.filter(function (x) { return x.id !== delFdId; });
     state.chapters = state.chapters.filter(function (c) { return c.flashDeckId !== delFdId; });
-    delete state.flashAnswersByDeck[delFdId];
-    delete state.flashStarredByDeck[delFdId];
-    delete state.lastWrongByFlashDeck[delFdId];
-    delete state.flashSR[delFdId];
+    if (state.flashAnswersByDeck) delete state.flashAnswersByDeck[delFdId];
+    if (state.flashAnswersMetaByDeck) delete state.flashAnswersMetaByDeck[delFdId];
+    if (state.flashStarredByDeck) delete state.flashStarredByDeck[delFdId];
+    if (state.lastWrongByFlashDeck) delete state.lastWrongByFlashDeck[delFdId];
+    if (state.flashPendingReset) delete state.flashPendingReset[delFdId];
+    if (state.flashSR) delete state.flashSR[delFdId];
+    if (state.flashCardSR) delete state.flashCardSR[delFdId];
+    if (state.archivedItems) delete state.archivedItems[delFdId];
+    removeArchivedFromWeeklyBasket(null, delFdId);
     Object.keys(state.autoReviewQueue || {}).forEach(function (qk) {
       if (qk.indexOf('fc::' + delFdId + '::') === 0) delete state.autoReviewQueue[qk];
     });
     state.activeFlashDeckId = state.flashDecks.length ? state.flashDecks[0].id : '';
     state.flashFilter = 'all';
     state.quizView = 'chapters';
-    saveState(true); renderAll(); showToast('بسته فلش‌کارت حذف شد.', 'info'); return;
+    saveState(true); renderAll(); showToast('🗑️ بسته فلش‌کارت حذف شد.', 'info'); return;
   }
-  if (act === 'start-fresh-flash-round') { v6Ui.studyMenuOpen = false; 
+  if (act === 'start-fresh-flash-round') {
+    v6Ui.studyMenuOpen = false;
     var ffDk = getFlashDeckById(el.getAttribute('data-fdeck'));
     if (!ffDk) return;
     clearFlashAnswersWithMeta(ffDk.id, null);
     state.flashPendingReset[ffDk.id] = false;
     flashFlippedMap = {};
+    v6Ui.singleFcIdx = 0;
     state.flashFilter = 'all';
     saveState(); renderAll(); showToast('🔄 دور جدید فلش‌کارت آماده است!', 'success'); return;
   }
@@ -772,35 +711,20 @@ function handleAction(act, el) {
     checkConditionalGate(function () {
       prepareFreshFlashReview(rfDk, onlyW);
       state.activeFlashDeckId = rfDk.id; state.quizMode = 'flashcard';
-      state.flashFilter = onlyW ? 'prev_wrong' : 'all'; state.quizView = 'active';
+      state.flashFilter = onlyW ? 'prev_wrong' : 'due'; state.quizView = 'active';
+      v6Ui.singleFcIdx = 0;
       state.selectedQuizCourse = mapLegacyTrack(rfDk.course); state.activeTab = 'quiz';
       pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0);
     });
     return;
   }
-  if (act === 'export-flash-deck') { v6Ui.studyMenuOpen = false; 
-    var exFd = getFlashDeckById(el.getAttribute('data-fdeck'));
-    if (!exFd) return;
-    downloadBlob(JSON.stringify(exFd, null, 2), 'Flashcards_' + exFd.id + '.json', 'application/json');
-    showToast('⬇️ فایل بسته فلش‌کارت دانلود شد!', 'success'); return;
-  }
   if (act === 'delete-custom-deck') {
     v6Ui.studyMenuOpen = false;
     var ddId = el.getAttribute('data-deck');
-    if (!confirm('آیا این فصل آزمون به‌طور کامل حذف شود؟')) { renderTabQuiz(); return; }
-    state.customDecks = state.customDecks.filter(function (x) { return x.id !== ddId; });
-    state.chapters = state.chapters.filter(function (x) { return x.deckId !== ddId; });
-    delete state.answersByDeck[ddId]; delete state.starredByDeck[ddId]; delete state.lastWrongByDeck[ddId];
-    Object.keys(state.subcatSR || {}).forEach(function (sk) {
-      if (sk.indexOf(ddId + '::') === 0) delete state.subcatSR[sk];
-    });
-    Object.keys(state.autoReviewQueue || {}).forEach(function (qk) {
-      if (qk.indexOf('q::' + ddId + '::') === 0) delete state.autoReviewQueue[qk];
-    });
-    state.activeDeckId = getAllDecks().length ? getAllDecks()[0].id : '';
-    state.quizFilter = 'all';
+    if (!confirm('آیا این فصل آزمون و تمام سابقه پاسخ، صف مرور و برنامه‌های وابسته‌اش به‌طور کامل حذف شود؟')) { renderTabQuiz(); return; }
+    hardDeleteQBankDecks([ddId]);
     state.quizView = 'chapters';
-    saveState(true); renderAll(); showToast('فصل حذف شد.', 'info'); return;
+    saveState(true); renderAll(); showToast('🗑️ فصل و تمام رکوردهای وابسته‌اش کامل پاک شد.', 'info'); return;
   }
 
   // TAB 3: CALENDAR, PICKER & REORDERING
@@ -825,7 +749,7 @@ function handleAction(act, el) {
       var dkP = getDeckById(dIdP);
       if (!dkP) { showToast('ابتدا یک فصل انتخاب کن.', 'error'); return; }
       if (!parseJStr(dtP)) { showToast('فرمت تاریخ شمسی باید YYYY-MM-DD باشد.', 'error'); return; }
-      var listP = getDayPlanList(dtP);
+      var listP = ensureDayPlanList(dtP);
       var wholeChk = document.getElementById('pickerWholeDeckChk');
       var subChks = document.querySelectorAll('.picker-cat-chk:checked');
       if (subChks.length > 0) {
@@ -853,7 +777,7 @@ function handleAction(act, el) {
         id: 'ch_man_' + Date.now(), deckId: null, title: fullTitle, course: mc,
         scheduledJ: mdt, desc: getCourseInfo(mc).title, done: false, doneDateJ: null, note: '', custom: true
       });
-      getDayPlanList(mdt).push({ id: 'pl_m_' + Date.now(), type: 'manual', course: mc, deckId: null, catId: null, title: mch, subTitle: msub, done: false });
+      ensureDayPlanList(mdt).push({ id: 'pl_m_' + Date.now(), type: 'manual', course: mc, deckId: null, catId: null, title: mch, subTitle: msub, done: false });
       saveState(); closeAllModals(); renderAll();
       showToast('➕ مبحث دستی به درس ' + getCourseInfo(mc).title + ' اضافه شد!', 'success'); return;
     }
@@ -884,7 +808,9 @@ function handleAction(act, el) {
   if (act === 'del-day-plan') {
     var dDate = el.getAttribute('data-date'), dPid = el.getAttribute('data-pid');
     markDeletedId(dPid);
-    state.dayPlans[dDate] = getDayPlanList(dDate).filter(function (x) { return x.id !== dPid; });
+    var remDP = getDayPlanList(dDate).filter(function (x) { return x.id !== dPid; });
+    if (remDP.length > 0) state.dayPlans[dDate] = remDP;
+    else if (state.dayPlans) delete state.dayPlans[dDate];
     saveState(); renderAll(); return;
   }
   if (act === 'save-chapter-note') {
@@ -939,19 +865,21 @@ function handleAction(act, el) {
   if (act === 'set-sr-filter') { state.srFilter = el.getAttribute('data-val'); saveState(); renderTabReview(); return; }
   if (act === 'del-round') { var rIdxD = Number(el.getAttribute('data-idx')); var rDelObj = state.roundHistory[rIdxD]; if (rDelObj) markDeletedId(getRoundStableId(rDelObj)); state.roundHistory.splice(rIdxD, 1); saveState(); renderTabReview(); return; }
   if (act === 'export-light-backup') {
+    state.dayPlans = pruneEmptyDayPlans(state.dayPlans);
     state.lastBackupJ = getTodayJStr();
     _suppressCloudPush = true;
     saveState(false);
     _suppressCloudPush = false;
     var lightPayload = buildProgressSyncPayload();
-    downloadBlob(JSON.stringify(lightPayload, null, 2), 'behdad-progress-' + getTodayJStr() + '.json', 'application/json;charset=utf-8');
-    showToast('⚡ بکاپ سبک عملکرد دانلود شد (~۱۰ کیلوبایت)!', 'success');
+    downloadBlob(JSON.stringify(lightPayload), 'behdad-progress-' + getTodayJStr() + '.json', 'application/json;charset=utf-8');
+    showToast('⚡ بکاپ سبک عملکرد (فشرده) دانلود شد!', 'success');
     return;
   }
   if (act === 'export-backup') {
+    state.dayPlans = pruneEmptyDayPlans(state.dayPlans);
     state.lastBackupJ = getTodayJStr();
     saveState();
-    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.1.0', app: 'BehdadPlanner_v7.1.0', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), guides: getAllGuides(), flashDecks: getAllFlashDecks(), state: state }, null, 2), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
+    var ok = downloadBlob(JSON.stringify({ vaultVersion: '7.2.0', app: 'BehdadPlanner_v7.2.0', exportedAt: new Date().toISOString(), exportedJ: getTodayJStr(), decks: getAllDecks(), flashDecks: getAllFlashDecks(), state: state }), 'Behdad_Full_Backup_' + getTodayJStr() + '.json', 'application/json');
     if (state.activeTab === 'review') renderTabReview();
     showToast(ok ? '📦 بکاپ کامل (با محتوا) دانلود شد!' : 'خطا در دانلود بکاپ.', ok ? 'success' : 'error'); return;
   }
@@ -991,45 +919,69 @@ function handleAction(act, el) {
   }
   if (act === 'bulk-select-all') {
     var bKind = el.getAttribute('data-kind'), bCourse = el.getAttribute('data-course');
-    var itemsToSel = (bKind === 'guide')
-      ? getAllGuides().filter(function (g) { return mapLegacyTrack(g.course) === bCourse; }).map(function (g) { return g.id; })
+    var itemsToSel = (bKind === 'qbank')
+      ? getAllDecks().filter(function (d) { return mapLegacyTrack(d.track) === bCourse; }).map(function (d) { return d.id; })
       : getAllFlashDecks().filter(function (f) { return mapLegacyTrack(f.course) === bCourse; }).map(function (f) { return f.id; });
     var allAlready = itemsToSel.length > 0 && itemsToSel.every(function (id) { return v6Ui.bulkSelected[id]; });
     v6Ui.bulkSelected = {};
     if (!allAlready) for (var bs = 0; bs < itemsToSel.length; bs++) v6Ui.bulkSelected[itemsToSel[bs]] = true;
     renderTabQuiz(); return;
   }
-  if (act === 'bulk-delete-selected') {
-    var dKind = el.getAttribute('data-kind');
-    var delIds = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
-    if (!delIds.length) return;
-    if (!confirm('آیا ' + toFaDigits(delIds.length) + ' مورد انتخاب‌شده به‌طور کامل حذف شوند؟')) return;
-    var delMap = {};
-    for (var di = 0; di < delIds.length; di++) delMap[delIds[di]] = true;
-    if (dKind === 'guide') {
-      state.studyGuides = (state.studyGuides || []).filter(function (g) { return !delMap[g.id]; });
-      state.chapters = (state.chapters || []).filter(function (ch) { return !ch.guideId || !delMap[ch.guideId]; });
-      for (var gi2 = 0; gi2 < delIds.length; gi2++) {
-        if (state.guideReadMap) delete state.guideReadMap[delIds[gi2]];
-      }
+  if (act === 'bulk-archive-selected') {
+    var aKind = el.getAttribute('data-kind');
+    var archIds = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
+    if (!archIds.length) return;
+    if (aKind === 'qbank') {
+      bulkArchiveQBankDecks(archIds);
     } else {
-      state.flashDecks = (state.flashDecks || []).filter(function (f) { return !delMap[f.id]; });
-      state.chapters = (state.chapters || []).filter(function (ch) { return !ch.flashDeckId || !delMap[ch.flashDeckId]; });
-      for (var fi2 = 0; fi2 < delIds.length; fi2++) {
-        var fidDel = delIds[fi2];
-        delete state.flashAnswersByDeck[fidDel];
-        delete state.flashStarredByDeck[fidDel];
-        delete state.lastWrongByFlashDeck[fidDel];
-        delete state.flashSR[fidDel];
-        Object.keys(state.autoReviewQueue || {}).forEach(function (qk) {
-          if (qk.indexOf('fc::' + fidDel + '::') === 0) delete state.autoReviewQueue[qk];
-        });
+      if (!state.archivedItems || typeof state.archivedItems !== 'object') state.archivedItems = {};
+      for (var ai2 = 0; ai2 < archIds.length; ai2++) {
+        state.archivedItems[archIds[ai2]] = true;
+        removeArchivedFromWeeklyBasket(null, archIds[ai2]);
       }
     }
     v6Ui.bulkMode = false;
     v6Ui.bulkSelected = {};
+    saveState(); renderAll();
+    showToast('📦 ' + toFaDigits(archIds.length) + ' مورد بایگانی شد و از سبد هفته خارج گردید.', 'info');
+    return;
+  }
+  if (act === 'bulk-delete-selected') {
+    var dKind = el.getAttribute('data-kind');
+    var delIds = Object.keys(v6Ui.bulkSelected || {}).filter(function (k) { return v6Ui.bulkSelected[k]; });
+    if (!delIds.length) return;
+    var warnMsg = (dKind === 'qbank')
+      ? ('آیا ' + toFaDigits(delIds.length) + ' فصل کیوبی انتخاب‌شده به همراه تمام سابقه پاسخ، صف مرور و برنامه‌های وابسته کامل حذف شوند؟')
+      : ('آیا ' + toFaDigits(delIds.length) + ' بسته فلش‌کارت انتخاب‌شده به‌طور کامل حذف شوند؟');
+    if (!confirm(warnMsg)) return;
+    if (dKind === 'qbank') {
+      hardDeleteQBankDecks(delIds);
+    } else {
+      var delMap = {};
+      for (var di = 0; di < delIds.length; di++) { delMap[delIds[di]] = true; markDeletedId(delIds[di]); }
+      state.flashDecks = (state.flashDecks || []).filter(function (f) { return !delMap[f.id]; });
+      state.chapters = (state.chapters || []).filter(function (ch) { return !ch.flashDeckId || !delMap[ch.flashDeckId]; });
+      for (var fi2 = 0; fi2 < delIds.length; fi2++) {
+        var fidDel = delIds[fi2];
+        if (state.flashAnswersByDeck) delete state.flashAnswersByDeck[fidDel];
+        if (state.flashAnswersMetaByDeck) delete state.flashAnswersMetaByDeck[fidDel];
+        if (state.flashStarredByDeck) delete state.flashStarredByDeck[fidDel];
+        if (state.lastWrongByFlashDeck) delete state.lastWrongByFlashDeck[fidDel];
+        if (state.flashPendingReset) delete state.flashPendingReset[fidDel];
+        if (state.flashSR) delete state.flashSR[fidDel];
+        if (state.flashCardSR) delete state.flashCardSR[fidDel];
+        if (state.archivedItems) delete state.archivedItems[fidDel];
+        removeArchivedFromWeeklyBasket(null, fidDel);
+        Object.keys(state.autoReviewQueue || {}).forEach(function (qk) {
+          if (qk.indexOf('fc::' + fidDel + '::') === 0) delete state.autoReviewQueue[qk];
+        });
+      }
+      if (delMap[state.activeFlashDeckId]) state.activeFlashDeckId = state.flashDecks.length ? state.flashDecks[0].id : '';
+    }
+    v6Ui.bulkMode = false;
+    v6Ui.bulkSelected = {};
     saveState(true); renderAll();
-    showToast('🗑️ ' + toFaDigits(delIds.length) + ' مورد با موفقیت حذف شد.', 'info');
+    showToast('🗑️ ' + toFaDigits(delIds.length) + ' مورد به همراه رکوردهای وابسته کامل حذف شد.', 'info');
     return;
   }
   if (act === 'open-weekly-basket-modal') {
@@ -1052,7 +1004,6 @@ function handleAction(act, el) {
     } else {
       var bTitle = '';
       if (bKind2 === 'deck') { var bd2 = getDeckById(bRefId); bTitle = bd2 ? (bd2.shortTitle || bd2.title) : ''; }
-      else if (bKind2 === 'guide') { var bg2 = getGuideById(bRefId); bTitle = bg2 ? (bg2.shortTitle || bg2.title) : ''; }
       else if (bKind2 === 'flashcard') { var bf2 = getFlashDeckById(bRefId); bTitle = bf2 ? (bf2.shortTitle || bf2.title) : ''; }
       if (bTitle) {
         state.weeklyBasket.push({ id: 'wb_' + Date.now() + '_' + Math.floor(Math.random() * 999), kind: bKind2, refId: bRefId, course: bCourse2, title: bTitle, done: false });
@@ -1110,12 +1061,10 @@ function handleAction(act, el) {
     saveState(); renderAll();
     showToast('موارد تکمیل‌شده از سبد پاک شدند.', 'info'); return;
   }
-  if (act === 'set-hm-palette') { setHeatmapPalette(el.getAttribute('data-pal') || 'rings'); renderTabReview(); return; }
   if (act === 'cycle-kw-hl') { var np = cycleKeywordHighlightPref(); v6Ui.studyMenuOpen = false; renderTabQuiz(); showToast(np === 'auto' ? '🎨 هایلایت کتاب: خودکار (دور اول روشن، مرور خاموش)' : (np === 'on' ? '🎨 هایلایت کتاب: همیشه روشن' : '🎨 هایلایت کتاب: خاموش'), 'info'); return; }
   if (act === 'show-abbr') { showAbbrPopover(el.getAttribute('data-abbr') || el.textContent); return; }
   if (act === 'close-abbr-popover') { hideAbbrPopover(); return; }
   if (act === 'study-font-inc' || act === 'study-font-dec') { var curSSc = getStudyFontScale(); var nextSSc = applyStudyFontScale(curSSc + (act === 'study-font-inc' ? 0.1 : -0.1)); showToast('اندازه فونت آزمون و فلش‌کارت: ' + toFaDigits(Math.round(nextSSc * 100)) + '٪', 'info'); return; }
-  if (act === 'guide-font-inc' || act === 'guide-font-dec') { var curSc = getGuideFontScale(); var nextSc = setGuideFontScale(curSc + (act === 'guide-font-inc' ? 0.1 : -0.1)); var gFr = document.getElementById('guideReaderFrame'); if (gFr && gFr.contentDocument && gFr.contentDocument.documentElement) { gFr.contentDocument.documentElement.style.setProperty('font-size', Math.round(nextSc * 100) + '%', 'important'); } showToast('اندازه فونت جزوه: ' + toFaDigits(Math.round(nextSc * 100)) + '٪', 'info'); return; }
   if (act === 'toggle-study-menu') { v6Ui.studyMenuOpen = !v6Ui.studyMenuOpen; renderTabQuiz(); return; }
   if (act === 'trigger-json-restore') { document.getElementById('jsonRestoreInput').click(); return; }
   if (act === 'copy-gist-id') {
@@ -1172,10 +1121,6 @@ function handleAction(act, el) {
     return;
   }
   if (act === 'settings-open-import') { closeAllModals(); openImportModal(); return; }
-  if (act === 'settings-open-guide') { closeAllModals(); openGuideModal('html', ''); return; }
-  if (act === 'settings-open-fc') { closeAllModals(); openFlashDeckModal('manual'); return; }
-  if (act === 'settings-trigger-fc-import') { closeAllModals(); document.getElementById('flashImportInput').click(); return; }
-  if (act === 'settings-open-exam') { closeAllModals(); openExamModal(getTodayJStr()); return; }
   if (act === 'toggle-gate-study-workout') {
     if (!state.settings) state.settings = { gateStudyWorkout: true };
     state.settings.gateStudyWorkout = !state.settings.gateStudyWorkout;
@@ -1189,7 +1134,7 @@ function handleAction(act, el) {
     showToast(state.settings.gateStudyWorkout ? '🔒 قفل شرطی درس ↔ ورزش روشن شد.' : 'قفل شرطی درس ↔ ورزش خاموش شد.', 'info');
     return;
   }
-  if (act === 'settings-open-task' || act === 'open-daily-task-modal') {
+  if (act === 'open-daily-task-modal') {
     closeAllModals();
     document.getElementById('dtTitleInp').value = '';
     document.getElementById('dtDateInp').value = el.getAttribute('data-date') || getTodayJStr();
@@ -1295,72 +1240,173 @@ function handleAction(act, el) {
     saveState(); closeAllModals(); renderAll();
     showToast('🎯 هدف مطالعه هفتگی ثبت شد!', 'success'); return;
   }
-  if (act === 'start-auto-review') { var _incAll = el.getAttribute('data-all') === '1'; checkConditionalGate(function () { launchAutoReviewSession(_incAll); }); return; }
-  if (act === 'clear-auto-review') { state.autoReviewQueue = {}; state.autoReviewClearedAt = getMonotonicSyncTs(); saveState(); renderAll(); showToast('صف مرور خودکار پاکسازی شد.', 'info'); return; }
-  if (act === 'toggle-v6-ctx') { v6Ui.ctxOpen = !v6Ui.ctxOpen; renderTabNext(); return; }
+  if (act === 'set-review-course') {
+    if (!state.ui) state.ui = {};
+    state.ui.reviewCourseFilter = el.getAttribute('data-course') || 'all';
+    saveState(); renderTabQuiz(); return;
+  }
+  if (act === 'start-auto-review') {
+    var _incAll = el.getAttribute('data-all') === '1';
+    var _revC = el.getAttribute('data-course') || 'all';
+    checkConditionalGate(function () { launchAutoReviewSession(_incAll, _revC); });
+    return;
+  }
+  if (act === 'clear-auto-review') {
+    var _clrC = el.getAttribute('data-course') || 'all';
+    var _clrTitle = (_clrC && _clrC !== 'all') ? getCourseInfo(_clrC).title : 'کل صف مرور';
+    if (!confirm('آیا صف مرور برای «' + _clrTitle + '» پاکسازی شود؟')) return;
+    clearAutoReviewQueueForCourse(_clrC);
+    if (_clrC && _clrC !== 'all' && state.ui) state.ui.reviewCourseFilter = 'all';
+    saveState(); renderAll();
+    showToast('صف مرور «' + _clrTitle + '» پاکسازی شد.', 'info');
+    return;
+  }
   if (act === 'toggle-v6-agenda') { v6Ui.agendaOpen = !v6Ui.agendaOpen; renderTabNext(); return; }
   if (act === 'toggle-v6-body') { v6Ui.bodyOpen = !v6Ui.bodyOpen; renderTabReview(); return; }
-  if (act === 'open-guide-modal') { openGuideModal(el.getAttribute('data-mode') || 'html', el.getAttribute('data-course') || ''); return; }
-  if (act === 'set-guide-add-mode') { setGuideAddMode(el.getAttribute('data-mode')); return; }
-  if (act === 'pick-guide-html-files') { document.getElementById('guideHtmlInput').click(); return; }
-  if (act === 'submit-text-guide') {
-    var gCourse = document.getElementById('guideTextCourseSel').value || 'social_med';
-    var gTitle = document.getElementById('guideTextTitleInp').value.trim();
-    var gBody = document.getElementById('guideTextBodyTa').value.trim();
-    if (!gTitle || !gBody) { showToast('عنوان و متن جزوه را وارد کن.', 'error'); return; }
-    var wrapped = wrapPlainTextAsGuideHtml(gTitle, gBody);
-    var resG = importHtmlGuideFile(gTitle + '.html', wrapped, gCourse);
+
+  // STAGE 2: CUSTOM EXAM BUILDER & HISTORY ACTIONS
+  if (act === 'open-exam-builder') { openExamBuilderModal(el.getAttribute('data-course') || ''); return; }
+  if (act === 'eb-select-all') {
+    var allAD = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track); });
+    examBuilderState.selectedDecks = {};
+    for (var ea = 0; ea < allAD.length; ea++) examBuilderState.selectedDecks[allAD[ea].id] = true;
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-select-none') {
+    examBuilderState.selectedDecks = {};
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-toggle-course') {
+    var ebCid = el.getAttribute('data-course');
+    var cDks = getAllDecks().filter(function (d) { return !isItemArchived(d.id, d.track) && mapLegacyTrack(d.track) === ebCid; });
+    var allOn = cDks.length > 0 && cDks.every(function (d) { return examBuilderState.selectedDecks[d.id]; });
+    for (var ec = 0; ec < cDks.length; ec++) {
+      if (allOn) delete examBuilderState.selectedDecks[cDks[ec].id];
+      else examBuilderState.selectedDecks[cDks[ec].id] = true;
+    }
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-toggle-course-expand') {
+    var expCid = el.getAttribute('data-course');
+    examBuilderState.expandedCourses[expCid] = !examBuilderState.expandedCourses[expCid];
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-toggle-deck') {
+    var ebDid = el.getAttribute('data-deck');
+    if (examBuilderState.selectedDecks[ebDid]) delete examBuilderState.selectedDecks[ebDid];
+    else examBuilderState.selectedDecks[ebDid] = true;
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-set-exam-type') {
+    examBuilderState.examType = el.getAttribute('data-val') || 'all';
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-set-year-mode') {
+    examBuilderState.yearMode = el.getAttribute('data-val') || 'all';
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-set-status') {
+    examBuilderState.status = el.getAttribute('data-val') || 'all';
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-set-order') {
+    examBuilderState.order = el.getAttribute('data-val') || 'grouped';
+    renderExamBuilderModalBody(); return;
+  }
+  if (act === 'eb-start-exam') {
+    checkConditionalGate(function () { launchCustomExamFromBuilder(); });
+    return;
+  }
+  if (act === 'save-custom-exam-now') {
+    if (saveCustomExamToHistory(false)) {
+      var entriesNow = getActiveBiteEntries();
+      var banNow = document.getElementById('biteProgressBanner');
+      if (banNow) banNow.outerHTML = buildBiteProgressBannerHTML(entriesNow);
+    }
+    return;
+  }
+  if (act === 'toggle-exam-history') {
+    v6Ui.examHistoryOpen = !v6Ui.examHistoryOpen;
+    renderTabQuiz(); return;
+  }
+  if (act === 'del-custom-exam-history') {
+    var delHid = el.getAttribute('data-hid');
+    if (!delHid) return;
+    markDeletedId(delHid);
+    state.customExamHistory = (state.customExamHistory || []).filter(function (x) { return x && x.id !== delHid; });
+    saveState(); renderTabQuiz();
+    showToast('ردیف از تاریخچه آزمون‌ها حذف شد.', 'info');
+    return;
+  }
+
+  // STAGE 2: PERSONAL ONE-LINE QUESTION NOTE (📝)
+  if (act === 'open-qnote-modal') {
+    openQNoteModal(el.getAttribute('data-deck'), el.getAttribute('data-qid'));
+    return;
+  }
+  if (act === 'save-qnote') {
+    var qnDeckId = activeQNoteTarget.deckId, qnQId = activeQNoteTarget.qId;
+    var qnVal = (document.getElementById('qNoteInp') ? document.getElementById('qNoteInp').value : '').trim();
+    if (!qnDeckId) { closeAllModals(); return; }
+    setQuestionNote(qnDeckId, qnQId, qnVal);
+    saveState();
     closeAllModals();
-    if (resG.ok) {
-      state.quizMode = 'guide'; state.quizView = 'active'; state.activeTab = 'quiz';
-      renderAll(); showToast('📖 جزوه «' + gTitle + '» ساخته شد و وارد برنامه شد!', 'success');
-    }
+    var qnDk = getDeckById(qnDeckId);
+    if (qnDk) updateSingleQuestionInDOM(qnDk, qnQId);
+    showToast(qnVal ? '📝 یادداشت کوتاه تست ذخیره شد!' : 'یادداشت تست پاک شد.', qnVal ? 'success' : 'info');
     return;
   }
-  if (act === 'open-guide') {
-    var gid = el.getAttribute('data-gid');
-    var gdObj = getGuideById(gid);
-    if (!gdObj) return;
-    state.activeGuideId = gdObj.id;
-    state.quizMode = 'guide';
-    state.quizView = 'active';
-    state.selectedQuizCourse = mapLegacyTrack(gdObj.course);
-    state.activeTab = 'quiz';
-    pushNavHistory(); saveState(); renderAll(); window.scrollTo(0, 0); return;
+  if (act === 'delete-qnote') {
+    var dqDeckId = activeQNoteTarget.deckId, dqQId = activeQNoteTarget.qId;
+    if (!dqDeckId) { closeAllModals(); return; }
+    setQuestionNote(dqDeckId, dqQId, '');
+    saveState();
+    closeAllModals();
+    var dqDk = getDeckById(dqDeckId);
+    if (dqDk) updateSingleQuestionInDOM(dqDk, dqQId);
+    showToast('🗑️ یادداشت تست حذف شد.', 'info');
+    return;
   }
-  if (act === 'toggle-guide-done') {
-    var tgId = el.getAttribute('data-gid');
-    if (!state.guideReadMap) state.guideReadMap = {};
-    var nextDone = !state.guideReadMap[tgId];
-    state.guideReadMap[tgId] = nextDone;
-    for (var cIdx = 0; cIdx < state.chapters.length; cIdx++) {
-      if (state.chapters[cIdx].guideId === tgId) {
-        state.chapters[cIdx].done = nextDone;
-        state.chapters[cIdx].doneDateJ = nextDone ? getTodayJStr() : null;
+
+  // STAGE 3: RULE-BASED MEMORIZABLE FLASHCARD EXTRACTOR FROM QUESTION (🃏)
+  if (act === 'open-qfc-extract') {
+    openQFlashExtractModal(el.getAttribute('data-deck'), el.getAttribute('data-qid'));
+    return;
+  }
+  if (act === 'qfc-toggle-cand') {
+    var cIdx = Number(el.getAttribute('data-cidx'));
+    if (fcExtractState.candidates && fcExtractState.candidates[cIdx]) {
+      fcExtractState.candidates[cIdx].checked = !fcExtractState.candidates[cIdx].checked;
+      var boxEl = document.getElementById('qfcCandBox-' + cIdx);
+      if (boxEl) {
+        boxEl.classList.toggle('is-picked', fcExtractState.candidates[cIdx].checked);
+        boxEl.classList.toggle('is-unchecked', !fcExtractState.candidates[cIdx].checked);
+        var chkEl = boxEl.querySelector('.eb-chk');
+        if (chkEl) {
+          chkEl.classList.toggle('checked', fcExtractState.candidates[cIdx].checked);
+          chkEl.textContent = fcExtractState.candidates[cIdx].checked ? '✓' : '';
+        }
       }
+      updateQFlashSaveBtn();
     }
-    if (nextDone) {
-      var tdG = getTodayJStr();
-      state.dailyCountsJ[tdG] = (state.dailyCountsJ[tdG] || 0) + 5;
-    }
-    saveState(); renderAll();
-    showToast(nextDone ? '✅ جزوه به عنوان «خوانده‌شده» ثبت شد!' : 'تیک مطالعه برداشته شد.', nextDone ? 'success' : '');
     return;
   }
-  if (act === 'print-active-guide') {
-    var pFr = document.getElementById('guideReaderFrame');
-    if (pFr && pFr.contentWindow) { try { pFr.contentWindow.focus(); pFr.contentWindow.print(); } catch (e) { showToast('برای چاپ از مرورگر دسکتاپ/تبلت استفاده کن.', ''); } }
+  if (act === 'save-extracted-flashcards') {
+    var picked = (fcExtractState.candidates || []).filter(function (c) {
+      return c && c.checked && String(c.front || '').trim() && String(c.back || '').trim();
+    });
+    if (!picked.length) {
+      showToast('حداقل یک کارت معتبر را تیک بزن.', 'error');
+      return;
+    }
+    var saveRes = saveExtractedFlashcardsToCourseDeck(fcExtractState.deckId, fcExtractState.qId, picked);
+    closeAllModals();
+    if (saveRes.ok) {
+      var srcDk = getDeckById(fcExtractState.deckId);
+      if (srcDk) updateSingleQuestionInDOM(srcDk, fcExtractState.qId);
+      showToast('🃏 ' + toFaDigits(saveRes.count) + ' فلش‌کارت حفظی در بسته «' + saveRes.courseTitle + '» ذخیره شد!', 'success');
+    }
     return;
-  }
-  if (act === 'delete-guide') {
-    var dgId = el.getAttribute('data-gid');
-    if (!confirm('این جزوه حذف شود؟')) return;
-    state.studyGuides = (state.studyGuides || []).filter(function (x) { return x.id !== dgId; });
-    state.chapters = state.chapters.filter(function (c) { return c.guideId !== dgId; });
-    if (state.guideReadMap) delete state.guideReadMap[dgId];
-    state.weeklyBasket = (state.weeklyBasket || []).filter(function (b) { return !(b && b.kind === 'guide' && b.refId === dgId); });
-    state.quizView = 'chapters';
-    saveState(true); renderAll(); showToast('جزوه حذف شد.'); return;
   }
 }
 
