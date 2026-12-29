@@ -2856,3 +2856,12 @@ html.light .btn-qfc.has-fc {
   display: inline-block;
   margin-top: 8px;
 }
+
+.q-stem,
+.opt-text,
+.opt-analysis,
+.tip-box,
+.summary-body,
+.tip-sheet-item {
+  white-space: pre-line;
+}
