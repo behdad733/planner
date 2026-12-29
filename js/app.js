@@ -494,7 +494,6 @@ function handleAction(act, el) {
     }
     delete getDeckAnswers(rdId)[rqId];
     recordDeckAnswerMeta(rdId, rqId, null);
-    state.deckPendingReset[rdId] = false;
     if (state.quizFilter === 'wrong') v6Ui.pinnedFilterQIds[rdId + '::' + rqId] = true;
     saveState();
     renderHeaderAndCountdowns();

@@ -1229,7 +1229,6 @@ function startGroupedQBankSession(entries, label, reason, clearCurrentAnswers) {
     for (var d = 0; d < deckOrder.length; d++) {
       var grp = byDeck[deckOrder[d]];
       clearDeckAnswersWithMeta(grp.deck.id, grp.qIds);
-      state.deckPendingReset[grp.deck.id] = false;
     }
   }
 
@@ -1387,7 +1386,6 @@ function launchCourseQuickReview(courseId) {
   }
   Object.keys(toClearByDeck).forEach(function (dkId) {
     clearDeckAnswersWithMeta(dkId, toClearByDeck[dkId]);
-    state.deckPendingReset[dkId] = false;
   });
 
   startGroupedQBankSession(

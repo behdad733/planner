@@ -799,12 +799,6 @@ function commitStudySecondsOnly(forceSavePartial) {
     autoStudy.sessionMins += wholeM;
     autoStudy.sec = autoStudy.sec % 60;
     changed = true;
-  } else if (forceSavePartial && autoStudy.sec >= 20) {
-    var tdP = getTodayJStr();
-    addStudyMinutesLocal(tdP, 1);
-    autoStudy.sessionMins += 1;
-    autoStudy.sec = 0;
-    changed = true;
   }
   var curSessMins = Math.floor(autoStudy.currentSessionSec / 60);
   if (forceSavePartial && curSessMins === 0 && autoStudy.currentSessionSec >= 20) curSessMins = 1;
@@ -889,7 +883,6 @@ function updateAutoStudyBadgeUI() {
 
 function flushAutoStudyBuffer() {
   tickAutoStudyNow(true);
-  autoStudy.sec = 0;
   autoStudy.currentSessionSec = 0;
   autoStudy.awayUsedSec = 0;
   autoStudy.awayStart = 0;
